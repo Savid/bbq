@@ -41,7 +41,11 @@ for (let x = C - 170; x <= C + 170; x += 17) {
   const h = Math.sqrt(Math.max(0, 184 ** 2 - (x - C) ** 2));
   GRATE_BARS.push([x, C - h, C + h]);
 }
-const HINGE = Math.sqrt(184 ** 2 - 120 ** 2);
+/** The hinged flaps fold up along chords this far either side of the centre. */
+const FLAP = 128;
+const HINGE = Math.sqrt(184 ** 2 - FLAP ** 2);
+/** The Gourmet BBQ System insert: 30.5 cm across, on a 57 cm grate. */
+const RING = 98;
 
 /** Food's centre on the top view, for the foods that slide. */
 const TOP_FOOD_AT: Partial<Record<Food, [number, number]>> = {
@@ -295,9 +299,33 @@ export function TopView({ state: s, prev }: { state: KettleState; prev?: KettleS
 
   return (
     <g strokeLinecap="round" strokeLinejoin="round">
+      {/* The bowl handle at the front (left) and the Tuck-Away hook at the back (right). */}
+      <path d={`M6 ${C - 40}H-8M6 ${C + 40}H-8`} strokeWidth={THIN} className="stroke-art-ink" />
+      <rect
+        x="-26"
+        y={C - 60}
+        width="18"
+        height="120"
+        rx="7"
+        strokeWidth={THIN}
+        className="fill-art-fill-strong stroke-art-ink"
+      />
+      <path
+        d={`M412 ${C - 30}H436Q444 ${C - 30} 444 ${C - 22}V${C + 22}Q444 ${C + 30} 436 ${C + 30}H412`}
+        fill="none"
+        strokeWidth={2}
+        className="stroke-art-ink"
+      />
       <circle cx={C} cy={C} r="204" strokeWidth={THICK} className="fill-surface stroke-art-ink" />
       <circle cx={C} cy={C} r="192" fill="none" strokeWidth={THIN} className="stroke-art-ink-soft" />
       <path d={`M${C} 2V418M2 ${C}H418`} strokeWidth={THIN} strokeDasharray={CHAIN} className="stroke-art-ink-soft" />
+      {/* The One-Touch blades in the bottom of the bowl, hidden under the charcoal grate. */}
+      <g fill="none" strokeWidth={THIN} strokeDasharray={HIDDEN} className="stroke-art-ink-soft">
+        <circle cx={C} cy={C} r="44" />
+        {[-90, 30, 150].map(a => (
+          <path key={a} d={arc(a - 22, a + 22, 14, 38)} />
+        ))}
+      </g>
       {/* The charcoal grate, dashed once the cooking grate hides it. */}
       <g strokeWidth={THIN} strokeDasharray={s.grate ? HIDDEN : undefined} className="stroke-art-ink-soft">
         {CHARCOAL_GRATE.map(([x1, x2, y]) => (
@@ -354,11 +382,18 @@ export function TopView({ state: s, prev }: { state: KettleState; prev?: KettleS
             ))}
           </g>
           <circle cx={C} cy={C} r="184" fill="none" strokeWidth={THICK} className="stroke-art-ink" />
-          <circle cx={C} cy={C} r="72" fill="none" strokeWidth={THICK} className="stroke-art-ink" />
+          <circle cx={C} cy={C} r={RING} fill="none" strokeWidth={THICK} className="stroke-art-ink" />
           <g strokeWidth={THICK} className="stroke-art-ink">
-            <line x1="90" y1={(C - HINGE).toFixed(1)} x2="90" y2={(C + HINGE).toFixed(1)} />
-            <line x1="330" y1={(C - HINGE).toFixed(1)} x2="330" y2={(C + HINGE).toFixed(1)} />
+            <line x1={C - FLAP} y1={(C - HINGE).toFixed(1)} x2={C - FLAP} y2={(C + HINGE).toFixed(1)} />
+            <line x1={C + FLAP} y1={(C - HINGE).toFixed(1)} x2={C + FLAP} y2={(C + HINGE).toFixed(1)} />
           </g>
+          {/* The grate's two handles, one on each hinged flap. */}
+          <path
+            d={`M${C - 176} ${C - 22}h-10v44h10M${C + 176} ${C - 22}h10v44h-10`}
+            fill="none"
+            strokeWidth={THIN}
+            className="stroke-art-ink"
+          />
         </g>
       )}
 

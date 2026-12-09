@@ -7,8 +7,8 @@ describe('KettlePage', () => {
     render(<KettlePage />);
     expect(screen.getByRole('heading', { level: 2, name: 'Lid vent' })).toBeInTheDocument();
 
-    // The bowl handle is numbered on the side cutaway only.
-    fireEvent.click(screen.getByRole('button', { name: '6. Bowl handle' }));
+    // The bowl handle is numbered on both drawings.
+    fireEvent.click(screen.getAllByRole('button', { name: '6. Bowl handle' })[0] as HTMLElement);
     expect(screen.getByRole('heading', { level: 2, name: 'Bowl handle' })).toBeInTheDocument();
     expect(screen.getAllByText(/iGrill/).length).toBeGreaterThan(0);
 

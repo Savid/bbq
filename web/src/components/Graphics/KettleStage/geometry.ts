@@ -16,6 +16,83 @@ export interface NoteSpec {
   to?: readonly [number, number];
 }
 
+/*
+ * The side elevation, measured off Weber's front photo of the 57 cm
+ * Master-Touch (14801024) and its spec (107 cm tall with the lid on, 20 cm
+ * wheels), at 6.55 units a centimetre. It is cut through the front-to-back
+ * plane: the front (bowl handle, front leg) is on the left, the back
+ * (Tuck-Away hook, wheels) on the right.
+ */
+
+/** The side view's centre line, the rim, and the ground. */
+export const CX = 320;
+export const RIM = 235;
+export const GROUND = 765;
+/** Half the rim's width, and the bowl's depth below it. */
+export const BOWL_RX = 190;
+export const BOWL_RY = 180;
+/** The lid shell: half-width, dome height above its 6-unit lip, and how square its shoulders are. */
+const LID_A = 184;
+const LID_B = 103;
+const LID_N = 2.25;
+const LIP = RIM - 6;
+
+/** Height of the lid's outer surface `dx` from the centre line. */
+export function lidY(dx: number): number {
+  const t = Math.min(1, Math.abs(dx) / LID_A);
+  return LIP - LID_B * (1 - t ** LID_N) ** (1 / LID_N);
+}
+
+/** A point on the lid surface and the angle (degrees) of its outward normal from straight up. */
+export function onLid(dx: number): { x: number; y: number; angle: number } {
+  const slope = (lidY(dx + 0.5) - lidY(dx - 0.5)) / 1;
+  return { x: CX + dx, y: lidY(dx), angle: (Math.atan(slope) * 180) / Math.PI };
+}
+
+/** The lid's outline from the left of its lip to the right, as path commands. */
+export const LID_PATH = (() => {
+  const pts: string[] = [];
+  for (let dx = -LID_A; dx <= LID_A; dx += 4) pts.push(`${(CX + dx).toFixed(1)} ${lidY(dx).toFixed(1)}`);
+  return `M${CX - BOWL_RX} ${RIM}V${LIP}H${CX - LID_A}L${pts.join('L')}H${CX + BOWL_RX}V${RIM}`;
+})();
+
+/** The bowl's outline, rim to rim round the bottom. */
+export const BOWL_PATH = `M${CX - BOWL_RX} ${RIM}A${BOWL_RX} ${BOWL_RY} 0 0 0 ${CX + BOWL_RX} ${RIM}`;
+
+/** The bowl wall's x on the `side` at height `y`. */
+export function bowlX(y: number, side: -1 | 1): number {
+  const t = Math.min(1, Math.max(0, (y - RIM) / BOWL_RY));
+  return CX + side * BOWL_RX * Math.sqrt(1 - t * t);
+}
+
+/** Where the lid vent and thermometer sit, 17 cm and 9.5 cm out from the handle. */
+export const VENT_DX = 111;
+export const THERMO_DX = 62;
+
+/** The ash catcher's vented band and bucket, and the legs' and wheels' layout. */
+export const BAND = { top: 404, bottom: 468, half: 84 } as const;
+export const BUCKET_BOTTOM = 534;
+export const FRONT_LEG = { top: [232, BAND.top], foot: [104, GROUND] } as const;
+export const BACK_LEG = { top: [368, BAND.top], axle: [428, GROUND - 65] } as const;
+export const WHEEL_R = 65;
+export const RACK_Y = 692;
+
+/** A tube of width `w` from one point to another, as a closed path. */
+export function tube(x0: number, y0: number, x1: number, y1: number, w: number): string {
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  const nx = (-(y1 - y0) / len) * (w / 2);
+  const ny = ((x1 - x0) / len) * (w / 2);
+  const p = (x: number, y: number): string => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  return `M${p(x0 + nx, y0 + ny)}L${p(x1 + nx, y1 + ny)}L${p(x1 - nx, y1 - ny)}L${p(x0 - nx, y0 - ny)}Z`;
+}
+
+/** The x of a leg at height `y`. */
+export function legX(leg: { top: readonly [number, number] }, end: readonly [number, number], y: number): number {
+  const [x0, y0] = leg.top;
+  const [x1, y1] = end;
+  return x0 + ((y - y0) / (y1 - y0)) * (x1 - x0);
+}
+
 /** Food's x on the side cutaway, so it can slide from spot to spot. */
 export const SIDE_FOOD_X: Record<Food, number> = {
   steakL: 240,

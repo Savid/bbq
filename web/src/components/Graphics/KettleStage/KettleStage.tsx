@@ -12,19 +12,23 @@ import type { KettleStageProps, View } from './KettleStage.types';
 /** Below this width one drawing shows at a time, picked with a toggle. */
 const NARROW = '(max-width: 79.99rem)';
 const PHONE = '(max-width: 39.99rem)';
-/** The side cutaway's window: the whole scene, or cropped closer on a phone. */
-const SIDE_BOX = { wide: [0, 0, 640, 520], phone: [0, 8, 560, 500] } as const;
+/** The side cutaway's window: the whole kettle, or on a phone the lid down to the ash catcher. */
+const SIDE_BOX = { wide: [-40, 30, 780, 750], phone: [0, 44, 600, 500] } as const;
+const TOP_BOX = [-34, 0, 496, 420] as const;
 
 /** One numbered part on a drawing, a button you can tab to. */
 function Badge({
   n,
   at,
+  k,
   name,
   selected,
   onSelect,
 }: {
   n: number;
   at: Point;
+  /** How much larger than its top-view size, to suit the drawing's scale. */
+  k: number;
   name: string;
   selected: boolean;
   onSelect: () => void;
@@ -43,7 +47,7 @@ function Badge({
       aria-pressed={selected}
       onClick={onSelect}
       onKeyDown={onKeyDown}
-      transform={`translate(${at[0]} ${at[1]})`}
+      transform={`translate(${at[0]} ${at[1]}) scale(${k})`}
       className="group cursor-pointer outline-none"
     >
       <circle r="20" fill="none" pointerEvents="all" />
@@ -86,7 +90,7 @@ function Figure({
     <figure
       className={clsx(
         'm-0 min-w-0 overflow-hidden rounded-lg border border-border bg-surface',
-        ratio === 'side' ? 'flex-123' : 'flex-100',
+        ratio === 'side' ? 'flex-104' : 'flex-118',
         hidden && 'hidden'
       )}
     >
@@ -123,6 +127,8 @@ export function KettleStage({ state, prev, notes = true, parts, only, onSwipe }:
   const single = !only && narrow;
   const sideBox = phone ? SIDE_BOX.phone : SIDE_BOX.wide;
 
+  // The side drawing spans more units for the same width, so its labels are set larger.
+  const k = (where: View): number => (where === 'side' ? 1.35 : 1);
   const badges = (where: View): ReactNode =>
     parts?.list.map((part, i) => {
       const at = part[where];
@@ -131,14 +137,15 @@ export function KettleStage({ state, prev, notes = true, parts, only, onSwipe }:
           key={part.name}
           n={i + 1}
           at={at}
+          k={k(where)}
           name={part.name}
           selected={i === parts.selected}
           onSelect={() => parts.onSelect(i)}
         />
       ) : null;
     });
-  const notesFor = (list: NoteSpec[]): ReactNode =>
-    notes && !parts ? list.map(note => <Note key={`${note.text}${note.x}`} {...note} />) : null;
+  const notesFor = (where: View, list: NoteSpec[]): ReactNode =>
+    notes && !parts ? list.map(note => <Note key={`${note.text}${note.x}`} {...note} size={16 * k(where)} />) : null;
 
   return (
     <div
@@ -184,17 +191,17 @@ export function KettleStage({ state, prev, notes = true, parts, only, onSwipe }:
         >
           <Defs prefix={prefix} />
           <SideView state={state} prev={prev} paint={paint} />
-          {notesFor(sideNotes(state))}
+          {notesFor('side', sideNotes(state))}
           {badges('side')}
         </Figure>
         <Figure
           label="Top down"
           hidden={only ? only !== 'top' : single && view !== 'top'}
-          viewBox={[0, 0, 420, 420]}
+          viewBox={TOP_BOX}
           ratio="top"
         >
           <TopView state={state} prev={prev} />
-          {notesFor(topNotes(state))}
+          {notesFor('top', topNotes(state))}
           {badges('top')}
         </Figure>
       </div>

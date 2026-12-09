@@ -102,7 +102,8 @@ export function Chimney({ hot }: { hot: boolean }): JSX.Element {
 }
 
 /** A label on the drawing, haloed in the panel's colour, with a leader to what it names. */
-export function Note({ text, x, y, align = 'middle', to }: NoteSpec): JSX.Element {
+/** `size` is the type size in drawing units, so a label reads the same on either drawing. */
+export function Note({ text, x, y, align = 'middle', to, size }: NoteSpec & { size: number }): JSX.Element {
   return (
     <g className="motion-safe:animate-fade-in">
       {to && (
@@ -121,9 +122,10 @@ export function Note({ text, x, y, align = 'middle', to }: NoteSpec): JSX.Elemen
         textAnchor={align}
         dominantBaseline="middle"
         paintOrder="stroke"
-        strokeWidth={4}
+        fontSize={size}
+        strokeWidth={size / 4}
         strokeLinejoin="round"
-        className="fill-foreground stroke-surface font-sans text-title font-medium"
+        className="fill-foreground stroke-surface font-sans font-medium"
       >
         {text}
       </text>

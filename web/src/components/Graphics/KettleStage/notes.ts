@@ -1,10 +1,10 @@
 import { snakeLook, SNAKE_START, SNAKE_SWEEP, type Food, type KettleState } from '@/lib/guide/kettle';
-import { C, polar, SIDE_FOOD_X, ventAt, type NoteSpec } from './geometry';
+import { C, GROUND, polar, SIDE_FOOD_X, ventAt, type NoteSpec } from './geometry';
 
 /** Labels for the side cutaway, with leaders to what they name. */
 export function sideNotes(s: KettleState): NoteSpec[] {
   const notes: NoteSpec[] = [];
-  const y = 372;
+  const y = 366;
   const lead = (x: number): readonly [number, number] => [x, 336];
   const look = { hot: 'Burning', unlit: 'Unlit', ash: 'Burnt out' } as const;
   if (s.coals === 'bank' || s.coals === 'b1') {
@@ -21,12 +21,12 @@ export function sideNotes(s: KettleState): NoteSpec[] {
   }
   if (s.pan) {
     const x = s.pan === 'dripR' ? 408 : 320;
-    notes.push({ text: s.pan === 'water' ? 'Water pan' : 'Drip tray', x, y, to: lead(x) });
+    notes.push({ text: s.pan === 'water' ? 'Water pan' : 'Drip tray', x, y: y + 24, to: lead(x) });
   }
   if (s.cubes && !(s.chim === 'on' || s.chim === 'onLit')) notes.push({ text: 'Firelighters', x: 228, y });
-  if (s.chim === 'on' || s.chim === 'onLit') notes.push({ text: 'Chimney', x: 228, y: s.chim === 'onLit' ? 132 : 196 });
+  if (s.chim === 'on' || s.chim === 'onLit') notes.push({ text: 'Chimney', x: 228, y: 196 });
   if (s.chim === 'ground' || s.chim === 'groundLit') {
-    notes.push({ text: 'Chimney on a paver', x: 24, y: s.chim === 'groundLit' ? 296 : 350, align: 'start' });
+    notes.push({ text: 'Chimney on a paver', x: -30, y: GROUND - 150, align: 'start' });
   }
   if (s.chim === 'pour') notes.push({ text: 'Pour', x: 350, y: 140 });
   if (s.food) {
