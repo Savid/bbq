@@ -29,3 +29,7 @@ node_modules/
 
 # Agent worktrees (Claude Code): whole checkouts that lint and knip would scan
 /.claude/worktrees/
+
+# Amp: local portals and the orb's scratch files
+/.amp/portals/
+/.amp/in/
