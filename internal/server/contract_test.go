@@ -10,7 +10,7 @@ import (
 
 	"github.com/go-faster/yaml"
 
-	"github.com/savid/skeleton/api"
+	"github.com/savid/bbq/api"
 )
 
 // Every operation in the spec is served, by the ogen server or by hand, with

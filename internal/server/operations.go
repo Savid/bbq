@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/savid/skeleton/api/rest"
+	"github.com/savid/bbq/api/rest"
 )
 
 // operations implements the ogen-generated operations. Adding an operation

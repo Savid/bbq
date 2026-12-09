@@ -91,9 +91,9 @@ linters:
           files:
             - "**/pkg/**"
           deny:
-            - pkg: github.com/savid/skeleton/internal
+            - pkg: github.com/savid/bbq/internal
               desc: pkg/ must not import application code
-            - pkg: github.com/savid/skeleton/api
+            - pkg: github.com/savid/bbq/api
               desc: pkg/ must not import generated API types
             - pkg: net/http
               desc: pkg/ must not bind to HTTP transport
@@ -181,4 +181,4 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/savid/skeleton
+        - github.com/savid/bbq

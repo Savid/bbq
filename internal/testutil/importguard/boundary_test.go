@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/savid/skeleton/internal/testutil/importguard"
+	"github.com/savid/bbq/internal/testutil/importguard"
 )
 
 // The repository's dependency boundaries. Each entry names a package and the
@@ -24,7 +24,7 @@ var boundaries = []struct {
 	},
 	{
 		pkg:     importguard.Module + "/web",
-		allowed: []string{importguard.Module + "/cmd/skeletond"},
+		allowed: []string{importguard.Module + "/cmd/bbqd"},
 		why:     "only the entry point embeds the UI; the server takes an fs.FS",
 	},
 	{

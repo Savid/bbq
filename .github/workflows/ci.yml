@@ -90,7 +90,7 @@ jobs:
       - if: steps.browsers.outputs.cache-hit == 'true'
         run: pnpm --dir web exec playwright install-deps chromium
       - run: pnpm --dir web test
-      # Builds the UI and skeletond, then opens the served page in Chromium:
+      # Builds the UI and bbqd, then opens the served page in Chromium:
       # the one test that runs the UI under its CSP and Trusted Types.
       - run: make smoke
       - run: pnpm --dir web build-storybook

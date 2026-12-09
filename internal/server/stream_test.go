@@ -12,7 +12,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/savid/skeleton/api/rest"
+	"github.com/savid/bbq/api/rest"
 )
 
 // frame is one line of the stream and how long after connecting it arrived.

@@ -16,17 +16,17 @@ WEB ?= 0
 help:
 	@sed -n 's/^## //p' $(MAKEFILE_LIST)
 
-## build: compile skeletond into build/bin (WEB=1 embeds the real UI)
+## build: compile bbqd into build/bin (WEB=1 embeds the real UI)
 build: web-assets
-	$(GO_BUILD) -o $(BIN_DIR)/skeletond ./cmd/skeletond
+	$(GO_BUILD) -o $(BIN_DIR)/bbqd ./cmd/bbqd
 
-## image: build the skeleton:local container image (UI embedded)
+## image: build the bbq:local container image (UI embedded)
 image:
-	docker build -t skeleton:local --build-arg VERSION=$(VERSION) .
+	docker build -t bbq:local --build-arg VERSION=$(VERSION) .
 
-## run: build and start skeletond on LISTEN (default 127.0.0.1:8080)
+## run: build and start bbqd on LISTEN (default 127.0.0.1:8080)
 run: build
-	$(BIN_DIR)/skeletond -listen $(LISTEN)
+	$(BIN_DIR)/bbqd -listen $(LISTEN)
 
 ## check: lint, generated-code check, tests, govulncheck and tidy check
 check: lint generate-check test vuln tidy-check
@@ -34,10 +34,10 @@ check: lint generate-check test vuln tidy-check
 ## audit: check, then the smoke test of the built binary
 audit: check smoke
 
-## smoke: build skeletond with the real UI and check its page in Chromium, under its CSP
+## smoke: build bbqd with the real UI and check its page in Chromium, under its CSP
 smoke:
 	@$(MAKE) --no-print-directory build WEB=1
-	pnpm --dir web smoke $(abspath $(BIN_DIR)/skeletond)
+	pnpm --dir web smoke $(abspath $(BIN_DIR)/bbqd)
 
 ## lint: golangci-lint; eslint, tsc, prettier and knip; Redocly on the spec
 lint: lint-go lint-web lint-api
@@ -109,7 +109,7 @@ endif
 # web/embed.go needs web/dist to exist. Keep a real build if there is one.
 web-placeholder:
 	@mkdir -p web/dist
-	@test -f web/dist/index.html || printf '%s\n' '<!doctype html><html><head><title>skeleton</title></head><body><p>UI not built. Run <code>make build WEB=1</code>, or <code>pnpm --dir web dev</code>.</p></body></html>' > web/dist/index.html
+	@test -f web/dist/index.html || printf '%s\n' '<!doctype html><html><head><title>UI not built</title></head><body><p>UI not built. Run <code>make build WEB=1</code>, or <code>pnpm --dir web dev</code>.</p></body></html>' > web/dist/index.html
 
 ## clean: remove build output
 clean:

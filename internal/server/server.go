@@ -15,9 +15,9 @@ import (
 
 	"github.com/ogen-go/ogen/ogenerrors"
 
-	"github.com/savid/skeleton/api"
-	"github.com/savid/skeleton/api/rest"
-	"github.com/savid/skeleton/internal/ui"
+	"github.com/savid/bbq/api"
+	"github.com/savid/bbq/api/rest"
+	"github.com/savid/bbq/internal/ui"
 )
 
 const shutdownTimeout = 5 * time.Second
@@ -43,7 +43,7 @@ type Config struct {
 
 func (c Config) withDefaults() Config {
 	if c.Name == "" {
-		c.Name = "skeleton"
+		c.Name = "bbq"
 	}
 
 	if c.StreamInterval <= 0 {

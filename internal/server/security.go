@@ -59,7 +59,7 @@ func hostCheck(log *slog.Logger, allowed []string, next http.Handler) http.Handl
 		}
 
 		log.WarnContext(r.Context(), "host not allowed", "host", r.Host)
-		writeProblem(w, problem(http.StatusForbidden, "host not allowed; start skeletond with -allowed-host to serve it"))
+		writeProblem(w, problem(http.StatusForbidden, "host not allowed; start bbqd with -allowed-host to serve it"))
 	})
 }
 

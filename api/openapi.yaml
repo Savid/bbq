@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: skeleton API
+  title: bbq API
   version: 0.1.0
   license:
     name: MIT
@@ -86,7 +86,7 @@ components:
         name:
           type: string
           description: The daemon's display name.
-          examples: [skeleton]
+          examples: [bbq]
         version:
           type: string
           description: The build's version.

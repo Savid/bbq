@@ -1,4 +1,4 @@
-module github.com/savid/skeleton
+module github.com/savid/bbq
 
 go 1.27.4
 

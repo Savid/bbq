@@ -17,8 +17,8 @@ WORKDIR /src
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY web/package.json web/
 # The store, and pnpm's cache of lockfile checks, persist between builds.
-RUN --mount=type=cache,id=skeleton-pnpm-store,target=/var/cache/pnpm \
-    --mount=type=cache,id=skeleton-pnpm-cache,target=/root/.cache/pnpm \
+RUN --mount=type=cache,id=bbq-pnpm-store,target=/var/cache/pnpm \
+    --mount=type=cache,id=bbq-pnpm-cache,target=/root/.cache/pnpm \
     pnpm install --frozen-lockfile --store-dir /var/cache/pnpm
 COPY web/ web/
 RUN pnpm --dir web build
@@ -38,11 +38,11 @@ ARG TARGETOS TARGETARCH
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     GOWORK=off CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/skeletond ./cmd/skeletond
+    go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/bbqd ./cmd/bbqd
 
 # Static binary on distroless, running as nonroot.
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
-COPY --from=go /out/skeletond /usr/local/bin/skeletond
+COPY --from=go /out/bbqd /usr/local/bin/bbqd
 EXPOSE 8080
-ENTRYPOINT ["/usr/local/bin/skeletond"]
+ENTRYPOINT ["/usr/local/bin/bbqd"]
 CMD ["-listen", "0.0.0.0:8080"]

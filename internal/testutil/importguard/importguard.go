@@ -27,7 +27,7 @@ type Package struct {
 }
 
 // Module is the module path every repository package starts with.
-const Module = "github.com/savid/skeleton"
+const Module = "github.com/savid/bbq"
 
 // RepoRoot is the repository root, found from this file's location.
 func RepoRoot(tb testing.TB) string {

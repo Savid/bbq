@@ -1,7 +1,7 @@
-// Command skeletond serves the API and the embedded web UI.
+// Command bbqd serves the API and the embedded web UI.
 //
-//	skeletond [flags]
-//	skeletond -version
+//	bbqd [flags]
+//	bbqd -version
 package main
 
 import (
@@ -16,19 +16,19 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/savid/skeleton/internal/server"
-	"github.com/savid/skeleton/web"
+	"github.com/savid/bbq/internal/server"
+	"github.com/savid/bbq/web"
 )
 
 // name is the daemon's display name, shown by the UI.
-const name = "skeleton"
+const name = "bbq"
 
 // version is set at build time: -ldflags "-X main.version=...".
 var version = "dev"
 
 func main() {
 	if err := run(os.Args[1:], os.Stdout, os.Stderr); err != nil {
-		fmt.Fprintln(os.Stderr, "skeletond:", err)
+		fmt.Fprintln(os.Stderr, "bbqd:", err)
 		os.Exit(1)
 	}
 }
@@ -47,7 +47,7 @@ var errHelp = errors.New("help requested")
 func parse(args []string, stderr io.Writer) (options, error) {
 	o := options{logLevel: slog.LevelInfo}
 
-	fs := flag.NewFlagSet("skeletond", flag.ContinueOnError)
+	fs := flag.NewFlagSet("bbqd", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	fs.StringVar(&o.listen, "listen", "127.0.0.1:8080", "HTTP listen address")
 	fs.Func("allowed-host", "a name, besides IPs and localhost, that requests may use in Host (repeatable; .example.com allows subdomains)",
