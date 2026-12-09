@@ -1,10 +1,7 @@
 import type { Food, KettleState } from '@/lib/guide/kettle';
 
-/** Gradient references for one drawing: `url(#<prefix>-<name>)`. */
-export type Paint = (name: GradientName) => string;
-
-export type GradientName =
-  'cavityL' | 'cavityC' | 'cavityDark' | 'hot' | 'glow' | 'bowl' | 'enamel' | 'steel' | 'flame' | 'arrow';
+/** Marker references for one drawing: `url(#<prefix>-<name>)`. */
+export type Paint = (name: 'arrow') => string;
 
 export function paintFor(prefix: string): Paint {
   return name => `url(#${prefix}-${name})`;
@@ -15,6 +12,8 @@ export interface NoteSpec {
   x: number;
   y: number;
   align?: 'start' | 'middle';
+  /** The point a leader line runs to. */
+  to?: readonly [number, number];
 }
 
 /** Food's x on the side cutaway, so it can slide from spot to spot. */

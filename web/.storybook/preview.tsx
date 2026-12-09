@@ -8,11 +8,8 @@ import { setupWorker, type SetupWorker } from 'msw/browser';
 import { mswLoader } from 'msw-storybook-addon/csf3';
 import { TimerProvider } from '@/hooks/useTimer';
 import { routeTree } from '@/routeTree.gen';
-import '@fontsource-variable/caveat';
-import '@fontsource-variable/fraunces/full.css';
-import '@fontsource-variable/fraunces/full-italic.css';
-import '@fontsource-variable/instrument-sans';
-import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
 import './preview.css';
 
 // An /api/ request a story did not mock is a defect: answer 404 and log it,

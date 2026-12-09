@@ -1,5 +1,4 @@
 import type { JSX } from 'react';
-import { Icon } from '@/components/Graphics/Icon';
 import { NextLesson } from '@/components/Layout/NextLesson';
 import { PageHeader } from '@/components/Layout/PageHeader';
 import { FIRE_BANS, SHUTDOWN } from '@/lib/guide/reference';
@@ -7,20 +6,15 @@ import { FIRE_BANS, SHUTDOWN } from '@/lib/guide/reference';
 /** Putting the fire out, cleaning up, and the fire-ban rules state by state. */
 export function FinishPage(): JSX.Element {
   return (
-    <div className="mx-auto max-w-wide px-4 pt-8 pb-12 sm:px-8">
-      <PageHeader lessonKey="finish" title="Shut down, clean up, stay safe" />
-      <div className="mt-8 grid gap-4 lg:grid-cols-3">
+    <div>
+      <PageHeader title="Shut down, clean up, stay safe" />
+      <div className="mt-4 grid gap-6 lg:grid-cols-3">
         {SHUTDOWN.map(block => (
-          <section
-            key={block.title}
-            aria-labelledby={`fin-${block.icon}`}
-            className="rounded-lg border border-border bg-surface p-5"
-          >
-            <h2 id={`fin-${block.icon}`} className="flex items-center gap-2 text-title font-bold">
-              <Icon name={block.icon} className="size-5 text-accent" />
+          <section key={block.title} aria-labelledby={`fin-${block.icon}`}>
+            <h2 id={`fin-${block.icon}`} className="text-title">
               {block.title}
             </h2>
-            <ul className="mt-3 grid list-disc gap-1.5 pl-5">
+            <ul className="mt-1 grid list-disc gap-1 pl-4 text-secondary marker:text-muted">
               {block.items.map(item => (
                 <li key={item}>{item}</li>
               ))}
@@ -28,28 +22,37 @@ export function FinishPage(): JSX.Element {
           </section>
         ))}
       </div>
-      <section aria-labelledby="fire-bans" className="mt-12">
-        <h2 id="fire-bans" className="text-heading font-black">
+      <section aria-labelledby="fire-bans" className="mt-8">
+        <h2 id="fire-bans" className="text-title">
           Fire bans
         </h2>
-        <p className="mt-1 max-w-narrow text-muted">
-          Check your fire service’s ratings before you light up. A charcoal kettle is solid fuel, so most bans cover it.
+        <p className="mt-0.5 text-secondary text-muted">
+          A charcoal kettle is solid fuel, so most bans cover it. Check your fire service before you light up.
         </p>
-        <ul className="mt-5 grid gap-px overflow-hidden rounded-lg border border-border bg-border">
-          {FIRE_BANS.map(ban => (
-            <li key={ban.state} className="grid gap-1 bg-surface px-5 py-4 sm:grid-cols-12 sm:gap-6">
-              <strong className="font-mono text-lead sm:col-span-2">{ban.state}</strong>
-              <span className="sm:col-span-7">{ban.rule}</span>
-              <span className="sm:col-span-3 sm:text-right">
-                {ban.href && (
-                  <a href={ban.href} className="font-semibold text-accent underline underline-offset-4">
-                    {ban.site}
-                  </a>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <table className="mt-2 w-full border-collapse text-left text-secondary">
+          <tbody>
+            {FIRE_BANS.map(ban => (
+              <tr key={ban.state} className="border-b border-border align-top first:border-t">
+                <td className="w-32 py-1.5 pr-3 font-mono font-medium">{ban.state}</td>
+                <td className="py-1.5 pr-3">
+                  {ban.rule}
+                  {ban.href && (
+                    <a href={ban.href} className="block text-accent underline underline-offset-2 sm:hidden">
+                      {ban.site}
+                    </a>
+                  )}
+                </td>
+                <td className="py-1.5 text-right whitespace-nowrap max-sm:hidden">
+                  {ban.href && (
+                    <a href={ban.href} className="text-accent underline underline-offset-2">
+                      {ban.site}
+                    </a>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
       <NextLesson from="finish" />
     </div>

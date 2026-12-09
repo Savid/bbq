@@ -13,48 +13,20 @@ export const BORDER_COLORS = ['border', 'border-strong'] as const;
 export const TEXT_COLORS = ['foreground', 'muted'] as const;
 export const ACCENT_COLORS = ['accent', 'accent-foreground', 'focus'] as const;
 export const STATUS_COLORS = ['ok', 'warn', 'danger'] as const;
+export const STATUS_EXTRA_COLORS = ['target'] as const;
 export const EFFECT_COLORS = ['shadow'] as const;
-/** The dark drawing panel and the words on it. */
-export const STAGE_COLORS = ['stage', 'stage-raised', 'stage-foreground', 'stage-muted'] as const;
-/** Paint for the kettle drawings. */
+/** Ink and fills for the technical drawings. */
 export const ART_COLORS = [
-  'art-ground',
-  'art-cavity',
-  'art-enamel-hi',
-  'art-enamel-lo',
-  'art-shine',
-  'art-steel-hi',
-  'art-steel-lo',
-  'art-steel-line',
-  'art-grate',
-  'art-iron',
-  'art-coal',
-  'art-coal-line',
-  'art-ash',
-  'art-ash-line',
-  'art-ember-core',
-  'art-ember',
-  'art-ember-deep',
-  'art-flame-tip',
-  'art-glow',
+  'art-ink',
+  'art-ink-soft',
+  'art-fill',
+  'art-fill-strong',
+  'art-hot',
   'art-wood',
-  'art-wood-line',
-  'art-char',
   'art-water',
-  'art-tray',
-  'art-tray-line',
-  'art-paper',
-  'art-crust',
-  'art-meat',
-  'art-fat',
-  'art-skin',
-  'art-skin-line',
-  'art-smoke',
-  'art-paver',
-  'art-needle',
-  'art-air',
+  'art-food',
 ] as const;
-/** A steak's centre, rare to well done. */
+/** A steak's centre, rare to well done, and its crust. */
 export const DONENESS_COLORS = [
   'doneness-blue',
   'doneness-rare',
@@ -62,6 +34,7 @@ export const DONENESS_COLORS = [
   'doneness-medium',
   'doneness-medium-well',
   'doneness-well',
+  'doneness-crust',
 ] as const;
 
 export const COLOR_TOKENS = [
@@ -70,8 +43,8 @@ export const COLOR_TOKENS = [
   ...TEXT_COLORS,
   ...ACCENT_COLORS,
   ...STATUS_COLORS,
+  ...STATUS_EXTRA_COLORS,
   ...EFFECT_COLORS,
-  ...STAGE_COLORS,
   ...ART_COLORS,
   ...DONENESS_COLORS,
 ] as const;
@@ -107,29 +80,27 @@ export const CONTRAST_RULES: readonly ContrastRule[] = [
     minimum: 4.5,
   },
   {
-    name: 'Words on the drawing panel',
-    foregrounds: ['stage-foreground', 'stage-muted', 'art-ember-core', 'art-flame-tip'],
-    backgrounds: ['stage', 'stage-raised'],
+    name: 'Target values on every surface',
+    foregrounds: ['target'],
+    backgrounds: SURFACE_COLORS,
     minimum: 4.5,
   },
   {
-    name: 'Labels on the drawings',
-    foregrounds: ['stage'],
-    backgrounds: ['art-paper', 'art-flame-tip'],
-    minimum: 4.5,
+    name: 'Drawing lines and heat on the drawing panel',
+    foregrounds: ['art-ink', 'art-ink-soft', 'art-hot'],
+    backgrounds: ['surface'],
+    minimum: 3,
   },
 ];
-
-const ART_REASON = 'paints the drawings, where shapes and their written labels carry the meaning';
 
 /** Colours no contrast rule covers, and why none needs to. */
 export const CONTRAST_EXEMPT: Readonly<Partial<Record<ColorToken, string>>> = {
   border: 'separates; it identifies nothing you act on',
-  shadow: 'lifts a card off the page; it identifies nothing',
+  shadow: 'lifts the timer off the page; it identifies nothing',
   ...Object.fromEntries(
-    ART_COLORS.filter(token => !['art-ember-core', 'art-flame-tip', 'art-paper'].includes(token)).map(token => [
+    (['art-fill', 'art-fill-strong', 'art-wood', 'art-water', 'art-food'] as const).map(token => [
       token,
-      ART_REASON,
+      'fills a shape the ink outlines and a label names',
     ])
   ),
   ...Object.fromEntries(

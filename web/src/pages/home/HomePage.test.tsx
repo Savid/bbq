@@ -3,18 +3,21 @@ import { render, screen } from '@/test-utils';
 import { HomePage } from './HomePage';
 
 describe('HomePage', () => {
-  it('offers the four cooks, and picks up a cook where it was left', () => {
+  it('lists every cook, and where each was left', () => {
     window.localStorage.setItem('bbq:step:short-ribs', '5');
     render(<HomePage />);
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Fire up the kettle.');
-    const cooks = screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent);
-    expect(cooks).toEqual(['Steak', 'Chicken wings', 'Whole roast chicken', 'Cherry-smoked beef short ribs']);
-    expect(screen.getByRole('link', { name: /short ribs.*Pick up at step 6 of 10/i })).toHaveAttribute(
-      'href',
-      '/short-ribs'
-    );
-    expect(screen.getByRole('link', { name: /^Steak.*6 steps/i })).toBeInTheDocument();
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(rows.map(r => r.querySelector('a')?.textContent)).toEqual([
+      'Light the chimney',
+      'Steak',
+      'Chicken wings',
+      'Whole roast chicken',
+      'Cherry-smoked beef short ribs',
+    ]);
+    expect(rows[4]).toHaveTextContent('Step 6/10');
+    expect(rows[1]).toHaveTextContent('6 steps');
+    expect(screen.getByRole('link', { name: 'Cherry-smoked beef short ribs' })).toHaveAttribute('href', '/short-ribs');
     window.localStorage.clear();
   });
 });

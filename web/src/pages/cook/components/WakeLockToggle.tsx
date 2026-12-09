@@ -36,8 +36,8 @@ export function WakeLockToggle(): JSX.Element | null {
 
   if (!supported) return null;
   return (
-    <label className="flex cursor-pointer items-center gap-2 font-semibold text-foreground">
-      <input type="checkbox" checked={on} onChange={e => setOn(e.target.checked)} className="size-4.5 accent-accent" />
+    <label className="flex cursor-pointer items-center gap-1.5 text-caption text-muted">
+      <input type="checkbox" checked={on} onChange={e => setOn(e.target.checked)} className="size-3.5 accent-accent" />
       Keep the screen on
     </label>
   );

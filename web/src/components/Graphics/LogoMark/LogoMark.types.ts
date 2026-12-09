@@ -1,4 +1,4 @@
 export interface LogoMarkProps {
-  /** Tailwind size class; defaults to size-11. */
+  /** Tailwind size class; defaults to size-7. */
   className?: string;
 }

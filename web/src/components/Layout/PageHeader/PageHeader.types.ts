@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react';
-import type { LessonKey } from '@/lib/guide/lessons';
 
 export interface PageHeaderProps {
-  /** The lesson this page teaches; names its section in the eyebrow. */
-  lessonKey: LessonKey;
   title: string;
   summary?: ReactNode;
   /** The cook at a glance: fuel, heat, time and so on. */

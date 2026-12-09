@@ -1,6 +1,4 @@
 import type { JSX } from 'react';
-import clsx from 'clsx';
-import { Icon } from '@/components/Graphics/Icon';
 import { KettleStage } from '@/components/Graphics/KettleStage';
 import { NextLesson } from '@/components/Layout/NextLesson';
 import { PageHeader } from '@/components/Layout/PageHeader';
@@ -12,58 +10,44 @@ const ROAST: KettleState = { ...BASE, lid: 'on', grate: true, coals: 'b2', pan: 
 /** When a drip tray goes in, shown on Weber's classic indirect roast. */
 export function DripTrayPage(): JSX.Element {
   return (
-    <div className="mx-auto max-w-wide px-4 pt-8 pb-12 sm:px-8">
+    <div>
       <PageHeader
-        lessonKey="drip-tray"
         title="When to use a drip tray"
-        summary="Whenever food cooks over the empty part of the kettle. Shown here: a whole chicken between two baskets, Weber’s classic indirect setup."
+        summary="Food over the empty side gets a tray underneath. Food straight over the coals doesn’t. Shown: a whole chicken between two baskets, Weber’s classic indirect setup."
       />
-      <p className="mt-6 flex max-w-narrow items-start gap-3 rounded-lg bg-foreground px-5 py-4 text-lead text-background">
-        <Icon name="tray" className="mt-1 size-5" />
-        <span>
-          <strong>Short answer:</strong> food over the empty side gets a tray underneath. Food straight over the coals
-          doesn’t.
-        </span>
-      </p>
-      <div className="mt-8">
+      <div className="mt-4">
         <KettleStage state={ROAST} />
       </div>
-      <table className="mt-8 w-full border-collapse text-left max-md:block">
-        <thead className="max-md:hidden">
-          <tr className="font-mono text-micro tracking-wide text-muted uppercase">
-            <th className="border-b-2 border-border px-3 py-2 font-semibold">Cook</th>
-            <th className="border-b-2 border-border px-3 py-2 font-semibold">Drip tray?</th>
-            <th className="border-b-2 border-border px-3 py-2 font-semibold">How</th>
+      <table className="mt-6 w-full border-collapse text-left text-secondary">
+        <thead>
+          <tr className="border-b border-border text-caption text-muted">
+            <th className="py-1.5 pr-3 font-medium">Cook</th>
+            <th className="py-1.5 pr-3 font-medium">Tray</th>
+            <th className="py-1.5 font-medium max-md:hidden">How</th>
           </tr>
         </thead>
-        <tbody className="max-md:block">
+        <tbody>
           {DRIP_TRAY_ROWS.map(row => (
-            <tr key={row.cook} className="border-b border-border max-md:grid max-md:gap-1 max-md:py-3">
-              <td className="p-3 font-semibold max-md:p-0">{row.cook}</td>
-              <td className="p-3 max-md:p-0">
-                <span
-                  className={clsx(
-                    'rounded-full px-2.5 py-0.5 text-caption font-bold whitespace-nowrap',
-                    row.tray === 'No' ? 'bg-sunken text-muted' : 'bg-accent text-accent-foreground'
-                  )}
-                >
-                  {row.tray}
-                </span>
+            <tr key={row.cook} className="border-b border-border align-top">
+              <td className="py-1.5 pr-3 font-medium">
+                {row.cook}
+                <span className="block font-normal text-muted md:hidden">{row.how}</span>
               </td>
-              <td className="p-3 text-muted max-md:p-0">{row.how}</td>
+              <td className="py-1.5 pr-3 whitespace-nowrap">{row.tray}</td>
+              <td className="py-1.5 text-muted max-md:hidden">{row.how}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <h2 className="mt-12 text-heading font-black">The rules</h2>
-      <ul className="mt-4 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+      <h2 className="mt-8 text-title">The rules</h2>
+      <dl className="mt-2 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
         {DRIP_TRAY_RULES.map(rule => (
-          <li key={rule.title} className="border-t-2 border-foreground py-4">
-            <strong className="block font-display text-title font-bold">{rule.title}</strong>
-            <span className="text-muted">{rule.text}</span>
-          </li>
+          <div key={rule.title} className="border-t border-border pt-2">
+            <dt className="text-secondary font-medium">{rule.title}</dt>
+            <dd className="text-secondary text-muted">{rule.text}</dd>
+          </div>
         ))}
-      </ul>
+      </dl>
       <NextLesson from="drip-tray" />
     </div>
   );

@@ -8,18 +8,17 @@ import type { NextLessonProps } from './NextLesson.types';
 export function NextLesson({ from }: NextLessonProps): JSX.Element {
   const next = nextLesson(from);
   return (
-    <div className="mt-16 flex justify-end">
+    <div className="mt-8 flex justify-end border-t border-border pt-3">
       <Link
         to={next.path}
-        className="group flex items-center gap-4 rounded-lg border border-border bg-surface py-3 pr-4 pl-5 transition-colors hover:border-accent"
+        className="group flex items-center gap-2 rounded-md px-2 py-1 text-secondary hover:bg-sunken"
       >
-        <span className="flex flex-col">
-          <span className="font-mono text-micro font-semibold tracking-wide text-muted uppercase">Next up</span>
-          <span className="font-display text-title font-bold">{next.name}</span>
-        </span>
-        <span className="grid size-11 place-items-center rounded-full bg-accent text-accent-foreground transition-transform group-hover:translate-x-1">
-          <Icon name="arrow" />
-        </span>
+        <span className="text-muted">Next</span>
+        <span className="font-medium">{next.name}</span>
+        <Icon
+          name="arrow"
+          className="size-4 text-muted transition-transform duration-150 group-hover:translate-x-0.5"
+        />
       </Link>
     </div>
   );

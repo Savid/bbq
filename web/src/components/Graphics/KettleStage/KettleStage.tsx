@@ -4,14 +4,16 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import type { Part, Point } from '@/lib/guide/parts';
 import { paintFor, type NoteSpec } from './geometry';
 import { sideNotes, topNotes } from './notes';
-import { Defs, Note } from './paint';
+import { Defs, Note, THIN } from './paint';
 import { SideView } from './SideView';
 import { TopView } from './TopView';
 import type { KettleStageProps, View } from './KettleStage.types';
 
-const NARROW = '(max-width: 63.99rem)';
-/** The side cutaway's window: the whole scene, or cropped closer on a narrow screen. */
-const SIDE_BOX = { wide: [0, 0, 640, 520], narrow: [0, 34, 560, 476] } as const;
+/** Below this width one drawing shows at a time, picked with a toggle. */
+const NARROW = '(max-width: 79.99rem)';
+const PHONE = '(max-width: 39.99rem)';
+/** The side cutaway's window: the whole scene, or cropped closer on a phone. */
+const SIDE_BOX = { wide: [0, 0, 640, 520], phone: [0, 8, 560, 500] } as const;
 
 /** One numbered part on a drawing, a button you can tab to. */
 function Badge({
@@ -44,27 +46,22 @@ function Badge({
       transform={`translate(${at[0]} ${at[1]})`}
       className="group cursor-pointer outline-none"
     >
-      <circle r="24" fill="none" pointerEvents="all" />
-      {selected && (
-        <circle
-          r="17"
-          fill="none"
-          strokeWidth={3}
-          className="origin-center stroke-art-flame-tip transform-fill motion-safe:animate-ping"
-        />
-      )}
+      <circle r="20" fill="none" pointerEvents="all" />
       <circle
-        r={selected ? 18 : 15}
-        strokeWidth={3}
+        r="13"
+        strokeWidth={THIN}
         className={clsx(
-          'transition-all group-hover:stroke-art-flame-tip group-focus-visible:stroke-accent',
-          selected ? 'fill-art-flame-tip stroke-stage' : 'fill-art-paper stroke-stage'
+          'transition-colors duration-150 group-hover:stroke-accent group-focus-visible:stroke-accent',
+          selected ? 'fill-accent stroke-accent' : 'fill-surface stroke-art-ink'
         )}
       />
       <text
         textAnchor="middle"
         dominantBaseline="central"
-        className="pointer-events-none fill-stage font-mono text-caption font-bold"
+        className={clsx(
+          'pointer-events-none font-mono text-title font-medium',
+          selected ? 'fill-accent-foreground' : 'fill-foreground'
+        )}
       >
         {n}
       </text>
@@ -88,7 +85,7 @@ function Figure({
   return (
     <figure
       className={clsx(
-        'relative m-0 overflow-hidden rounded-lg border border-stage-raised bg-stage',
+        'm-0 min-w-0 overflow-hidden rounded-lg border border-border bg-surface',
         ratio === 'side' ? 'flex-123' : 'flex-100',
         hidden && 'hidden'
       )}
@@ -96,28 +93,26 @@ function Figure({
       <svg viewBox={viewBox.join(' ')} role="group" aria-label={label} className="block h-auto w-full">
         {children}
       </svg>
-      <figcaption className="pointer-events-none absolute top-3 left-4 font-mono text-micro font-semibold tracking-wide text-stage-muted uppercase">
-        {label}
-      </figcaption>
+      <figcaption className="border-t border-border px-3 py-1 text-caption text-muted">{label}</figcaption>
     </figure>
   );
 }
 
 /**
- * The kettle drawn two ways, side cutaway and top down, side by side on a
- * wide screen and one at a time on a narrow one. Notes and part numbers sit
- * on the drawings; a swipe steps the lesson.
+ * The kettle drawn two ways, side cutaway and top down: side by side on a
+ * wide screen, one at a time on a narrower one. Labels and part numbers sit
+ * on the drawings; a sideways swipe steps the lesson.
  */
 export function KettleStage({ state, prev, notes = true, parts, only, onSwipe }: KettleStageProps): JSX.Element {
   const prefix = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const sidePaint = paintFor(`${prefix}s`);
-  const topPaint = paintFor(`${prefix}t`);
+  const paint = paintFor(prefix);
   const narrow = useMediaQuery(NARROW);
+  const phone = useMediaQuery(PHONE);
   // The view the toggle chose, and which picked part it was chosen for.
   const [chosen, setChosen] = useState<{ view: View; forPart?: number }>({ view: 'side' });
   const startRef = useRef<{ x: number; y: number } | null>(null);
 
-  // A newly picked part that only one drawing shows switches a narrow screen to that drawing.
+  // A newly picked part that only one drawing shows switches to that drawing.
   const picked: Part | undefined = parts?.list[parts.selected];
   const view: View =
     picked && chosen.forPart !== parts?.selected && !picked[chosen.view]
@@ -125,7 +120,8 @@ export function KettleStage({ state, prev, notes = true, parts, only, onSwipe }:
         ? 'top'
         : 'side'
       : chosen.view;
-  const sideBox = narrow ? SIDE_BOX.narrow : SIDE_BOX.wide;
+  const single = !only && narrow;
+  const sideBox = phone ? SIDE_BOX.phone : SIDE_BOX.wide;
 
   const badges = (where: View): ReactNode =>
     parts?.list.map((part, i) => {
@@ -146,7 +142,7 @@ export function KettleStage({ state, prev, notes = true, parts, only, onSwipe }:
 
   return (
     <div
-      className="relative flex touch-pan-y gap-3 select-none max-lg:flex-col"
+      className="flex touch-pan-y flex-col gap-2 select-none"
       onPointerDown={e => (startRef.current = { x: e.clientX, y: e.clientY })}
       onPointerUp={e => {
         const from = startRef.current;
@@ -157,33 +153,11 @@ export function KettleStage({ state, prev, notes = true, parts, only, onSwipe }:
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) onSwipe(dx < 0 ? 1 : -1);
       }}
     >
-      <Figure
-        label="Side cutaway"
-        hidden={only ? only !== 'side' : narrow && view !== 'side'}
-        viewBox={sideBox}
-        ratio="side"
-      >
-        <Defs prefix={`${prefix}s`} />
-        <SideView state={state} prev={prev} paint={sidePaint} />
-        {notesFor(sideNotes(state))}
-        {badges('side')}
-      </Figure>
-      <Figure
-        label="Top down"
-        hidden={only ? only !== 'top' : narrow && view !== 'top'}
-        viewBox={[0, 0, 420, 420]}
-        ratio="top"
-      >
-        <Defs prefix={`${prefix}t`} />
-        <TopView state={state} prev={prev} paint={topPaint} />
-        {notesFor(topNotes(state))}
-        {badges('top')}
-      </Figure>
-      {narrow && !only && (
+      {single && (
         <div
           role="group"
           aria-label="View"
-          className="absolute bottom-3 left-3 flex gap-1 rounded-full border border-stage-raised bg-stage p-1"
+          className="flex gap-px self-start rounded-md border border-border bg-border"
         >
           {(['side', 'top'] as const).map(v => (
             <button
@@ -192,15 +166,38 @@ export function KettleStage({ state, prev, notes = true, parts, only, onSwipe }:
               aria-pressed={view === v}
               onClick={() => setChosen({ view: v, forPart: parts?.selected })}
               className={clsx(
-                'min-h-9 rounded-full px-3 text-caption font-semibold',
-                view === v ? 'bg-art-flame-tip text-stage' : 'text-stage-foreground'
+                'h-7 px-2.5 text-caption font-medium first:rounded-l-md last:rounded-r-md',
+                view === v ? 'bg-foreground text-background' : 'bg-surface text-muted hover:text-foreground'
               )}
             >
-              {v === 'side' ? 'Side' : 'Top down'}
+              {v === 'side' ? 'Side cutaway' : 'Top down'}
             </button>
           ))}
         </div>
       )}
+      <div className="flex items-start gap-2">
+        <Figure
+          label="Side cutaway"
+          hidden={only ? only !== 'side' : single && view !== 'side'}
+          viewBox={sideBox}
+          ratio="side"
+        >
+          <Defs prefix={prefix} />
+          <SideView state={state} prev={prev} paint={paint} />
+          {notesFor(sideNotes(state))}
+          {badges('side')}
+        </Figure>
+        <Figure
+          label="Top down"
+          hidden={only ? only !== 'top' : single && view !== 'top'}
+          viewBox={[0, 0, 420, 420]}
+          ratio="top"
+        >
+          <TopView state={state} prev={prev} />
+          {notesFor(topNotes(state))}
+          {badges('top')}
+        </Figure>
+      </div>
     </div>
   );
 }

@@ -14,12 +14,13 @@
   body {
     @apply bg-background font-sans text-body text-foreground antialiased;
     overflow-x: clip;
+    font-feature-settings: 'tnum';
   }
 
   h1,
   h2,
   h3 {
-    @apply font-display tracking-tight;
+    @apply font-semibold tracking-tight;
     text-wrap: balance;
   }
 

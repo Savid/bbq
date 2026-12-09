@@ -5,8 +5,6 @@ import { CookPage } from './CookPage';
 
 afterEach(() => window.localStorage.clear());
 
-const title = (): string | null => screen.getByRole('heading', { level: 2, name: /./ }).textContent;
-
 describe('CookPage', () => {
   it('steps with the buttons and the arrow keys, and remembers the step', () => {
     const { unmount } = render(<CookPage cook="steak" />);
@@ -29,17 +27,16 @@ describe('CookPage', () => {
     expect(screen.getByText('Step 3 of 6')).toBeInTheDocument();
   });
 
-  it('jumps to a step from the progress rail and offers the next lesson on the last', () => {
+  it('opens a step from the list and offers the next lesson on the last', () => {
     render(<CookPage cook="steak" />);
     fireEvent.click(screen.getByRole('button', { name: 'Step 6: Rest, then shut down' }));
 
-    expect(screen.getByRole('button', { name: 'Step 6: Rest, then shut down' })).toHaveAttribute(
-      'aria-current',
-      'step'
-    );
+    const open = screen.getByRole('heading', { level: 2, name: 'Rest, then shut down' });
+    expect(open.closest('li')).toHaveAttribute('aria-current', 'step');
+    // The other steps stay one line each, and the one just left is a button again.
+    expect(screen.getByRole('button', { name: 'Step 1: Light a full chimney' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Next: Wings/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled();
-    expect(title()).toBeTruthy();
   });
 
   it("starts the step's timer", () => {

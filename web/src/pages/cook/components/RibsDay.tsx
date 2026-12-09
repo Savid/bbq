@@ -5,9 +5,9 @@ import { RIBS_DAY, RIBS_PHASES } from '@/lib/guide/reference';
 const HOURS = [0, 2, 4, 6, 8, 10];
 
 const toneClasses = {
-  smoke: 'bg-art-wood text-art-paper',
-  stall: 'bg-art-iron text-art-paper',
-  tender: 'bg-art-ember-deep text-art-paper',
+  smoke: 'bg-art-fill-strong text-foreground',
+  stall: 'bg-sunken text-muted',
+  tender: 'bg-accent text-accent-foreground',
 } as const;
 
 // Each phase's place on the 10-hour bar, as whole tenths.
@@ -37,24 +37,24 @@ const widthClasses = [
   'w-full',
 ] as const;
 
-/** How the short ribs' day runs: a bar of the phases from ribs-on, then the timeline. */
+/** How the short ribs' day runs: a bar of the phases from ribs-on, then a departure-board timeline. */
 export function RibsDay(): JSX.Element {
   return (
-    <section aria-labelledby="ribs-day" className="mt-12">
-      <h2 id="ribs-day" className="text-heading font-black">
+    <section aria-labelledby="ribs-day" className="mt-8">
+      <h2 id="ribs-day" className="text-title">
         How the day runs
       </h2>
-      <p className="mt-1 text-muted">Hours from when the ribs go on.</p>
+      <p className="mt-0.5 text-secondary text-muted">Hours from when the ribs go on.</p>
       <div
         role="img"
         aria-label="Over about 10 hours: smoke to 4 hours, the stall about 4 to 6, the tender window 6 to 10"
-        className="relative mt-5 h-12 overflow-hidden rounded-md bg-sunken"
+        className="relative mt-2 h-6 overflow-hidden rounded-md border border-border bg-surface"
       >
         {RIBS_PHASES.map(phase => (
           <span
             key={phase.name}
             className={clsx(
-              'absolute inset-y-0 flex origin-left items-center px-3 text-caption font-semibold whitespace-nowrap motion-safe:animate-grow',
+              'absolute inset-y-0 flex items-center border-r border-surface px-2 text-caption font-medium whitespace-nowrap',
               toneClasses[phase.tone],
               startClasses[phase.from],
               widthClasses[phase.to - phase.from]
@@ -64,32 +64,25 @@ export function RibsDay(): JSX.Element {
           </span>
         ))}
       </div>
-      <div aria-hidden="true" className="mt-1.5 flex justify-between font-mono text-micro text-muted">
+      <div aria-hidden="true" className="mt-1 flex justify-between font-mono text-micro text-muted">
         {HOURS.map(h => (
-          <span key={h}>{h} h</span>
+          <span key={h}>{h}h</span>
         ))}
       </div>
-      <ol className="mt-8 grid gap-0">
-        {RIBS_DAY.map((item, i) => (
-          <li
-            key={item.title}
-            className="relative grid gap-1 border-l-2 border-border py-3 pl-6 sm:grid-cols-6 sm:gap-6"
-          >
-            <span
-              aria-hidden="true"
-              className={clsx(
-                'absolute top-5 -left-2 size-3.5 rounded-full border-2',
-                i === RIBS_DAY.length - 1 ? 'border-accent bg-accent' : 'border-accent bg-background'
-              )}
-            />
-            <time className="font-mono text-lead font-bold text-accent">{item.at}</time>
-            <div className="sm:col-span-5">
-              <strong className="block">{item.title}</strong>
-              <span className="text-muted">{item.text}</span>
-            </div>
-          </li>
-        ))}
-      </ol>
+      <table className="mt-4 w-full border-collapse text-left text-secondary">
+        <tbody>
+          {RIBS_DAY.map(item => (
+            <tr key={item.title} className="border-t border-border align-top">
+              <td className="w-28 py-1.5 pr-3 font-mono whitespace-nowrap text-accent">{item.at}</td>
+              <td className="py-1.5 pr-3 font-medium sm:w-48">
+                {item.title}
+                <span className="block font-normal text-muted sm:hidden">{item.text}</span>
+              </td>
+              <td className="py-1.5 text-muted max-sm:hidden">{item.text}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }

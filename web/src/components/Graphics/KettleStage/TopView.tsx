@@ -1,8 +1,11 @@
 import type { JSX, ReactNode } from 'react';
-import { isHot, snakeLook, SNAKE_START, SNAKE_SWEEP, type Food, type KettleState } from '@/lib/guide/kettle';
-import { C, polar, ventAt, type Paint } from './geometry';
-import { Chunk, Coal } from './paint';
+import { snakeLook, SNAKE_START, SNAKE_SWEEP, type Food, type KettleState } from '@/lib/guide/kettle';
+import { C, polar, ventAt } from './geometry';
+import { CHAIN, Chunk, Coal, HIDDEN, THICK, THIN } from './paint';
 import { FoodSlide } from './FoodSlide';
+
+const FADE = 'motion-safe:animate-fade-in';
+const FOOD = 'fill-art-food stroke-art-ink';
 
 const f1 = (p: readonly number[]): string => p.map(n => n.toFixed(1)).join(' ');
 const arc = (a1: number, a2: number, r1: number, r2: number): string =>
@@ -13,10 +16,10 @@ function field(test: (x: number, y: number, d: number, angle: number) => boolean
   let seed = 11;
   const rnd = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const out: [number, number][] = [];
-  for (let y = C - 168; y <= C + 168; y += 24) {
-    for (let x = C - 168; x <= C + 168; x += 24) {
-      const jx = x + (rnd() - 0.5) * 4;
-      const jy = y + (rnd() - 0.5) * 4;
+  for (let y = C - 168; y <= C + 168; y += 22) {
+    for (let x = C - 168; x <= C + 168; x += 22) {
+      const jx = x + (rnd() - 0.5) * 3;
+      const jy = y + (rnd() - 0.5) * 3;
       const d = Math.hypot(jx - C, jy - C);
       if (d < 166 && test(jx, jy, d, (Math.atan2(jy - C, jx - C) * 180) / Math.PI)) out.push([jx, jy]);
     }
@@ -51,16 +54,8 @@ const TOP_FOOD_AT: Partial<Record<Food, [number, number]>> = {
 function SteakTop({ x, y }: { x: number; y: number }): JSX.Element {
   return (
     <g transform={`translate(${x} ${y}) rotate(-12)`}>
-      <ellipse rx="38" ry="27" strokeWidth={3} className="fill-art-meat stroke-art-crust" />
-      <path
-        d="M-30 8c10-26 46-32 60-14"
-        fill="none"
-        strokeWidth={5}
-        strokeLinecap="round"
-        opacity={0.9}
-        className="stroke-art-fat"
-      />
-      <path d="M-20-16l14 32M-4-20l14 36M12-18l12 30" strokeWidth={3.5} className="stroke-art-crust" />
+      <ellipse rx="38" ry="26" strokeWidth={THICK} className={FOOD} />
+      <path d="M-28 8c10-24 42-30 56-12" fill="none" strokeWidth={THIN} className="stroke-art-ink" />
     </g>
   );
 }
@@ -69,14 +64,13 @@ function WingsTop({ at }: { at: [number, number][] }): JSX.Element {
   return (
     <g>
       {at.map(([x, y], i) => (
-        <g key={`${x},${y}`} transform={`translate(${x} ${y}) rotate(${i % 2 ? -28 : 24})`}>
-          <path
-            d="M-22-4c6-10 22-10 28-2l14 2c6 2 6 10 0 12l-14 2c-6 8-22 8-28-2z"
-            strokeWidth={2}
-            className="fill-art-skin stroke-art-skin-line"
-          />
-          <path d="M-12-2l6 6M2-4l6 6" strokeWidth={2.5} className="stroke-art-skin-line" />
-        </g>
+        <path
+          key={`${x},${y}`}
+          transform={`translate(${x} ${y}) rotate(${i % 2 ? -28 : 24})`}
+          d="M-20-4c6-9 20-9 26-2l12 2c5 2 5 8 0 10l-12 2c-6 7-20 7-26-2z"
+          strokeWidth={THIN}
+          className={FOOD}
+        />
       ))}
     </g>
   );
@@ -126,36 +120,28 @@ function FoodTop({ food }: { food: Food }): JSX.Element {
               x={C + 50}
               y={y}
               width="30"
-              height="12"
-              rx="6"
-              strokeWidth={1.5}
-              className="fill-art-fat stroke-art-ash"
+              height="11"
+              rx="5.5"
+              strokeWidth={THIN}
+              className="fill-surface stroke-art-ink"
             />
           ))}
-          <rect
-            x={C - 72}
-            y={C - 36}
-            width="128"
-            height="72"
-            rx="16"
-            strokeWidth={3}
-            className="fill-art-crust stroke-art-cavity"
-          />
+          <rect x={C - 72} y={C - 36} width="128" height="72" rx="10" strokeWidth={THICK} className={FOOD} />
           <path
             d={`M${C - 60} ${C - 12}h104M${C - 60} ${C + 12}h104`}
-            strokeWidth={3}
-            strokeDasharray="3 6"
-            className="stroke-art-cavity"
+            strokeWidth={THIN}
+            strokeDasharray={HIDDEN}
+            className="stroke-art-ink-soft"
           />
         </g>
       );
     case 'chicken':
       return (
-        <g className="fill-art-skin stroke-art-skin-line">
-          <ellipse cx="160" cy="192" rx="20" ry="10" strokeWidth={2} />
-          <ellipse cx="160" cy="228" rx="20" ry="10" strokeWidth={2} />
-          <ellipse cx="216" cy="210" rx="50" ry="38" strokeWidth={3} />
-          <path d="M196 196c10 8 30 8 40 0" strokeWidth={3} fill="none" />
+        <g className={FOOD}>
+          <ellipse cx="160" cy="192" rx="19" ry="9" strokeWidth={THIN} />
+          <ellipse cx="160" cy="228" rx="19" ry="9" strokeWidth={THIN} />
+          <ellipse cx="216" cy="210" rx="50" ry="38" strokeWidth={THICK} />
+          <path d="M196 196c10 8 30 8 40 0" strokeWidth={THIN} fill="none" />
         </g>
       );
   }
@@ -165,21 +151,17 @@ const SNAKE_COUNT = 24;
 /** The top row skips this many at the head, so the fire starts on a single layer. */
 const BARE_HEAD = 4;
 
-function Snake({ s, paint }: { s: KettleState; paint: Paint }): JSX.Element {
+function Snake({ s }: { s: KettleState }): JSX.Element {
   const coals: ReactNode[] = [];
   for (const r of [147, 170]) {
     for (let i = 0; i < SNAKE_COUNT; i++) {
       const [x, y] = polar(SNAKE_START - (i * SNAKE_SWEEP) / (SNAKE_COUNT - 1), r);
-      coals.push(
-        <Coal key={`${r}-${i}`} x={x} y={y} r={11} look={snakeLook(i / (SNAKE_COUNT - 1), s.burn)} paint={paint} />
-      );
+      coals.push(<Coal key={`${r}-${i}`} x={x} y={y} r={10} look={snakeLook(i / (SNAKE_COUNT - 1), s.burn)} />);
     }
   }
   for (let i = BARE_HEAD; i < SNAKE_COUNT; i++) {
     const [x, y] = polar(SNAKE_START - ((i + 0.5) * SNAKE_SWEEP) / (SNAKE_COUNT - 1), 158.5);
-    coals.push(
-      <Coal key={`top-${i}`} x={x} y={y} r={10} look={snakeLook((i + 0.5) / (SNAKE_COUNT - 1), s.burn)} paint={paint} />
-    );
+    coals.push(<Coal key={`top-${i}`} x={x} y={y} r={9} look={snakeLook((i + 0.5) / (SNAKE_COUNT - 1), s.burn)} />);
   }
   return (
     <g>
@@ -193,7 +175,7 @@ function Snake({ s, paint }: { s: KettleState; paint: Paint }): JSX.Element {
   );
 }
 
-function ChimneyTop({ s, paint }: { s: KettleState; paint: Paint }): JSX.Element | null {
+function ChimneyTop({ s }: { s: KettleState }): JSX.Element | null {
   if (s.chim === 'on' || s.chim === 'onLit') {
     const hot = s.chim === 'onLit';
     const coals: [number, number][] = [];
@@ -202,15 +184,20 @@ function ChimneyTop({ s, paint }: { s: KettleState; paint: Paint }): JSX.Element
     }
     return (
       <g>
-        <rect x="160" y="202" width="40" height="16" rx="6" className="fill-art-iron" />
-        <circle cx="120" cy={C} r="50" fill={paint('steel')} strokeWidth={2} className="stroke-art-steel-line" />
-        <circle cx="120" cy={C} r="44" className="fill-art-cavity" />
+        <rect
+          x="160"
+          y="203"
+          width="40"
+          height="14"
+          rx="3"
+          strokeWidth={THIN}
+          className="fill-art-fill-strong stroke-art-ink"
+        />
+        <circle cx="120" cy={C} r="50" strokeWidth={THICK} className="fill-art-fill stroke-art-ink" />
+        <circle cx="120" cy={C} r="44" strokeWidth={THIN} className="fill-surface stroke-art-ink" />
         {coals.map(([x, y]) => (
-          <Coal key={`${x},${y}`} x={x} y={y} r={7.5} look={hot ? 'hot' : 'unlit'} paint={paint} />
+          <Coal key={`${x},${y}`} x={x} y={y} r={7} look={hot ? 'hot' : 'unlit'} />
         ))}
-        {hot && (
-          <circle cx="120" cy={C} r="42" fill={paint('glow')} opacity={0.7} className="motion-safe:animate-glow" />
-        )}
       </g>
     );
   }
@@ -222,20 +209,27 @@ function ChimneyTop({ s, paint }: { s: KettleState; paint: Paint }): JSX.Element
           y="-32"
           width="112"
           height="64"
-          rx="10"
-          fill={paint('steel')}
-          strokeWidth={2}
-          className="stroke-art-steel-line"
+          rx="4"
+          strokeWidth={THICK}
+          className="fill-art-fill stroke-art-ink"
         />
-        <ellipse cx="-56" cy="0" rx="10" ry="32" className="fill-art-cavity" />
-        <rect x="-10" y="-46" width="20" height="14" rx="4" className="fill-art-iron" />
+        <ellipse cx="-56" cy="0" rx="10" ry="32" strokeWidth={THIN} className="fill-surface stroke-art-ink" />
+        <rect
+          x="-10"
+          y="-46"
+          width="20"
+          height="14"
+          rx="3"
+          strokeWidth={THIN}
+          className="fill-art-fill-strong stroke-art-ink"
+        />
       </g>
     );
   }
   return null;
 }
 
-function PanTop({ pan, fill }: { pan: NonNullable<KettleState['pan']>; fill: boolean }): JSX.Element {
+function PanTop({ pan }: { pan: NonNullable<KettleState['pan']> }): JSX.Element {
   if (pan === 'water') {
     return (
       <g>
@@ -244,154 +238,124 @@ function PanTop({ pan, fill }: { pan: NonNullable<KettleState['pan']>; fill: boo
           y="152"
           width="176"
           height="116"
-          rx="12"
-          strokeWidth={3}
-          className="fill-art-paper stroke-art-tray-line"
-        />
-        <rect
-          x="130"
-          y="160"
-          width="160"
-          height="100"
           rx="8"
-          className={fill ? 'origin-bottom fill-art-water transform-fill motion-safe:animate-fill' : 'fill-art-water'}
+          strokeWidth={THICK}
+          className="fill-art-fill stroke-art-ink"
         />
+        <rect x="130" y="160" width="160" height="100" rx="5" className="fill-art-water" />
       </g>
     );
   }
   const [x, y, w, h] = pan === 'dripR' ? [248, 160, 108, 124] : [152, 158, 116, 104];
   return (
     <g>
-      <rect x={x} y={y} width={w} height={h} rx="8" strokeWidth={3} className="fill-art-tray stroke-art-tray-line" />
+      <rect x={x} y={y} width={w} height={h} rx="6" strokeWidth={THICK} className="fill-art-fill stroke-art-ink" />
       <rect
         x={x + 10}
         y={y + 10}
         width={w - 20}
         height={h - 20}
-        rx="5"
+        rx="4"
         fill="none"
-        strokeWidth={2}
-        className="stroke-art-tray-line"
+        strokeWidth={THIN}
+        className="stroke-art-ink-soft"
       />
     </g>
   );
 }
 
 /** The kettle in `state` seen from above (420 × 420); `prev` is the step before, for motion. */
-export function TopView({
-  state: s,
-  prev,
-  paint,
-}: {
-  state: KettleState;
-  prev?: KettleState;
-  paint: Paint;
-}): JSX.Element {
+export function TopView({ state: s, prev }: { state: KettleState; prev?: KettleState }): JSX.Element {
   const changed = <T,>(pick: (k: KettleState) => T): boolean => !!prev && pick(prev) !== pick(s);
-  const drop = (c: boolean): string | undefined => (c ? 'motion-safe:animate-drop' : undefined);
+  const fade = (c: boolean): string | undefined => (c ? FADE : undefined);
   const look = s.lit ? 'hot' : 'unlit';
-  const hot = isHot(s);
   const coalKey = (k: KettleState): string => (k.coals ? k.coals + (k.coals === 'snake' ? '' : String(k.lit)) : '');
 
   let coals: ReactNode = null;
-  let glows: [number, number, number][] = [];
   const pile = (at: [number, number][]): ReactNode =>
-    at.map(([x, y]) => <Coal key={`${x},${y}`} x={x} y={y} r={11.5} look={look} paint={paint} />);
-  if (s.coals === 'bank') {
-    coals = pile(BANK);
-    glows = [[100, C, 100]];
-  }
+    at.map(([x, y]) => <Coal key={`${x},${y}`} x={x} y={y} r={10} look={look} />);
+  if (s.coals === 'bank') coals = pile(BANK);
   if (s.coals === 'b1' || s.coals === 'b2') {
     coals = (
       <>
-        <path d={arc(145, 215, 96, 176)} strokeWidth={3} className="fill-art-iron stroke-art-steel-lo" />
+        <path d={arc(145, 215, 96, 176)} strokeWidth={THIN} className="fill-art-fill stroke-art-ink" />
         {pile(LEFT_BASKET)}
         {s.coals === 'b2' && (
           <>
-            <path d={arc(-35, 35, 96, 176)} strokeWidth={3} className="fill-art-iron stroke-art-steel-lo" />
+            <path d={arc(-35, 35, 96, 176)} strokeWidth={THIN} className="fill-art-fill stroke-art-ink" />
             {pile(RIGHT_BASKET)}
           </>
         )}
       </>
     );
-    glows =
-      s.coals === 'b2'
-        ? [
-            [76, C, 74],
-            [344, C, 74],
-          ]
-        : [[76, C, 74]];
   }
-  if (s.coals === 'snake') {
-    coals = <Snake s={s} paint={paint} />;
-    if (s.burn > 0) {
-      const [x, y] = polar(SNAKE_START - s.burn * SNAKE_SWEEP, 158);
-      glows = [[x, y, 46]];
-    }
-  }
-  const chim = <ChimneyTop s={s} paint={paint} />;
+  if (s.coals === 'snake') coals = <Snake s={s} />;
   const [vx, vy] = ventAt(s);
   const foodFamily = (k: KettleState): string | undefined => k.food?.slice(0, 4);
 
   return (
-    <g>
-      <circle cx={C} cy={C} r="206" className="fill-art-enamel-lo" />
-      <circle cx={C} cy={C} r="192" fill={paint('bowl')} />
-      <circle cx={C} cy={C} r="202" fill="none" strokeWidth={3} className="stroke-art-enamel-hi" />
-      <g strokeWidth={3} opacity={0.45} className="stroke-art-steel-line">
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <circle cx={C} cy={C} r="204" strokeWidth={THICK} className="fill-surface stroke-art-ink" />
+      <circle cx={C} cy={C} r="192" fill="none" strokeWidth={THIN} className="stroke-art-ink-soft" />
+      <path d={`M${C} 2V418M2 ${C}H418`} strokeWidth={THIN} strokeDasharray={CHAIN} className="stroke-art-ink-soft" />
+      {/* The charcoal grate, dashed once the cooking grate hides it. */}
+      <g strokeWidth={THIN} strokeDasharray={s.grate ? HIDDEN : undefined} className="stroke-art-ink-soft">
         {CHARCOAL_GRATE.map(([x1, x2, y]) => (
           <line key={y} x1={x1.toFixed(1)} y1={y} x2={x2.toFixed(1)} y2={y} />
         ))}
       </g>
 
       {coals && (
-        <g key={`coals-${coalKey(s)}`} className={drop(changed(coalKey) && !!s.coals)}>
+        <g key={`coals-${coalKey(s)}`} className={fade(changed(coalKey) && !!s.coals)}>
           {coals}
         </g>
       )}
-      {hot &&
-        glows.map(([x, y, r]) => (
-          <circle
-            key={`${x.toFixed(0)},${y.toFixed(0)}`}
-            cx={Number(x.toFixed(1))}
-            cy={Number(y.toFixed(1))}
-            r={r}
-            fill={paint('glow')}
-            opacity={0.7}
-            className="motion-safe:animate-glow"
-          />
-        ))}
 
       {s.cubes && (
-        <g key="cubes" className={drop(changed(k => k.cubes))}>
-          <rect x="104" y="202" width="13" height="12" rx="2" className="fill-art-paper" />
-          <rect x="126" y="202" width="13" height="12" rx="2" className="fill-art-paper" />
-          <circle cx="110" cy="208" r="5" className="fill-art-ember" />
-          <circle cx="132" cy="208" r="5" className="fill-art-ember" />
+        <g key="cubes" className={fade(changed(k => k.cubes))}>
+          <rect
+            x="104"
+            y="202"
+            width="13"
+            height="12"
+            rx="1"
+            strokeWidth={THIN}
+            className="fill-art-hot stroke-art-ink"
+          />
+          <rect
+            x="126"
+            y="202"
+            width="13"
+            height="12"
+            rx="1"
+            strokeWidth={THIN}
+            className="fill-art-hot stroke-art-ink"
+          />
         </g>
       )}
 
       {s.pan && (
-        <g key={`pan-${s.pan}`} className={drop(changed(k => k.pan))}>
-          <PanTop pan={s.pan} fill={changed(k => k.pan)} />
+        <g key={`pan-${s.pan}`} className={fade(changed(k => k.pan))}>
+          <PanTop pan={s.pan} />
         </g>
       )}
 
       {s.chim && s.chim !== 'ground' && s.chim !== 'groundLit' && (
-        <g key={`chim-${s.chim}`} className={drop(changed(k => k.chim))}>
-          {chim}
+        <g key={`chim-${s.chim}`} className={fade(changed(k => k.chim))}>
+          <ChimneyTop s={s} />
         </g>
       )}
 
       {s.grate && (
-        <g key="grate" className={drop(changed(k => k.grate))}>
-          <g strokeWidth={2} opacity={0.3} className="stroke-art-grate">
+        <g key="grate" className={fade(changed(k => k.grate))}>
+          <g strokeWidth={THIN} className="stroke-art-ink-soft">
             {GRATE_BARS.map(([x, y1, y2]) => (
               <line key={x} x1={x} y1={y1.toFixed(1)} x2={x} y2={y2.toFixed(1)} />
             ))}
           </g>
-          <circle cx={C} cy={C} r="72" fill="none" strokeWidth={3} opacity={0.5} className="stroke-art-grate" />
-          <g strokeWidth={3} strokeDasharray="6 6" opacity={0.55} className="stroke-art-grate">
+          <circle cx={C} cy={C} r="184" fill="none" strokeWidth={THICK} className="stroke-art-ink" />
+          <circle cx={C} cy={C} r="72" fill="none" strokeWidth={THICK} className="stroke-art-ink" />
+          <g strokeWidth={THICK} className="stroke-art-ink">
             <line x1="90" y1={(C - HINGE).toFixed(1)} x2="90" y2={(C + HINGE).toFixed(1)} />
             <line x1="330" y1={(C - HINGE).toFixed(1)} x2="330" y2={(C + HINGE).toFixed(1)} />
           </g>
@@ -408,24 +372,17 @@ export function TopView({
             const b = TOP_FOOD_AT[to];
             return a && b ? [a[0] - b[0], a[1] - b[1]] : undefined;
           }}
-          dropIn={changed(foodFamily)}
+          fadeIn={changed(foodFamily)}
         >
           <FoodTop food={s.food} />
         </FoodSlide>
       )}
 
+      {/* The lid vent above: dashed, because the lid is off this view. */}
       {s.lid === 'on' && !s.noVentMark && (
-        <g key={`vent-${vx},${vy}`} transform={`translate(${vx} ${vy})`}>
-          <g className={drop(changed(k => k.lid + ventAt(k).join()))}>
-            <circle
-              r="25"
-              strokeWidth={2.5}
-              strokeDasharray="5 5"
-              opacity={0.9}
-              className="origin-center fill-stage-raised stroke-art-paper transform-fill motion-safe:animate-spin"
-            />
-            <path d="M-10-5h20M-10 5h20" strokeWidth={3} className="stroke-art-paper" />
-          </g>
+        <g key={`vent-${vx},${vy}`} transform={`translate(${vx} ${vy})`} className={FADE}>
+          <circle r="22" fill="none" strokeWidth={THICK} strokeDasharray={HIDDEN} className="stroke-art-ink" />
+          <path d="M-9-4h18M-9 4h18" strokeWidth={THIN} className="stroke-art-ink" />
         </g>
       )}
     </g>

@@ -5,7 +5,7 @@ import {
   BORDER_COLORS,
   DONENESS_COLORS,
   EFFECT_COLORS,
-  STAGE_COLORS,
+  STATUS_EXTRA_COLORS,
   CONTRAST_EXEMPT,
   CONTRAST_RULES,
   STATUS_COLORS,
@@ -78,27 +78,29 @@ export const Status: Story = {
 };
 
 export const Effects: Story = {
-  render: () => (
-    <ColorSwatches tokens={EFFECT_COLORS} notes={{ shadow: 'shadow-lift: under lifted cards and the timer' }} />
-  ),
+  render: () => <ColorSwatches tokens={EFFECT_COLORS} notes={{ shadow: 'shadow-float: under the floating timer' }} />,
 };
 
-export const Stage: Story = {
+export const Target: Story = {
   render: () => (
     <ColorSwatches
-      tokens={STAGE_COLORS}
-      notes={{
-        stage: 'bg-stage: the dark drawing panel, in both themes',
-        'stage-raised': 'controls and outlines on the panel',
-        'stage-foreground': 'text on the panel',
-        'stage-muted': 'secondary text on the panel',
-      }}
+      tokens={STATUS_EXTRA_COLORS}
+      notes={{ target: 'text-target: a value to aim for, such as take-off temperatures' }}
     />
   ),
 };
 
 export const Art: Story = {
-  render: () => <ColorSwatches tokens={ART_COLORS} notes={{ 'art-flame-tip': 'also the handwritten notes' }} />,
+  render: () => (
+    <ColorSwatches
+      tokens={ART_COLORS}
+      notes={{
+        'art-ink': 'visible edges',
+        'art-ink-soft': 'leaders, dimensions, centre and hidden lines',
+        'art-hot': 'burning coals: the one colour of heat',
+      }}
+    />
+  ),
 };
 
 export const Doneness: Story = {

@@ -22,14 +22,16 @@ one static binary. Rules and layout: [AGENTS.md](AGENTS.md),
   the foot of every page. A cook is a list of steps, each a change to the
   kettle's state (`kettle.ts`); the drawings render that state.
 - **Drawings.** `web/src/components/Graphics/KettleStage/`: the side cutaway
-  and the top-down view, painted only with `art-*` colour tokens, notes in
-  hand lettering, numbered parts, and motion that respects reduced motion.
+  and the top-down view as line drawings after ISO 128 (thick edges, thin
+  leaders and dimensions, dashed hidden parts, chain centrelines), ember only
+  where something burns, numbered parts, and 150 ms fades that respect
+  reduced motion.
 - **Pages.** One route per lesson under `web/src/routes/`; the steppers share
   `web/src/pages/cook/`. Where you were in each cook and the planner's choice
   are kept in `localStorage`.
-- **Look.** Butcher paper by day, a charcoal night cook after dark; ember
-  orange means fire. Fraunces, Instrument Sans, JetBrains Mono and Caveat,
-  self-hosted (`web/src/styles/tokens.css`).
+- **Look.** A dense technical manual: one warm-grey scale, hairline borders,
+  Geist Sans and Mono on a 14 px base, a sidebar with every page, and spec
+  tables over prose (`web/src/styles/tokens.css`).
 
 ## Quick start
 

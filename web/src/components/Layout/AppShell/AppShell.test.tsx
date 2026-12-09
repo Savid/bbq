@@ -11,6 +11,23 @@ import { healthHandlers } from '@/test-utils/handlers';
 import { TimerProvider } from '@/hooks/useTimer';
 import { AppShell } from './AppShell';
 
+const LESSON_PATHS = [
+  '/',
+  '/kettle',
+  '/light',
+  '/steak',
+  '/wings',
+  '/chicken',
+  '/short-ribs',
+  '/drip-tray',
+  '/heat',
+  '/temps',
+  '/wood',
+  '/fix',
+  '/plan',
+  '/finish',
+];
+
 function renderAt(path: string): void {
   const root = createRootRoute({
     component: () => (
@@ -21,9 +38,7 @@ function renderAt(path: string): void {
       </TimerProvider>
     ),
   });
-  const routes = ['/', '/steak', '/short-ribs', '/wings', '/chicken'].map(p =>
-    createRoute({ getParentRoute: () => root, path: p })
-  );
+  const routes = LESSON_PATHS.map(p => createRoute({ getParentRoute: () => root, path: p }));
   const router = createRouter({
     routeTree: root.addChildren(routes),
     history: createMemoryHistory({ initialEntries: [path] }),
@@ -42,21 +57,16 @@ describe('AppShell', () => {
     expect(banner).not.toHaveTextContent(/bbq|kettle fire school/i);
   });
 
-  it('marks the current section and lists its lessons', async () => {
+  it('lists every lesson, marks the current one and says where you are', async () => {
     server.use(healthHandlers.ok);
     renderAt('/wings');
 
     expect(await screen.findByText('page body')).toBeInTheDocument();
-    const [top] = screen.getAllByRole('navigation', { name: 'Sections' });
-    expect(within(top as HTMLElement).getByRole('link', { name: 'Cook' })).toHaveAttribute('aria-current', 'true');
-    const [lessons] = screen.getAllByRole('navigation', { name: 'Cook lessons' });
-    expect(within(lessons as HTMLElement).getByRole('link', { name: 'Wings' })).toHaveAttribute('aria-current', 'page');
-    expect(within(top as HTMLElement).getByRole('link', { name: 'Basics' })).not.toHaveAttribute('aria-current');
-    expect(
-      within(lessons as HTMLElement)
-        .getAllByRole('link')
-        .map(a => a.textContent)
-    ).toEqual(['Steak', 'Wings', 'Chicken', 'Short ribs']);
+    const nav = screen.getByRole('navigation', { name: 'Sections' });
+    expect(within(nav).getAllByRole('link')).toHaveLength(13);
+    expect(within(nav).getByRole('link', { name: 'Wings' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Steak' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('banner')).toHaveTextContent('Cook/Wings');
   });
 
   it('shows the stream state at the foot', async () => {

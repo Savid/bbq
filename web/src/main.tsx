@@ -6,11 +6,8 @@ import { routeTree } from '@/routeTree.gen';
 import { ErrorPage } from '@/pages/error/ErrorPage';
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage';
 import { createQueryClient } from '@/lib/query-client';
-import '@fontsource-variable/caveat';
-import '@fontsource-variable/fraunces/full.css';
-import '@fontsource-variable/fraunces/full-italic.css';
-import '@fontsource-variable/instrument-sans';
-import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
 import './index.css';
 
 const queryClient = createQueryClient();

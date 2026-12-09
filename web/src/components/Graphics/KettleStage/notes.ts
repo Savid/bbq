@@ -1,25 +1,34 @@
 import { snakeLook, SNAKE_START, SNAKE_SWEEP, type Food, type KettleState } from '@/lib/guide/kettle';
 import { C, polar, SIDE_FOOD_X, ventAt, type NoteSpec } from './geometry';
 
-/** Handwritten notes for the side cutaway. */
+/** Labels for the side cutaway, with leaders to what they name. */
 export function sideNotes(s: KettleState): NoteSpec[] {
   const notes: NoteSpec[] = [];
-  const y = 364;
+  const y = 372;
+  const lead = (x: number): readonly [number, number] => [x, 336];
   const look = { hot: 'Burning', unlit: 'Unlit', ash: 'Burnt out' } as const;
   if (s.coals === 'bank' || s.coals === 'b1') {
-    notes.push({ text: s.lit ? 'Hot coals' : 'Unlit coals', x: s.coals === 'bank' ? 232 : 226, y });
+    const x = s.coals === 'bank' ? 232 : 226;
+    notes.push({ text: s.lit ? 'Hot coals' : 'Unlit coals', x, y, to: lead(x) });
   }
-  if (s.coals === 'b2') notes.push({ text: 'Hot coals', x: 226, y }, { text: 'Hot coals', x: 414, y });
+  if (s.coals === 'b2')
+    notes.push({ text: 'Hot coals', x: 226, y, to: lead(226) }, { text: 'Hot coals', x: 414, y, to: lead(414) });
   if (s.coals === 'snake') {
-    notes.push({ text: look[snakeLook(0.1, s.burn)], x: 192, y }, { text: look[snakeLook(0.98, s.burn)], x: 448, y });
+    notes.push(
+      { text: look[snakeLook(0.1, s.burn)], x: 192, y, to: lead(192) },
+      { text: look[snakeLook(0.98, s.burn)], x: 448, y, to: lead(448) }
+    );
   }
-  if (s.pan) notes.push({ text: s.pan === 'water' ? 'Water pan' : 'Drip tray', x: s.pan === 'dripR' ? 408 : 320, y });
+  if (s.pan) {
+    const x = s.pan === 'dripR' ? 408 : 320;
+    notes.push({ text: s.pan === 'water' ? 'Water pan' : 'Drip tray', x, y, to: lead(x) });
+  }
   if (s.cubes && !(s.chim === 'on' || s.chim === 'onLit')) notes.push({ text: 'Firelighters', x: 228, y });
   if (s.chim === 'on' || s.chim === 'onLit') notes.push({ text: 'Chimney', x: 228, y: s.chim === 'onLit' ? 132 : 196 });
   if (s.chim === 'ground' || s.chim === 'groundLit') {
     notes.push({ text: 'Chimney on a paver', x: 24, y: s.chim === 'groundLit' ? 296 : 350, align: 'start' });
   }
-  if (s.chim === 'pour') notes.push({ text: 'Pour!', x: 350, y: 140 });
+  if (s.chim === 'pour') notes.push({ text: 'Pour', x: 350, y: 140 });
   if (s.food) {
     const text = {
       steakL: 'Sear over the coals',
@@ -29,12 +38,12 @@ export function sideNotes(s: KettleState): NoteSpec[] {
       ribs: 'Short ribs over the water',
       chicken: 'Whole chicken',
     }[s.food];
-    notes.push({ text, x: SIDE_FOOD_X[s.food], y: 222 });
+    notes.push({ text, x: SIDE_FOOD_X[s.food], y: 206, to: [SIDE_FOOD_X[s.food], 250] });
   }
   return notes;
 }
 
-/** Handwritten notes for the top view. */
+/** Labels for the top view. */
 export function topNotes(s: KettleState): NoteSpec[] {
   const notes: NoteSpec[] = [];
   const at = (text: string, [x, y]: [number, number], align?: NoteSpec['align']): NoteSpec => ({ text, x, y, align });

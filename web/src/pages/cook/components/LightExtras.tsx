@@ -9,41 +9,38 @@ export function LightExtras(): JSX.Element {
   const { start } = useTimer();
 
   return (
-    <div className="mt-12 grid gap-10 lg:grid-cols-2">
+    <div className="mt-8 grid gap-8 lg:grid-cols-2">
       <section aria-labelledby="chimney-timer">
-        <h2 id="chimney-timer" className="text-title font-bold">
+        <h2 id="chimney-timer" className="text-title">
           Chimney timer
         </h2>
-        <p className="mt-1 text-muted">Heat Beads Classic take 25–30 minutes; Competition about 40.</p>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <p className="mt-0.5 text-secondary text-muted">Heat Beads Classic take 25–30 minutes; Competition about 40.</p>
+        <div className="mt-2 flex gap-2">
           {CHIMNEY_MINUTES.map(m => (
             <button
               key={m}
               type="button"
               onClick={() => start(m, 'Chimney')}
-              className="flex min-h-11 items-center gap-1 rounded-full border-2 border-accent px-5 font-mono font-bold text-accent transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="h-8 rounded-md border border-border px-3 font-mono text-secondary hover:bg-sunken"
             >
-              {m}
-              <span className="font-sans font-semibold">min</span>
+              {m} min
             </button>
           ))}
         </div>
-        <div className="mt-8 rounded-lg border border-dashed border-border-strong p-5">
-          <h3 className="text-title font-bold">No chimney?</h3>
-          <p className="mt-1">
-            Weber’s way for indirect: fill the Char-Baskets, tuck two firelighters under each, light them and wait 25–30
-            minutes, until the briquettes are about 80% ashed over.
-          </p>
-        </div>
+        <h2 className="mt-6 text-title">No chimney?</h2>
+        <p className="mt-0.5 text-secondary">
+          Weber’s way for indirect: fill the Char-Baskets, tuck two firelighters under each, light them and wait 25–30
+          minutes, until the briquettes are about 80% ashed over.
+        </p>
       </section>
       <section aria-labelledby="kit">
-        <h2 id="kit" className="text-title font-bold">
+        <h2 id="kit" className="text-title">
           On the bench before you start
         </h2>
-        <ul className="mt-4 grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2">
+        <ul className="mt-2 grid overflow-hidden rounded-lg border border-border bg-surface sm:grid-cols-2">
           {LIGHT_KIT.map((item, i) => (
-            <li key={item} className="flex items-baseline gap-3 bg-surface px-4 py-3">
-              <span className="font-mono text-micro text-muted">{String(i + 1).padStart(2, '0')}</span>
+            <li key={item} className="flex gap-2.5 border-b border-border px-3 py-1.5 text-secondary">
+              <span className="font-mono text-caption text-muted">{String(i + 1).padStart(2, '0')}</span>
               {item}
             </li>
           ))}

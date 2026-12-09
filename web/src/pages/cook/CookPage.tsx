@@ -12,8 +12,8 @@ export function CookPage({ cook }: CookPageProps): JSX.Element {
   const def = COOKS[cook];
 
   return (
-    <div className="mx-auto max-w-wide px-4 pt-8 pb-28 sm:px-8 lg:pb-8">
-      <PageHeader lessonKey={cook} title={def.title} summary={def.summary} stats={def.stats} before={def.before} />
+    <div>
+      <PageHeader title={def.title} summary={def.summary} stats={def.stats} before={def.before} />
       <Stepper key={cook} cook={cook} />
       {cook === 'light' && <LightExtras />}
       {cook === 'short-ribs' && <RibsDay />}
