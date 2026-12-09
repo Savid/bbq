@@ -34,7 +34,9 @@ export type IconName =
   | 'x'
   | 'arrow'
   | 'back'
-  | 'sun';
+  | 'sun'
+  | 'play'
+  | 'pause';
 
 type LessonPath =
   | '/kettle'

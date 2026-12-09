@@ -28,6 +28,9 @@ export function Defs({ prefix }: { prefix: string }): JSX.Element {
   );
 }
 
+/** Burning coals flicker out of step with each other. */
+const EMBER = ['motion-safe:animate-ember-1', 'motion-safe:animate-ember-2', 'motion-safe:animate-ember-3'] as const;
+
 const COAL_CLASSES: Record<CoalLook, string> = {
   hot: 'fill-art-hot stroke-surface',
   unlit: 'fill-art-fill-strong stroke-art-ink',
@@ -43,7 +46,7 @@ export function Coal({ x, y, look, r = 9 }: { x: number; y: number; look: CoalLo
       r={r}
       strokeWidth={THIN}
       strokeDasharray={look === 'ash' ? '3 2' : undefined}
-      className={COAL_CLASSES[look]}
+      className={look === 'hot' ? `${COAL_CLASSES.hot} ${EMBER[Math.round(x + y) % 3] ?? ''}` : COAL_CLASSES[look]}
     />
   );
 }
@@ -105,7 +108,7 @@ export function Chimney({ hot }: { hot: boolean }): JSX.Element {
 /** `size` is the type size in drawing units, so a label reads the same on either drawing. */
 export function Note({ text, x, y, align = 'middle', to, size }: NoteSpec & { size: number }): JSX.Element {
   return (
-    <g className="motion-safe:animate-fade-in">
+    <g>
       {to && (
         <>
           <path
@@ -129,6 +132,30 @@ export function Note({ text, x, y, align = 'middle', to, size }: NoteSpec & { si
       >
         {text}
       </text>
+    </g>
+  );
+}
+
+const RISE = ['motion-safe:animate-rise-1', 'motion-safe:animate-rise-2', 'motion-safe:animate-rise-3'] as const;
+
+/** Three thin lines of smoke or heat rising from a point, drifting up and fading. */
+export function Rising({
+  x,
+  y,
+  spread,
+  heavy = false,
+}: {
+  x: number;
+  y: number;
+  spread: number;
+  /** Wood smoke: drawn in full ink rather than soft. */
+  heavy?: boolean;
+}): JSX.Element {
+  return (
+    <g fill="none" strokeWidth={THIN} pointerEvents="none" className={heavy ? 'stroke-art-ink' : 'stroke-art-ink-soft'}>
+      {RISE.map((cls, i) => (
+        <path key={cls} d={`M${x + (i - 1) * spread} ${y}c-5-8 5-14 0-22s5-14 0-22`} className={cls} />
+      ))}
     </g>
   );
 }

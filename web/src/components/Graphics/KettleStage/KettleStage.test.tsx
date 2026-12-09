@@ -10,11 +10,28 @@ describe('KettleStage', () => {
     const { rerender } = render(<KettleStage state={ribs[0] ?? ribs[1]!} />);
     expect(screen.getByRole('group', { name: 'Top down' })).toHaveTextContent('Unlit snake');
 
-    rerender(<KettleStage state={ribs[7]!} prev={ribs[6]} />);
+    rerender(<KettleStage state={ribs[7]!} />);
     const top = screen.getByRole('group', { name: 'Top down' });
     expect(top).toHaveTextContent('Burning here');
     expect(top).not.toHaveTextContent('Unlit snake');
     expect(screen.getByRole('group', { name: 'Side cutaway' })).toHaveTextContent('Burnt out');
+  });
+
+  it('tweens between steps: the lid lowers into place as the mix rises', () => {
+    const steak = cookStates('steak');
+    // Step 2 to 3 puts the grate and the lid on.
+    const { container, rerender } = render(<KettleStage state={steak[1]!} next={steak[2]} mix={0.25} />);
+    const lidAt = (): string | null | undefined =>
+      container
+        .querySelector('[aria-label="Side cutaway"] path[fill="none"][d^="M130 235V229"]')
+        ?.closest('g[opacity]')
+        ?.getAttribute('transform');
+    const early = lidAt();
+    rerender(<KettleStage state={steak[1]!} next={steak[2]} mix={0.75} />);
+    const late = lidAt();
+    const drop = (t: string | null | undefined): number => Number(/translate\(0 (-?[\d.]+)\)/.exec(t ?? '')?.[1]);
+    expect(drop(early)).toBeLessThan(drop(late));
+    expect(drop(late)).toBeLessThan(0);
   });
 
   it('steps on a sideways swipe, not a scroll', () => {

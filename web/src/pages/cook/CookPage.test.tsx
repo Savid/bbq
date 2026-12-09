@@ -39,6 +39,21 @@ describe('CookPage', () => {
     expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled();
   });
 
+  it('scrubs: the slider settles on a step, and its arrows and ticks move by whole steps', () => {
+    render(<CookPage cook="wings" />);
+    const slider = screen.getByRole('slider', { name: 'Step' });
+
+    fireEvent.change(slider, { target: { value: '2.4' } });
+    fireEvent.pointerUp(slider);
+    expect(screen.getByText('Step 3 of 7')).toBeInTheDocument();
+    expect(slider).toHaveAttribute('aria-valuetext', 'Step 3 of 7: Grate on, lid on, preheat');
+
+    fireEvent.keyDown(slider, { key: 'ArrowRight' });
+    expect(screen.getByText('Step 4 of 7')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Jump to 7' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Check, sauce, shut down' })).toBeInTheDocument();
+  });
+
   it("starts the step's timer", () => {
     render(
       <>

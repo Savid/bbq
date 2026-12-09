@@ -107,7 +107,15 @@ function Figure({
  * wide screen, one at a time on a narrower one. Labels and part numbers sit
  * on the drawings; a sideways swipe steps the lesson.
  */
-export function KettleStage({ state, prev, notes = true, parts, only, onSwipe }: KettleStageProps): JSX.Element {
+export function KettleStage({
+  state,
+  next,
+  mix = 0,
+  notes = true,
+  parts,
+  only,
+  onSwipe,
+}: KettleStageProps): JSX.Element {
   const prefix = useId().replace(/[^a-zA-Z0-9]/g, '');
   const paint = paintFor(prefix);
   const narrow = useMediaQuery(NARROW);
@@ -144,8 +152,17 @@ export function KettleStage({ state, prev, notes = true, parts, only, onSwipe }:
         />
       ) : null;
     });
+  // Mid-way between steps the labels hand over: the old ones fade out, the new ones in.
+  const labelled = next && mix >= 0.5 ? next : state;
+  const labelOpacity = next ? Math.abs(1 - 2 * mix) : 1;
   const notesFor = (where: View, list: NoteSpec[]): ReactNode =>
-    notes && !parts ? list.map(note => <Note key={`${note.text}${note.x}`} {...note} size={16 * k(where)} />) : null;
+    notes && !parts ? (
+      <g opacity={labelOpacity.toFixed(2)}>
+        {list.map(note => (
+          <Note key={`${note.text}${note.x}`} {...note} size={16 * k(where)} />
+        ))}
+      </g>
+    ) : null;
 
   return (
     <div
@@ -190,8 +207,8 @@ export function KettleStage({ state, prev, notes = true, parts, only, onSwipe }:
           ratio="side"
         >
           <Defs prefix={prefix} />
-          <SideView state={state} prev={prev} paint={paint} />
-          {notesFor('side', sideNotes(state))}
+          <SideView state={state} next={next} mix={mix} paint={paint} />
+          {notesFor('side', sideNotes(labelled))}
           {badges('side')}
         </Figure>
         <Figure
@@ -200,8 +217,8 @@ export function KettleStage({ state, prev, notes = true, parts, only, onSwipe }:
           viewBox={TOP_BOX}
           ratio="top"
         >
-          <TopView state={state} prev={prev} />
-          {notesFor('top', topNotes(state))}
+          <TopView state={state} next={next} mix={mix} />
+          {notesFor('top', topNotes(labelled))}
           {badges('top')}
         </Figure>
       </div>

@@ -21,11 +21,15 @@ one static binary. Rules and layout: [AGENTS.md](AGENTS.md),
   `web/src/lib/guide/`, with its sources listed in `reference.ts` and shown at
   the foot of every page. A cook is a list of steps, each a change to the
   kettle's state (`kettle.ts`); the drawings render that state.
-- **Drawings.** `web/src/components/Graphics/KettleStage/`: the side cutaway
-  and the top-down view as line drawings after ISO 128 (thick edges, thin
-  leaders and dimensions, dashed hidden parts, chain centrelines), ember only
-  where something burns, numbered parts, and 150 ms fades that respect
-  reduced motion.
+- **Drawings.** `web/src/components/Graphics/KettleStage/`: the 57 cm
+  Master-Touch side-on and from above, as line drawings after ISO 128, drawn
+  as a list of layers so a position between two steps tweens them
+  (`tween.tsx`): changed parts fade and travel into place, and the snake's
+  burn, the vents and the chimney's tip move continuously. Embers flicker,
+  air flows and smoke rises; reduced motion stills all of it.
+- **Scrubbing.** A cook's steps are a timeline under the drawing: drag the
+  slider or the drawing itself, press play, or step with the buttons and
+  arrow keys (`web/src/pages/cook/hooks/useScrubber.ts`).
 - **Pages.** One route per lesson under `web/src/routes/`; the steppers share
   `web/src/pages/cook/`. Where you were in each cook and the planner's choice
   are kept in `localStorage`.

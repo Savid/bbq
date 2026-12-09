@@ -116,6 +116,14 @@
   --breakpoint-lg: 64rem;
   --breakpoint-xl: 80rem;
 
-  /* Motion: state changes only, 150 ms or less. Each is used with motion-safe:. */
+  /* Motion, each used with motion-safe:. Step changes are tweened in script. */
   --animate-fade-in: fade-in 0.15s ease-out both;
+  /* Ambient motion in the drawings: air flowing, embers flickering, smoke rising. */
+  --animate-air: air 1.2s linear infinite;
+  --animate-ember-1: ember 1.7s ease-in-out infinite alternate;
+  --animate-ember-2: ember 2.3s ease-in-out -0.8s infinite alternate;
+  --animate-ember-3: ember 1.3s ease-in-out -0.4s infinite alternate;
+  --animate-rise-1: rise 2.6s ease-out infinite;
+  --animate-rise-2: rise 2.6s ease-out -0.9s infinite;
+  --animate-rise-3: rise 2.6s ease-out -1.7s infinite;
 }

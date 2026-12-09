@@ -37,9 +37,8 @@ function Thermometer({ dx }: { dx: number }): JSX.Element {
 }
 
 /** The lid damper side-on: an aluminium plate on the dome with a tab that slides it open. */
-function LidVent({ dx, setting }: { dx: number; setting: KettleState['lv'] }): JSX.Element {
+function LidVent({ dx, tab }: { dx: number; tab: number }): JSX.Element {
   const p = onLid(dx);
-  const tab = { open: -10, half: 0, closed: 10 }[setting];
   return (
     <g transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.angle.toFixed(1)})`}>
       <path d="M-14 1V7M0 1V7M14 1V7" strokeWidth={THIN} strokeDasharray="2 2" className="stroke-art-ink-soft" />
@@ -55,10 +54,11 @@ function LidVent({ dx, setting }: { dx: number; setting: KettleState['lv'] }): J
  * Turned so the vent is left or right, the handle shows end-on; turned so
  * the vent is at the back, it shows broadside, the thermometer facing you.
  */
-export function Lid({ state: s }: { state: KettleState }): JSX.Element {
+/** `tab` is the damper tab's offset along its plate: -10 open, 0 half, 10 shut. */
+export function Lid({ vent, tab }: { vent: KettleState['vent']; tab: number }): JSX.Element {
   const top = lidY(0);
-  const broadside = s.vent === 'c';
-  const side = s.vent === 'l' ? -1 : 1;
+  const broadside = vent === 'c';
+  const side = vent === 'l' ? -1 : 1;
 
   return (
     <g>
@@ -115,7 +115,7 @@ export function Lid({ state: s }: { state: KettleState }): JSX.Element {
           />
           <rect x={CX - 13} y="62" width="26" height="17" rx="7" strokeWidth={THIN} className={PART} />
           <Thermometer dx={-side * THERMO_DX} />
-          <LidVent dx={side * VENT_DX} setting={s.lv} />
+          <LidVent dx={side * VENT_DX} tab={tab} />
         </>
       )}
     </g>
@@ -172,14 +172,7 @@ const HOLES = [252, 272, 292, 312, 332, 352, 372, 392];
  * two wheeled ones overlapping on the right), the wire rack between them,
  * and the 20 cm wheels.
  */
-export function Undercarriage({
-  vents,
-  part,
-}: {
-  vents: KettleState['vents'];
-  part: 'stand' | 'catcher';
-}): JSX.Element {
-  const handle = { open: 270, smoke: 320, closed: 370 }[vents];
+export function Undercarriage({ handle, part }: { handle: number; part: 'stand' | 'catcher' }): JSX.Element {
   const [fx0, fy0] = FRONT_LEG.top;
   const [fx1, fy1] = FRONT_LEG.foot;
   const [bx0, by0] = BACK_LEG.top;

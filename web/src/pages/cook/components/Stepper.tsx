@@ -1,4 +1,4 @@
-import { useEffect, useState, type JSX } from 'react';
+import { useEffect, useRef, type JSX, type PointerEvent } from 'react';
 import clsx from 'clsx';
 import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@/components/Graphics/Icon';
@@ -8,6 +8,8 @@ import { useTimer } from '@/hooks/useTimer';
 import { COOKS, cookStates, stepKey } from '@/lib/guide/cooks';
 import { settings } from '@/lib/guide/kettle';
 import { nextLesson } from '@/lib/guide/lessons';
+import { useScrubber } from '@/pages/cook/hooks/useScrubber';
+import { Scrubber } from './Scrubber';
 import { WakeLockToggle } from './WakeLockToggle';
 import type { StepperProps } from './Stepper.types';
 
@@ -16,20 +18,28 @@ const isStep = (value: unknown): value is number => typeof value === 'number' &&
 /**
  * A cook as one list of steps: the current step open in place with its
  * settings, tip and timer, the others one line each. The drawing beside it
- * (above it on a phone) follows the step. Arrow keys and a swipe on the
- * drawing step through; past the last step is the next lesson.
+ * (above it on a phone) moves continuously with the scrubber under it:
+ * drag the slider or the drawing itself, press play, or step with the
+ * buttons and arrow keys, and it glides between steps. Past the last step is
+ * the next lesson.
  */
 export function Stepper({ cook }: StepperProps): JSX.Element {
   const def = COOKS[cook];
   const states = cookStates(cook);
   const count = def.steps.length;
   const [stored, setStored] = useStoredState(stepKey(cook), 0, isStep);
-  const [prev, setPrev] = useState<number | undefined>();
-  const index = Math.min(stored, count - 1);
-  const state = states[index] ?? states[0];
+  const scrubber = useScrubber(count, Math.min(stored, count - 1), step => {
+    if (step !== stored) setStored(step);
+  });
+  const { pos, goTo, scrub, settle } = scrubber;
+  const index = Math.round(pos);
+  const base = Math.min(Math.floor(pos), count - 1);
+  const mix = pos - base;
+  const state = states[base] ?? states[0];
   const next = nextLesson(cook);
   const navigate = useNavigate();
   const { start } = useTimer();
+  const dragRef = useRef<{ x: number; y: number; from: number; width: number; on: boolean } | null>(null);
 
   const go = (to: number): void => {
     if (to < 0) return;
@@ -37,8 +47,27 @@ export function Stepper({ cook }: StepperProps): JSX.Element {
       void navigate({ to: next.path });
       return;
     }
-    setPrev(index);
-    setStored(to);
+    goTo(to);
+  };
+
+  // Dragging the drawing sideways scrubs through the steps: its full width covers four.
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>): void => {
+    dragRef.current = { x: e.clientX, y: e.clientY, from: pos, width: e.currentTarget.clientWidth || 400, on: false };
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>): void => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.on) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+      drag.on = true;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    }
+    scrub(drag.from - (dx / drag.width) * 4);
+  };
+  const onPointerEnd = (): void => {
+    if (dragRef.current?.on) settle();
+    dragRef.current = null;
   };
 
   useEffect(() => {
@@ -63,11 +92,16 @@ export function Stepper({ cook }: StepperProps): JSX.Element {
   return (
     <section aria-label="Steps" className="mt-4 flex flex-col gap-4 lg:flex-row-reverse lg:items-start">
       <div className="sticky top-21 z-10 -mx-4 bg-background px-4 pb-2 lg:top-14 lg:mx-0 lg:min-w-0 lg:flex-1 lg:px-0 lg:pb-0">
-        <KettleStage
-          state={state}
-          prev={prev === undefined ? undefined : states[prev]}
-          onSwipe={dir => go(index + dir)}
-        />
+        <div
+          className="cursor-grab touch-pan-y active:cursor-grabbing"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+        >
+          <KettleStage state={state} next={mix > 0 ? states[base + 1] : undefined} mix={mix} />
+        </div>
+        <Scrubber scrubber={scrubber} titles={def.steps.map(step => step.title)} />
       </div>
 
       <div className="lg:w-steps lg:shrink-0">
@@ -92,7 +126,7 @@ export function Stepper({ cook }: StepperProps): JSX.Element {
                   <div className="min-w-0 flex-1 motion-safe:animate-fade-in">
                     <h2 className="text-title">{step.title}</h2>
                     <ul aria-label="Kettle settings" className="mt-1 flex flex-wrap gap-x-3 text-caption text-muted">
-                      {settings(state).map(s => (
+                      {settings(states[index] ?? state).map(s => (
                         <li key={s}>{s}</li>
                       ))}
                     </ul>
@@ -166,7 +200,9 @@ export function Stepper({ cook }: StepperProps): JSX.Element {
             )
           )}
         </ol>
-        <p className="mt-2 text-caption text-muted max-lg:hidden">← → to step, or swipe the drawing.</p>
+        <p className="mt-2 text-caption text-muted max-lg:hidden">
+          Drag the drawing or the slider to scrub between steps; ← → to step.
+        </p>
       </div>
     </section>
   );

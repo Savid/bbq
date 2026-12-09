@@ -26,6 +26,8 @@ const PATHS: Record<IconName, readonly string[]> = {
   x: ['M6 6l12 12M18 6 6 18'],
   arrow: ['M5 12h14', 'M13 6l6 6-6 6'],
   back: ['M19 12H5', 'M11 6l-6 6 6 6'],
+  play: ['M7 4.5v15l12.5-7.5z'],
+  pause: ['M8 5v14M16 5v14'],
   sun: [
     'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
     'M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4',

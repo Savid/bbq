@@ -15,11 +15,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The chimney tipped onto the grate, the coals following it down. */
-export const Pouring: Story = { args: { state: light[5] ?? PARTS_STATE, prev: light[4] } };
+/** Part way through tipping the chimney into the basket. */
+export const Pouring: Story = { args: { state: light[4] ?? PARTS_STATE, next: light[5], mix: 0.5 } };
 
 /** Short ribs mid-cook: the snake has crept a third of the way round. */
-export const Snake: Story = { args: { state: ribs[7] ?? PARTS_STATE, prev: ribs[6] } };
+export const Snake: Story = { args: { state: ribs[7] ?? PARTS_STATE } };
 
 /** Numbered parts instead of notes. */
 export const Parts: Story = {

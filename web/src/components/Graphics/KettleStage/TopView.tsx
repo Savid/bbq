@@ -2,9 +2,8 @@ import type { JSX, ReactNode } from 'react';
 import { snakeLook, SNAKE_START, SNAKE_SWEEP, type Food, type KettleState } from '@/lib/guide/kettle';
 import { C, polar, ventAt } from './geometry';
 import { CHAIN, Chunk, Coal, HIDDEN, THICK, THIN } from './paint';
-import { FoodSlide } from './FoodSlide';
+import { compose, contBetween, type Cont, type Layer } from './tween';
 
-const FADE = 'motion-safe:animate-fade-in';
 const FOOD = 'fill-art-food stroke-art-ink';
 
 const f1 = (p: readonly number[]): string => p.map(n => n.toFixed(1)).join(' ');
@@ -155,17 +154,17 @@ const SNAKE_COUNT = 24;
 /** The top row skips this many at the head, so the fire starts on a single layer. */
 const BARE_HEAD = 4;
 
-function Snake({ s }: { s: KettleState }): JSX.Element {
+function Snake({ s, burn }: { s: KettleState; burn: number }): JSX.Element {
   const coals: ReactNode[] = [];
   for (const r of [147, 170]) {
     for (let i = 0; i < SNAKE_COUNT; i++) {
       const [x, y] = polar(SNAKE_START - (i * SNAKE_SWEEP) / (SNAKE_COUNT - 1), r);
-      coals.push(<Coal key={`${r}-${i}`} x={x} y={y} r={10} look={snakeLook(i / (SNAKE_COUNT - 1), s.burn)} />);
+      coals.push(<Coal key={`${r}-${i}`} x={x} y={y} r={10} look={snakeLook(i / (SNAKE_COUNT - 1), burn)} />);
     }
   }
   for (let i = BARE_HEAD; i < SNAKE_COUNT; i++) {
     const [x, y] = polar(SNAKE_START - ((i + 0.5) * SNAKE_SWEEP) / (SNAKE_COUNT - 1), 158.5);
-    coals.push(<Coal key={`top-${i}`} x={x} y={y} r={9} look={snakeLook((i + 0.5) / (SNAKE_COUNT - 1), s.burn)} />);
+    coals.push(<Coal key={`top-${i}`} x={x} y={y} r={9} look={snakeLook((i + 0.5) / (SNAKE_COUNT - 1), burn)} />);
   }
   return (
     <g>
@@ -173,7 +172,7 @@ function Snake({ s }: { s: KettleState }): JSX.Element {
       {s.chunks &&
         [190, 168, 146, 124].map(a => {
           const [x, y] = polar(a, 158);
-          return <Chunk key={a} x={x} y={y} burnt={(SNAKE_START - a) / SNAKE_SWEEP < s.burn - 0.1} />;
+          return <Chunk key={a} x={x} y={y} burnt={(SNAKE_START - a) / SNAKE_SWEEP < burn - 0.1} />;
         })}
     </g>
   );
@@ -268,13 +267,9 @@ function PanTop({ pan }: { pan: NonNullable<KettleState['pan']> }): JSX.Element 
   );
 }
 
-/** The kettle in `state` seen from above (420 × 420); `prev` is the step before, for motion. */
-export function TopView({ state: s, prev }: { state: KettleState; prev?: KettleState }): JSX.Element {
-  const changed = <T,>(pick: (k: KettleState) => T): boolean => !!prev && pick(prev) !== pick(s);
-  const fade = (c: boolean): string | undefined => (c ? FADE : undefined);
+/** The layers of the top view at one step, in drawing order. */
+function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): Layer[] {
   const look = s.lit ? 'hot' : 'unlit';
-  const coalKey = (k: KettleState): string => (k.coals ? k.coals + (k.coals === 'snake' ? '' : String(k.lit)) : '');
-
   let coals: ReactNode = null;
   const pile = (at: [number, number][]): ReactNode =>
     at.map(([x, y]) => <Coal key={`${x},${y}`} x={x} y={y} r={10} look={look} />);
@@ -293,89 +288,82 @@ export function TopView({ state: s, prev }: { state: KettleState; prev?: KettleS
       </>
     );
   }
-  if (s.coals === 'snake') coals = <Snake s={s} />;
+  if (s.coals === 'snake') coals = <Snake s={s} burn={c.burn} />;
   const [vx, vy] = ventAt(s);
-  const foodFamily = (k: KettleState): string | undefined => k.food?.slice(0, 4);
+  const onGrate = !!s.chim && s.chim !== 'ground' && s.chim !== 'groundLit';
+  const coalKey = s.coals ? `coals:${s.coals}${s.coals === 'snake' ? '' : String(s.lit)}` : '';
 
-  return (
-    <g strokeLinecap="round" strokeLinejoin="round">
-      {/* The bowl handle at the front (left) and the Tuck-Away hook at the back (right). */}
-      <path d={`M6 ${C - 40}H-8M6 ${C + 40}H-8`} strokeWidth={THIN} className="stroke-art-ink" />
-      <rect
-        x="-26"
-        y={C - 60}
-        width="18"
-        height="120"
-        rx="7"
-        strokeWidth={THIN}
-        className="fill-art-fill-strong stroke-art-ink"
-      />
-      <path
-        d={`M412 ${C - 30}H436Q444 ${C - 30} 444 ${C - 22}V${C + 22}Q444 ${C + 30} 436 ${C + 30}H412`}
-        fill="none"
-        strokeWidth={2}
-        className="stroke-art-ink"
-      />
-      <circle cx={C} cy={C} r="204" strokeWidth={THICK} className="fill-surface stroke-art-ink" />
-      <circle cx={C} cy={C} r="192" fill="none" strokeWidth={THIN} className="stroke-art-ink-soft" />
-      <path d={`M${C} 2V418M2 ${C}H418`} strokeWidth={THIN} strokeDasharray={CHAIN} className="stroke-art-ink-soft" />
-      {/* The One-Touch blades in the bottom of the bowl, hidden under the charcoal grate. */}
-      <g fill="none" strokeWidth={THIN} strokeDasharray={HIDDEN} className="stroke-art-ink-soft">
-        <circle cx={C} cy={C} r="44" />
-        {[-90, 30, 150].map(a => (
-          <path key={a} d={arc(a - 22, a + 22, 14, 38)} />
-        ))}
-      </g>
-      {/* The charcoal grate, dashed once the cooking grate hides it. */}
-      <g strokeWidth={THIN} strokeDasharray={s.grate ? HIDDEN : undefined} className="stroke-art-ink-soft">
-        {CHARCOAL_GRATE.map(([x1, x2, y]) => (
-          <line key={y} x1={x1.toFixed(1)} y1={y} x2={x2.toFixed(1)} y2={y} />
-        ))}
-      </g>
-
-      {coals && (
-        <g key={`coals-${coalKey(s)}`} className={fade(changed(coalKey) && !!s.coals)}>
-          {coals}
-        </g>
-      )}
-
-      {s.cubes && (
-        <g key="cubes" className={fade(changed(k => k.cubes))}>
+  return [
+    {
+      id: 'bowl',
+      key: 'bowl:1',
+      node: (
+        <>
+          {/* The bowl handle at the front (left) and the Tuck-Away hook at the back (right). */}
+          <path d={`M6 ${C - 40}H-8M6 ${C + 40}H-8`} strokeWidth={THIN} className="stroke-art-ink" />
           <rect
-            x="104"
-            y="202"
-            width="13"
-            height="12"
-            rx="1"
+            x="-26"
+            y={C - 60}
+            width="18"
+            height="120"
+            rx="7"
             strokeWidth={THIN}
-            className="fill-art-hot stroke-art-ink"
+            className="fill-art-fill-strong stroke-art-ink"
           />
-          <rect
-            x="126"
-            y="202"
-            width="13"
-            height="12"
-            rx="1"
+          <path
+            d={`M412 ${C - 30}H436Q444 ${C - 30} 444 ${C - 22}V${C + 22}Q444 ${C + 30} 436 ${C + 30}H412`}
+            fill="none"
+            strokeWidth={2}
+            className="stroke-art-ink"
+          />
+          <circle cx={C} cy={C} r="204" strokeWidth={THICK} className="fill-surface stroke-art-ink" />
+          <circle cx={C} cy={C} r="192" fill="none" strokeWidth={THIN} className="stroke-art-ink-soft" />
+          <path
+            d={`M${C} 2V418M2 ${C}H418`}
             strokeWidth={THIN}
-            className="fill-art-hot stroke-art-ink"
+            strokeDasharray={CHAIN}
+            className="stroke-art-ink-soft"
           />
+          {/* The One-Touch blades in the bottom of the bowl, hidden under the charcoal grate. */}
+          <g fill="none" strokeWidth={THIN} strokeDasharray={HIDDEN} className="stroke-art-ink-soft">
+            <circle cx={C} cy={C} r="44" />
+            {[-90, 30, 150].map(a => (
+              <path key={a} d={arc(a - 22, a + 22, 14, 38)} />
+            ))}
+          </g>
+        </>
+      ),
+    },
+    {
+      // The charcoal grate, dashed once the cooking grate hides it.
+      id: 'charcoal-grate',
+      key: `cgrate:${String(s.grate)}`,
+      node: (
+        <g strokeWidth={THIN} strokeDasharray={s.grate ? HIDDEN : undefined} className="stroke-art-ink-soft">
+          {CHARCOAL_GRATE.map(([x1, x2, y]) => (
+            <line key={y} x1={x1.toFixed(1)} y1={y} x2={x2.toFixed(1)} y2={y} />
+          ))}
         </g>
-      )}
-
-      {s.pan && (
-        <g key={`pan-${s.pan}`} className={fade(changed(k => k.pan))}>
-          <PanTop pan={s.pan} />
+      ),
+    },
+    { id: 'coals', key: coalKey, node: coals },
+    {
+      id: 'cubes',
+      key: s.cubes ? 'cubes:1' : '',
+      node: (
+        <g strokeWidth={THIN} className="fill-art-hot stroke-art-ink">
+          <rect x="104" y="202" width="13" height="12" rx="1" />
+          <rect x="126" y="202" width="13" height="12" rx="1" />
         </g>
-      )}
-
-      {s.chim && s.chim !== 'ground' && s.chim !== 'groundLit' && (
-        <g key={`chim-${s.chim}`} className={fade(changed(k => k.chim))}>
-          <ChimneyTop s={s} />
-        </g>
-      )}
-
-      {s.grate && (
-        <g key="grate" className={fade(changed(k => k.grate))}>
+      ),
+    },
+    { id: 'pan', key: s.pan ? `pan:${s.pan}` : '', node: s.pan && <PanTop pan={s.pan} /> },
+    { id: 'chimney', key: onGrate ? `chim:${s.chim}` : '', node: <ChimneyTop s={s} /> },
+    {
+      id: 'grate',
+      key: s.grate ? 'grate:1' : '',
+      node: (
+        <g>
           <g strokeWidth={THIN} className="stroke-art-ink-soft">
             {GRATE_BARS.map(([x, y1, y2]) => (
               <line key={x} x1={x} y1={y1.toFixed(1)} x2={x} y2={y2.toFixed(1)} />
@@ -395,31 +383,52 @@ export function TopView({ state: s, prev }: { state: KettleState; prev?: KettleS
             className="stroke-art-ink"
           />
         </g>
-      )}
-
-      {s.food && (
-        <FoodSlide
-          key={foodFamily(s)}
-          food={s.food}
-          from={prev?.food ?? null}
-          offset={(from, to) => {
-            const a = TOP_FOOD_AT[from];
-            const b = TOP_FOOD_AT[to];
-            return a && b ? [a[0] - b[0], a[1] - b[1]] : undefined;
-          }}
-          fadeIn={changed(foodFamily)}
-        >
+      ),
+    },
+    {
+      id: 'food',
+      key: s.food ? `food:${s.food.slice(0, 4)}` : '',
+      node: s.food && (
+        <g transform={shift[0] || shift[1] ? `translate(${shift[0].toFixed(1)} ${shift[1].toFixed(1)})` : undefined}>
           <FoodTop food={s.food} />
-        </FoodSlide>
-      )}
-
-      {/* The lid vent above: dashed, because the lid is off this view. */}
-      {s.lid === 'on' && !s.noVentMark && (
-        <g key={`vent-${vx},${vy}`} transform={`translate(${vx} ${vy})`} className={FADE}>
+        </g>
+      ),
+    },
+    {
+      // The lid vent above: dashed, because the lid is off this view.
+      id: 'vent',
+      key: s.lid === 'on' && !s.noVentMark ? `vent:${vx},${vy}` : '',
+      node: (
+        <g transform={`translate(${vx} ${vy})`}>
           <circle r="22" fill="none" strokeWidth={THICK} strokeDasharray={HIDDEN} className="stroke-art-ink" />
           <path d="M-9-4h18M-9 4h18" strokeWidth={THIN} className="stroke-art-ink" />
         </g>
-      )}
+      ),
+    },
+  ];
+}
+
+/** The kettle seen from above at `state`, or `mix` of the way from `state` to `next`. */
+export function TopView({
+  state,
+  next,
+  mix = 0,
+}: {
+  state: KettleState;
+  next?: KettleState;
+  mix?: number;
+}): JSX.Element {
+  const c = contBetween(state, next, mix);
+  const from = state.food ? TOP_FOOD_AT[state.food] : undefined;
+  const to = next?.food ? TOP_FOOD_AT[next.food] : undefined;
+  const slides = !!from && !!to && state.food?.slice(0, 4) === next?.food?.slice(0, 4);
+  const shift: [number, number] =
+    slides && from && to ? [(from[0] - to[0]) * (1 - mix), (from[1] - to[1]) * (1 - mix)] : [0, 0];
+  const a = topLayers(state, c, [0, 0]);
+  const b = next ? topLayers(next, c, shift) : undefined;
+  return (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      {compose(a, b, mix)}
     </g>
   );
 }

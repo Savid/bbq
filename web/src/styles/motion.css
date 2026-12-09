@@ -6,3 +6,29 @@
     opacity: 0;
   }
 }
+
+@keyframes air {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+@keyframes ember {
+  to {
+    opacity: 0.62;
+  }
+}
+
+@keyframes rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px);
+  }
+}

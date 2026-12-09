@@ -4,8 +4,10 @@ import type { Part } from '@/lib/guide/parts';
 export interface KettleStageProps {
   /** The kettle to draw. */
   state: KettleState;
-  /** The kettle at the step before, so changed parts move in. */
-  prev?: KettleState;
+  /** The kettle at the next step, when the drawing is part way there. */
+  next?: KettleState;
+  /** How far from `state` to `next`, 0 to 1. */
+  mix?: number;
   /** Handwritten notes naming what's on the drawing. Default true. */
   notes?: boolean;
   /** Numbered parts to pick on the drawings, instead of notes. */

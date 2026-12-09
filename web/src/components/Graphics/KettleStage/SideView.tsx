@@ -14,15 +14,8 @@ import {
   type Paint,
 } from './geometry';
 import { BowlFittings, HangingLid, Lid, Undercarriage } from './Kettle';
-import { CHAIN, Chimney, Chunk, Coal, THICK, THIN } from './paint';
-import { FoodSlide } from './FoodSlide';
-
-const FADE = 'motion-safe:animate-fade-in';
-
-/** A group that fades in when its part of the state changed since the last step. */
-function Layer({ changed, children }: { changed: boolean; children: ReactNode }): JSX.Element {
-  return <g className={changed ? FADE : undefined}>{children}</g>;
-}
+import { CHAIN, Chimney, Chunk, Coal, Rising, THICK, THIN } from './paint';
+import { compose, contBetween, type Cont, type Layer } from './tween';
 
 const FOOD = `fill-art-food stroke-art-ink`;
 
@@ -130,23 +123,13 @@ function Pan({ pan }: { pan: NonNullable<KettleState['pan']> }): JSX.Element {
   );
 }
 
-/** The side cutaway of the kettle in `state`; `prev` is the step before, for motion. */
-export function SideView({
-  state: s,
-  prev,
-  paint,
-}: {
-  state: KettleState;
-  prev?: KettleState;
-  paint: Paint;
-}): JSX.Element {
-  const changed = <T,>(pick: (k: KettleState) => T): boolean => !!prev && pick(prev) !== pick(s);
+/** The layers of the side cutaway at one step, in drawing order. */
+function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Layer[] {
   const lidOn = s.lid === 'on';
-  const hot = isHot(s);
+  const hot = isHot({ ...s, burn: c.burn });
   const look = s.lit ? 'hot' : 'unlit';
   const vx = s.vent === 'l' ? CX - VENT_DX : s.vent === 'c' ? CX : CX + VENT_DX;
   const ventY = s.vent === 'c' ? lidY(0) : lidY(VENT_DX) - 14;
-  const coalKey = (k: KettleState): string => (k.coals ? k.coals + (k.coals === 'snake' ? '' : String(k.lit)) : '');
 
   let coals: ReactNode = null;
   if (s.coals === 'bank') {
@@ -165,8 +148,8 @@ export function SideView({
   }
   if (s.coals === 'snake') {
     // End-on: the head (left) has no top row; the tail (right) is two wide with one on top.
-    const head = snakeLook(0.1, s.burn);
-    const tail = snakeLook(0.98, s.burn);
+    const head = snakeLook(0.1, c.burn);
+    const tail = snakeLook(0.98, c.burn);
     coals = (
       <>
         <Coal x={182} y={325} look={head} />
@@ -174,21 +157,41 @@ export function SideView({
         <Coal x={438} y={325} look={tail} />
         <Coal x={458} y={325} look={tail} />
         <Coal x={448} y={308} look={tail} />
-        {s.chunks && <Chunk x={192} y={304} burnt={0.05 < s.burn - 0.1} />}
+        {s.chunks && <Chunk x={192} y={304} burnt={0.05 < c.burn - 0.1} />}
       </>
     );
   }
 
   const flow = lidOn && hot && s.vents !== 'closed';
-  const fireX = s.coals === 'snake' ? (s.burn > 0.85 ? 448 : 192) : s.coals === 'bank' ? 232 : 226;
+  const fireX = s.coals === 'snake' ? (c.burn > 0.85 ? 448 : 192) : s.coals === 'bank' ? 232 : 226;
   const foodX = s.food ? SIDE_FOOD_X[s.food] : vx;
+  const air = `M300 452C300 420 ${fireX} 400 ${fireX} 346C${fireX} 250 ${foodX} 200 ${vx} ${ventY + 8}`;
+  const ground = s.chim === 'ground' || s.chim === 'groundLit';
+  const upright = s.chim === 'on' || s.chim === 'onLit' || s.chim === 'pour';
+  // The chimney tips from standing on the grate to pouring into the basket.
+  const tip = s.chim === 'on' ? 0 : c.tip;
+  const at = (a: number, b: number): number => a + (b - a) * tip;
+  const coalKey = s.coals ? `coals:${s.coals}${s.coals === 'snake' ? '' : String(s.lit)}` : '';
 
-  return (
-    <g strokeLinecap="round" strokeLinejoin="round">
-      <path d={`M${CX} 40V${GROUND + 15}`} strokeWidth={THIN} strokeDasharray={CHAIN} className="stroke-art-ink-soft" />
-
-      {(s.chim === 'ground' || s.chim === 'groundLit') && (
-        <Layer key={`ground-${s.chim}`} changed={changed(k => k.chim)}>
+  return [
+    {
+      id: 'axis',
+      key: 'axis:1',
+      node: (
+        <path
+          d={`M${CX} 40V${GROUND + 15}`}
+          strokeWidth={THIN}
+          strokeDasharray={CHAIN}
+          className="stroke-art-ink-soft"
+        />
+      ),
+    },
+    {
+      id: 'ground',
+      key: ground ? `chim:${s.chim}` : '',
+      travel: 40,
+      node: ground && (
+        <g>
           <rect
             x="-36"
             y={GROUND - 8}
@@ -200,127 +203,144 @@ export function SideView({
           <g transform={`translate(10 ${GROUND - 124})`}>
             <Chimney hot={s.chim === 'groundLit'} />
           </g>
-        </Layer>
-      )}
-
-      <Undercarriage vents={s.vents} part="stand" />
-
-      {/* The inside, filled so the axis stops at the shell. */}
-      <path
-        d={lidOn ? `${LID_PATH}A${BOWL_RX} ${BOWL_RY} 0 0 1 ${CX - BOWL_RX} ${RIM}Z` : `${BOWL_PATH}Z`}
-        className="fill-surface"
-      />
-
-      {/* The charcoal grate. */}
-      <path d="M163 336H477" strokeWidth={THICK} className="stroke-art-ink" />
-      <path d="M190 336l6 6 6-6M430 336l6 6 6-6" strokeWidth={THIN} fill="none" className="stroke-art-ink" />
-
-      {coals && (
-        <Layer key={`coals-${coalKey(s)}`} changed={changed(coalKey) && !!s.coals}>
-          {coals}
-        </Layer>
-      )}
-
-      {s.pan && (
-        <Layer key={`pan-${s.pan}`} changed={changed(k => k.pan)}>
-          <Pan pan={s.pan} />
-        </Layer>
-      )}
-
-      {s.cubes && (
-        <Layer key="cubes" changed={changed(k => k.cubes)}>
-          <rect
-            x="206"
-            y="323"
-            width="16"
-            height="12"
-            rx="1"
-            strokeWidth={THIN}
-            className="fill-art-hot stroke-art-ink"
-          />
-          <rect
-            x="232"
-            y="323"
-            width="16"
-            height="12"
-            rx="1"
-            strokeWidth={THIN}
-            className="fill-art-hot stroke-art-ink"
-          />
-        </Layer>
-      )}
-
-      {(s.chim === 'on' || s.chim === 'onLit') && (
-        <Layer key="chim-on" changed={changed(k => k.chim === 'on' || k.chim === 'onLit')}>
-          <g transform="translate(228 219)">
-            <Chimney hot={s.chim === 'onLit'} />
-          </g>
-        </Layer>
-      )}
-
-      {s.chim === 'pour' && (
-        <Layer key="pour" changed={changed(k => k.chim)}>
-          <g transform="translate(262 240) rotate(-140)">
-            <Chimney hot />
-          </g>
+          {s.chim === 'groundLit' && <Rising x={10} y={GROUND - 132} spread={22} />}
+        </g>
+      ),
+    },
+    { id: 'stand', key: 'stand:1', node: <Undercarriage handle={270 + 50 * c.vents} part="stand" /> },
+    {
+      id: 'inside',
+      key: 'inside:1',
+      node: (
+        <>
           <path
-            d="M262 250C254 262 240 274 232 290"
-            fill="none"
-            strokeWidth={THIN}
-            markerEnd={paint('arrow')}
-            className="stroke-art-ink"
+            d={lidOn ? `${LID_PATH}A${BOWL_RX} ${BOWL_RY} 0 0 1 ${CX - BOWL_RX} ${RIM}Z` : `${BOWL_PATH}Z`}
+            className="fill-surface"
           />
-        </Layer>
-      )}
-
-      {s.grate && (
-        <Layer key="grate" changed={changed(k => k.grate)}>
-          <path d="M138 280H502" strokeWidth={THICK} className="stroke-art-ink" />
-          <path d="M222 275v10M418 275v10" strokeWidth={THIN} className="stroke-art-ink" />
-        </Layer>
-      )}
-
-      {s.food && (
-        <FoodSlide
-          key={s.food.slice(0, 4)}
-          food={s.food}
-          from={prev?.food ?? null}
-          offset={(from, to) =>
-            from.slice(0, 4) === to.slice(0, 4) ? [SIDE_FOOD_X[from] - SIDE_FOOD_X[to], 0] : undefined
-          }
-          fadeIn={changed(k => k.food?.slice(0, 4))}
-        >
+          <path d="M163 336H477" strokeWidth={THICK} className="stroke-art-ink" />
+          <path d="M190 336l6 6 6-6M430 336l6 6 6-6" strokeWidth={THIN} fill="none" className="stroke-art-ink" />
+        </>
+      ),
+    },
+    { id: 'coals', key: coalKey, travel: 24, node: coals },
+    { id: 'pan', key: s.pan ? `pan:${s.pan}` : '', travel: 24, node: s.pan && <Pan pan={s.pan} /> },
+    {
+      id: 'cubes',
+      key: s.cubes ? 'cubes:1' : '',
+      travel: 16,
+      node: (
+        <g strokeWidth={THIN} className="fill-art-hot stroke-art-ink">
+          <rect x="206" y="323" width="16" height="12" rx="1" />
+          <rect x="232" y="323" width="16" height="12" rx="1" />
+        </g>
+      ),
+    },
+    {
+      id: 'chimney',
+      key: upright ? (s.chim === 'on' ? 'chim:on' : 'chim:tip') : '',
+      travel: 40,
+      node: upright && (
+        <g>
+          <g
+            transform={`translate(${at(228, 262).toFixed(1)} ${at(219, 240).toFixed(1)}) rotate(${at(0, -140).toFixed(1)})`}
+          >
+            <Chimney hot={s.chim !== 'on'} />
+          </g>
+          {tip < 0.1 && s.chim !== 'on' && <Rising x={228} y={212} spread={22} />}
+          {tip > 0.6 && (
+            <path
+              d="M262 250C254 262 240 274 232 290"
+              fill="none"
+              strokeWidth={THIN}
+              opacity={((tip - 0.6) / 0.4).toFixed(2)}
+              markerEnd={paint('arrow')}
+              className="stroke-art-ink"
+            />
+          )}
+        </g>
+      ),
+    },
+    {
+      id: 'grate',
+      key: s.grate ? 'grate:1' : '',
+      travel: 36,
+      node: (
+        <g strokeWidth={THICK} className="stroke-art-ink">
+          <path d="M138 280H502" />
+          <path d="M222 275v10M418 275v10" strokeWidth={THIN} />
+        </g>
+      ),
+    },
+    {
+      id: 'food',
+      key: s.food ? `food:${s.food.slice(0, 4)}` : '',
+      travel: 30,
+      node: s.food && (
+        <g transform={foodDx ? `translate(${foodDx.toFixed(1)} 0)` : undefined}>
           <FoodShape food={s.food} />
-        </FoodSlide>
-      )}
-
-      {/* The bowl, its fittings and the rim. */}
-      <path d={BOWL_PATH} fill="none" strokeWidth={THICK} className="stroke-art-ink" />
-      <Undercarriage vents={s.vents} part="catcher" />
-      <BowlFittings />
-      <path d={`M${CX - BOWL_RX - 2} ${RIM}H${CX + BOWL_RX + 2}`} strokeWidth={2.5} className="stroke-art-ink" />
-
-      {lidOn ? (
-        <g key="lid" className={changed(k => k.lid + k.vent) ? FADE : undefined}>
-          <Lid state={s} />
         </g>
-      ) : (
-        <g key="hanging" className={changed(k => k.lid) ? FADE : undefined}>
-          <HangingLid />
-        </g>
-      )}
-
-      {/* Air in through the band, up through the coals, over the food and out the lid vent. */}
-      {flow && (
+      ),
+    },
+    {
+      id: 'shell',
+      key: 'shell:1',
+      node: (
+        <>
+          <path d={BOWL_PATH} fill="none" strokeWidth={THICK} className="stroke-art-ink" />
+          <Undercarriage handle={270 + 50 * c.vents} part="catcher" />
+          <BowlFittings />
+          <path d={`M${CX - BOWL_RX - 2} ${RIM}H${CX + BOWL_RX + 2}`} strokeWidth={2.5} className="stroke-art-ink" />
+        </>
+      ),
+    },
+    { id: 'hanging', key: lidOn ? '' : 'hang:1', node: <HangingLid /> },
+    { id: 'lid', key: lidOn ? `lid:${s.vent}` : '', travel: 90, node: <Lid vent={s.vent} tab={c.lv * 10} /> },
+    {
+      id: 'air',
+      key: flow ? `air:${air}` : '',
+      node: (
         <path
-          d={`M300 452C300 420 ${fireX} 400 ${fireX} 346C${fireX} 250 ${foodX} 200 ${vx} ${ventY + 8}`}
+          d={air}
           fill="none"
           strokeWidth={s.lv === 'half' ? THIN : 1.4}
           strokeDasharray="6 4"
           markerEnd={paint('arrow')}
-          className="stroke-art-ink"
+          className="stroke-art-ink motion-safe:animate-air"
         />
-      )}
+      ),
+    },
+    {
+      id: 'smoke',
+      key: flow ? `smoke:${vx}` : '',
+      node: <Rising x={vx} y={ventY - 6} spread={14} heavy={s.chunks && c.burn < 0.5} />,
+    },
+  ];
+}
+
+/**
+ * The side cutaway of the kettle at `state`, or `mix` of the way from
+ * `state` to `next`: changed parts fade and travel into place, and the
+ * snake's burn, the vents and the chimney's tip move continuously.
+ */
+export function SideView({
+  state,
+  next,
+  mix = 0,
+  paint,
+}: {
+  state: KettleState;
+  next?: KettleState;
+  mix?: number;
+  paint: Paint;
+}): JSX.Element {
+  const c = contBetween(state, next, mix);
+  const slides = !!next && !!state.food && !!next.food && state.food.slice(0, 4) === next.food.slice(0, 4);
+  const foodDx = slides && next.food && state.food ? (SIDE_FOOD_X[state.food] - SIDE_FOOD_X[next.food]) * (1 - mix) : 0;
+  const a = sideLayers(state, c, paint, 0);
+  const b = next ? sideLayers(next, c, paint, foodDx) : undefined;
+  return (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      {compose(a, b, mix)}
     </g>
   );
 }
