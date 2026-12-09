@@ -1,8 +1,15 @@
-# skeleton
+# bbq
 
-`skeletond` serves a spec-first HTTP API and an embedded React UI from one
-binary. [README.md](README.md) maps each part to its files. Before frontend
-work, read [web/AGENTS.md](web/AGENTS.md).
+`bbqd` serves a spec-first HTTP API and an embedded React UI, a field guide
+to the 57 cm Weber Master-Touch kettle for Australia, from one binary.
+[README.md](README.md) maps each part to its files. Before frontend work, read
+[web/AGENTS.md](web/AGENTS.md).
+
+- The site shows no name: not in the header, the page titles or the metadata.
+  The header's logo mark (`LogoMark`) stands in for one.
+- Cooking content lives in `web/src/lib/guide/`; every claim there comes from
+  a source in `SOURCES` (`reference.ts`). Write for Australia: Heat Beads,
+  °C, en-AU spelling.
 
 ## Commands
 

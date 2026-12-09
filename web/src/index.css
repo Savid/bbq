@@ -4,6 +4,7 @@
  * their classes ship. Storybook's stylesheet is .storybook/preview.css. */
 @import './styles/tokens.css';
 @import './styles/base.css';
+@import './styles/motion.css';
 
 @source './';
 @source not './design-docs';

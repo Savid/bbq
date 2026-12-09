@@ -1,14 +1,35 @@
-# skeleton
+# bbq
 
-A Go daemon (`skeletond`) serving a spec-first HTTP API and an embedded React
-UI from one static binary. Running it shows a home page with the daemon's
-health, kept live over server-sent events. Its rules are tests and lint, not
-review notes: generated code matches the spec, every operation is served,
-imports respect boundaries, every style value is a contrast-checked token,
-every story is a browser test in both themes.
+A field guide to the 57 cm Weber Master-Touch charcoal kettle, written for
+Australia (Heat Beads, °C, en-AU). It steps through lighting a chimney, steak,
+chicken wings, a whole roast chicken and cherry-smoked beef short ribs, with
+side-cutaway and top-down drawings of the kettle that change at every step,
+one-tap timers, and arrow-key and swipe stepping. Beside the cooks: a parts
+diagram, a drip tray guide, heat control by Heat Beads weight or Weber
+briquette count, a doneness slider and temperature cheat sheet, a smoking wood
+guide, troubleshooting, a cook planner that works back from dinner, and
+shutdown and fire-ban rules.
 
-Clone it as a base, or lift a part below. Rules and layout:
-[AGENTS.md](AGENTS.md), [web/AGENTS.md](web/AGENTS.md).
+It is built on [savid/skeleton](https://github.com/savid/skeleton): a Go
+daemon (`bbqd`) serving a spec-first HTTP API and the embedded React UI from
+one static binary. Rules and layout: [AGENTS.md](AGENTS.md),
+[web/AGENTS.md](web/AGENTS.md).
+
+## The guide
+
+- **Content.** Every cook, part, temperature, wood and fix is data under
+  `web/src/lib/guide/`, with its sources listed in `reference.ts` and shown at
+  the foot of every page. A cook is a list of steps, each a change to the
+  kettle's state (`kettle.ts`); the drawings render that state.
+- **Drawings.** `web/src/components/Graphics/KettleStage/`: the side cutaway
+  and the top-down view, painted only with `art-*` colour tokens, notes in
+  hand lettering, numbered parts, and motion that respects reduced motion.
+- **Pages.** One route per lesson under `web/src/routes/`; the steppers share
+  `web/src/pages/cook/`. Where you were in each cook and the planner's choice
+  are kept in `localStorage`.
+- **Look.** Butcher paper by day, a charcoal night cook after dark; ember
+  orange means fire. Fraunces, Instrument Sans, JetBrains Mono and Caveat,
+  self-hosted (`web/src/styles/tokens.css`).
 
 ## Quick start
 
@@ -21,7 +42,7 @@ Behind a proxy or offline, set pnpm's `nodeDownloadMirrors`.
 
 ```bash
 pnpm install
-make build WEB=1 && build/bin/skeletond   # http://127.0.0.1:8080; -h lists flags
+make build WEB=1 && build/bin/bbqd   # http://127.0.0.1:8080; -h lists flags
 make check                                # what CI runs
 ```
 
@@ -39,7 +60,7 @@ What each does, and where it lives.
   daemon serves the spec at `/openapi.yaml`. `api/`, `web/openapi-ts.config.ts`,
   `web/src/lib/api-client.ts`.
 - **Daemon.** Flags, slog (text or JSON), graceful shutdown, RFC 9457 problem
-  errors. `cmd/skeletond/`, `internal/server/{server,operations}.go`,
+  errors. `cmd/bbqd/`, `internal/server/{server,operations}.go`,
   `web/src/lib/problem.ts`.
 - **Browser hardening.** Nothing authenticates the daemon, so it refuses what
   a web page could abuse: a Host it was not given (DNS rebinding; IPs and
@@ -55,7 +76,7 @@ What each does, and where it lives.
 - **Config in the page.** `getConfig`'s JSON is injected into `index.html`;
   the UI validates it and seeds the query cache before the first render.
   `internal/ui/handler.go`, `web/index.html`,
-  `web/src/lib/{config,query-client}.ts`, `web/src/hooks/useConfig/`.
+  `web/src/lib/{config,query-client}.ts`.
 - **Request IDs.** `X-Request-Id` (the proxy's or a new one) is echoed and
   added to every log line in the request; access log at debug, warn on 5xx.
   `internal/server/{requestid,accesslog}.go`. Stdlib only.
@@ -96,17 +117,6 @@ What each does, and where it lives.
 
 Not included: storage, authentication (the spec declares none), TLS, metrics or
 tracing, environment or file configuration (flags only), image publishing.
-
-## Renaming
-
-`git grep -il skeleton` lists every file that names it; replace the name in
-each (the `go.mod` module path `github.com/savid/skeleton` reaches every
-import, `importguard.go` and `.golangci.yml`), rename `cmd/skeletond/`, then run
-`make generate`.
-
-The health check is the placeholder domain: `getHealth` and `Health` in the
-spec, the stream's `health` event (`internal/server/stream.go`), `HomePage` and
-`HealthCard`, and `test-utils/handlers/health.ts`. Replace it with yours.
 
 ## License
 

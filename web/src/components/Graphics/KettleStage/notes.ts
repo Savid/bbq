@@ -1,0 +1,76 @@
+import { snakeLook, SNAKE_START, SNAKE_SWEEP, type Food, type KettleState } from '@/lib/guide/kettle';
+import { C, polar, SIDE_FOOD_X, ventAt, type NoteSpec } from './geometry';
+
+/** Handwritten notes for the side cutaway. */
+export function sideNotes(s: KettleState): NoteSpec[] {
+  const notes: NoteSpec[] = [];
+  const y = 364;
+  const look = { hot: 'Burning', unlit: 'Unlit', ash: 'Burnt out' } as const;
+  if (s.coals === 'bank' || s.coals === 'b1') {
+    notes.push({ text: s.lit ? 'Hot coals' : 'Unlit coals', x: s.coals === 'bank' ? 232 : 226, y });
+  }
+  if (s.coals === 'b2') notes.push({ text: 'Hot coals', x: 226, y }, { text: 'Hot coals', x: 414, y });
+  if (s.coals === 'snake') {
+    notes.push({ text: look[snakeLook(0.1, s.burn)], x: 192, y }, { text: look[snakeLook(0.98, s.burn)], x: 448, y });
+  }
+  if (s.pan) notes.push({ text: s.pan === 'water' ? 'Water pan' : 'Drip tray', x: s.pan === 'dripR' ? 408 : 320, y });
+  if (s.cubes && !(s.chim === 'on' || s.chim === 'onLit')) notes.push({ text: 'Firelighters', x: 228, y });
+  if (s.chim === 'on' || s.chim === 'onLit') notes.push({ text: 'Chimney', x: 228, y: s.chim === 'onLit' ? 132 : 196 });
+  if (s.chim === 'ground' || s.chim === 'groundLit') {
+    notes.push({ text: 'Chimney on a paver', x: 24, y: s.chim === 'groundLit' ? 296 : 350, align: 'start' });
+  }
+  if (s.chim === 'pour') notes.push({ text: 'Pour!', x: 350, y: 140 });
+  if (s.food) {
+    const text = {
+      steakL: 'Sear over the coals',
+      steakR: 'Finish on the cool side',
+      wingsR: 'Wings on the cool side',
+      wingsL: 'Crisp over the coals',
+      ribs: 'Short ribs over the water',
+      chicken: 'Whole chicken',
+    }[s.food];
+    notes.push({ text, x: SIDE_FOOD_X[s.food], y: 222 });
+  }
+  return notes;
+}
+
+/** Handwritten notes for the top view. */
+export function topNotes(s: KettleState): NoteSpec[] {
+  const notes: NoteSpec[] = [];
+  const at = (text: string, [x, y]: [number, number], align?: NoteSpec['align']): NoteSpec => ({ text, x, y, align });
+  if (s.coals === 'bank') notes.push(at(s.lit ? 'Hot coals' : 'Unlit coals', [100, 318]));
+  if (s.coals === 'b1' || s.coals === 'b2') notes.push(at(s.lit ? 'Hot coals' : 'Coals', [86, 352]));
+  if (s.coals === 'snake') {
+    notes.push(
+      s.burn <= 0
+        ? at('Unlit snake', polar(120, 112))
+        : at('Burning here', polar(SNAKE_START - s.burn * SNAKE_SWEEP, 112))
+    );
+    if (s.chunks && s.burn < 0.3) notes.push(at('Cherry chunks', polar(150, 112)));
+  }
+  if (s.cubes && !(s.chim === 'on' || s.chim === 'onLit')) notes.push(at('Firelighters', [120, 246]));
+  if (s.chim === 'on' || s.chim === 'onLit') notes.push(at('Chimney', [120, 146]));
+  if (s.chim === 'ground' || s.chim === 'groundLit') {
+    notes.push(at('Chimney: on a paver beside it', [C, s.coals === 'snake' ? 120 : 300]));
+  }
+  if (s.pan && !s.food) {
+    notes.push(
+      at(s.pan === 'water' ? 'Water pan' : 'Drip tray', [
+        s.pan === 'dripR' ? 302 : C,
+        s.pan === 'water' ? 290 : s.pan === 'dripR' ? 302 : 284,
+      ])
+    );
+  }
+  const food: Partial<Record<Food, NoteSpec>> = {
+    steakL: at('Sear here', [118, 132]),
+    steakR: at('Finish here', [292, 266]),
+    wingsL: at('Crisp here', [100, 96]),
+    wingsR: at('Wings, cool side', [292, 322]),
+  };
+  if (s.food && food[s.food]) notes.push(food[s.food] as NoteSpec);
+  if (s.lid === 'on' && !s.noVentMark) {
+    const [x, y] = ventAt(s);
+    notes.push(s.food === 'ribs' ? at('Lid vent above', [282, y], 'start') : at('Lid vent above', [x, y - 42]));
+  }
+  return notes;
+}

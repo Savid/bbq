@@ -1,0 +1,77 @@
+/** What the kettle looks like at one moment: the drawings render exactly this. */
+export interface KettleState {
+  lid: 'on' | 'off';
+  /** Where the lid vent sits: over the left, centre or right of the grate. */
+  vent: 'l' | 'c' | 'r';
+  /** The bottom vents, set with the One-Touch handle. */
+  vents: 'open' | 'smoke' | 'closed';
+  /** The lid vent. */
+  lv: 'open' | 'half' | 'closed';
+  grate: boolean;
+  coals: null | 'bank' | 'b1' | 'b2' | 'snake';
+  lit: boolean;
+  /** How far round the snake has burnt, 0 to 1. */
+  burn: number;
+  chunks: boolean;
+  pan: null | 'water' | 'dripR' | 'dripC';
+  food: null | Food;
+  chim: null | 'ground' | 'groundLit' | 'on' | 'onLit' | 'pour';
+  cubes: boolean;
+  /** Hide the lid vent marker (the parts diagram numbers it instead). */
+  noVentMark?: boolean;
+}
+
+export type Food = 'steakL' | 'steakR' | 'wingsR' | 'wingsL' | 'ribs' | 'chicken';
+
+export const BASE: KettleState = {
+  lid: 'off',
+  vent: 'r',
+  vents: 'open',
+  lv: 'open',
+  grate: false,
+  coals: null,
+  lit: true,
+  burn: 0,
+  chunks: false,
+  pan: null,
+  food: null,
+  chim: null,
+  cubes: false,
+};
+
+/** Whether the fire gives off heat. */
+export function isHot(s: KettleState): boolean {
+  if (!s.coals) return false;
+  return s.coals === 'snake' ? s.burn > 0 : s.lit;
+}
+
+export type CoalLook = 'hot' | 'unlit' | 'ash';
+
+/** The snake starts at this angle (degrees, clockwise from 3 o'clock) and runs this far round. */
+export const SNAKE_START = 200;
+export const SNAKE_SWEEP = 190;
+
+/** A snake briquette at fraction p along it, when the fire has reached `burn`. */
+export function snakeLook(p: number, burn: number): CoalLook {
+  if (burn <= 0) return 'unlit';
+  if (p < burn - 0.1) return 'ash';
+  if (p < burn + 0.04) return 'hot';
+  return 'unlit';
+}
+
+/** The kettle's settings as short phrases, for the step card. */
+export function settings(s: KettleState): string[] {
+  const out = [
+    s.lid === 'on' ? 'Lid on' : 'Lid off',
+    s.grate ? 'Grate in' : 'Grate out',
+    { open: 'Bottom vents open', smoke: 'Bottom vents on smoke', closed: 'Bottom vents shut' }[s.vents],
+  ];
+  if (s.lid === 'on') out.push({ open: 'Lid vent open', half: 'Lid vent half', closed: 'Lid vent shut' }[s.lv]);
+  return out;
+}
+
+/** Each step's state: the base, then every step's changes applied in order. */
+export function accumulate(changes: readonly Partial<KettleState>[]): KettleState[] {
+  let state = BASE;
+  return changes.map(change => (state = { ...state, ...change }));
+}

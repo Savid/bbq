@@ -7,7 +7,7 @@
  * uncaught exception, or a page that never shows the injected configuration
  * and the live event stream.
  *
- *   node e2e/smoke.ts <path to skeletond>
+ *   node e2e/smoke.ts <path to bbqd>
  */
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -26,7 +26,7 @@ interface Daemon {
   stop: () => Promise<void>;
 }
 
-/** Starts skeletond on a free loopback port; its "serving" log line gives the address. */
+/** Starts bbqd on a free loopback port; its "serving" log line gives the address. */
 async function serve(binary: string): Promise<Daemon> {
   const daemon = spawn(binary, ['-listen', '127.0.0.1:0', '-log-format', 'json'], {
     stdio: ['ignore', 'ignore', 'pipe'],
@@ -35,9 +35,9 @@ async function serve(binary: string): Promise<Daemon> {
   const logs: string[] = [];
 
   const url = await new Promise<string>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('skeletond did not start serving')), TIMEOUT_MS);
+    const timer = setTimeout(() => reject(new Error('bbqd did not start serving')), TIMEOUT_MS);
     daemon.once('error', reject);
-    daemon.once('exit', code => reject(new Error(`skeletond exited with ${code}:\n${logs.join('\n')}`)));
+    daemon.once('exit', code => reject(new Error(`bbqd exited with ${code}:\n${logs.join('\n')}`)));
     createInterface({ input: daemon.stderr }).on('line', line => {
       logs.push(line);
       const record = JSON.parse(line) as { msg?: string; addr?: string };
@@ -83,11 +83,19 @@ async function check(url: string): Promise<string[]> {
       problems.push(`the page's Content-Security-Policy lacks the injected script's hash or Trusted Types: ${policy}`);
     }
 
-    // The name comes from the injected configuration; "live" from the first stream event.
-    const header = page.getByRole('banner');
-    await header.getByText('skeleton', { exact: true }).waitFor({ timeout: TIMEOUT_MS });
-    await header.getByText('live', { exact: true }).waitFor({ timeout: TIMEOUT_MS });
+    // The mark leads home; "live" comes from the first stream event, the answer from the health query.
+    await page.getByRole('banner').getByRole('link', { name: 'Home' }).waitFor({ timeout: TIMEOUT_MS });
+    await page.getByText('live', { exact: true }).waitFor({ timeout: TIMEOUT_MS });
     await page.getByText('Last answer').waitFor({ timeout: TIMEOUT_MS });
+
+    // A cook steps under the policy: the drawings repaint and the timer starts.
+    await page.goto(`${url}/steak`);
+    await page.getByRole('group', { name: 'Side cutaway' }).waitFor({ timeout: TIMEOUT_MS });
+    await page.getByRole('button', { name: 'Next step' }).click();
+    await page.getByText('Step 2 of 6').waitFor({ timeout: TIMEOUT_MS });
+    await page.getByRole('button', { name: 'Step 3: Grate on, lid on, preheat' }).click();
+    await page.getByRole('button', { name: 'Start 5-minute timer' }).click();
+    await page.getByRole('status').filter({ hasText: 'Preheat' }).waitFor({ timeout: TIMEOUT_MS });
 
     // A client route falls back to the page, and the router renders its not-found page.
     await page.goto(`${url}/no/such/page`);
@@ -100,7 +108,7 @@ async function check(url: string): Promise<string[]> {
 }
 
 const binary = process.argv[2];
-if (!binary) throw new Error('usage: node e2e/smoke.ts <path to skeletond>');
+if (!binary) throw new Error('usage: node e2e/smoke.ts <path to bbqd>');
 
 const daemon = await serve(binary);
 try {

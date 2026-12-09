@@ -1,27 +1,68 @@
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@/test-utils';
+import { render, screen, server, within } from '@/test-utils';
+import { healthHandlers } from '@/test-utils/handlers';
+import { TimerProvider } from '@/hooks/useTimer';
 import { AppShell } from './AppShell';
 
-describe('AppShell', () => {
-  it('frames the page with the product name, navigation and stream state', async () => {
-    const root = createRootRoute({
-      component: () => (
-        <AppShell name="skeleton" connection="reconnecting">
+function renderAt(path: string): void {
+  const root = createRootRoute({
+    component: () => (
+      <TimerProvider>
+        <AppShell connection="reconnecting">
           <p>page body</p>
         </AppShell>
-      ),
-    });
-    const router = createRouter({ routeTree: root, history: createMemoryHistory({ initialEntries: ['/'] }) });
-    render(<RouterProvider router={router} />);
+      </TimerProvider>
+    ),
+  });
+  const routes = ['/', '/steak', '/short-ribs', '/wings', '/chicken'].map(p =>
+    createRoute({ getParentRoute: () => root, path: p })
+  );
+  const router = createRouter({
+    routeTree: root.addChildren(routes),
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
+  render(<RouterProvider router={router} />);
+}
+
+describe('AppShell', () => {
+  it('shows the mark, not a name, as the way home', async () => {
+    server.use(healthHandlers.ok);
+    renderAt('/');
 
     expect(await screen.findByText('page body')).toBeInTheDocument();
-    expect(screen.getByText('skeleton')).toBeInTheDocument();
-    const home = screen.getByRole('link', { name: 'Home' });
-    expect(home).toHaveAttribute('href', '/');
-    // The current page is marked by more than colour.
-    expect(home).toHaveAttribute('aria-current', 'page');
-    expect(home).toHaveClass('underline');
-    expect(screen.getByText('reconnecting')).toHaveAttribute('data-tone', 'warn');
+    const banner = screen.getByRole('banner');
+    expect(within(banner).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
+    expect(banner).not.toHaveTextContent(/bbq|kettle fire school/i);
+  });
+
+  it('marks the current section and lists its lessons', async () => {
+    server.use(healthHandlers.ok);
+    renderAt('/wings');
+
+    expect(await screen.findByText('page body')).toBeInTheDocument();
+    const [top] = screen.getAllByRole('navigation', { name: 'Sections' });
+    expect(within(top as HTMLElement).getByRole('link', { name: 'Cook' })).toHaveAttribute('aria-current', 'true');
+    const [lessons] = screen.getAllByRole('navigation', { name: 'Cook lessons' });
+    expect(within(lessons as HTMLElement).getByRole('link', { name: 'Wings' })).toHaveAttribute('aria-current', 'page');
+    expect(within(top as HTMLElement).getByRole('link', { name: 'Basics' })).not.toHaveAttribute('aria-current');
+    expect(
+      within(lessons as HTMLElement)
+        .getAllByRole('link')
+        .map(a => a.textContent)
+    ).toEqual(['Steak', 'Wings', 'Chicken', 'Short ribs']);
+  });
+
+  it('shows the stream state at the foot', async () => {
+    server.use(healthHandlers.ok);
+    renderAt('/');
+
+    expect(await screen.findByText('reconnecting')).toHaveAttribute('data-tone', 'warn');
   });
 });

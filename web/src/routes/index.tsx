@@ -3,5 +3,5 @@ import { HomePage } from '@/pages/home/HomePage';
 
 export const Route = createFileRoute('/')({
   component: () => <HomePage />,
-  head: () => ({ meta: [{ title: 'Home | skeleton' }] }),
+  head: () => ({ meta: [{ title: 'Charcoal kettle guide' }] }),
 });

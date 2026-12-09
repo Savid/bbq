@@ -7,6 +7,7 @@ import {
   type RenderHookResult,
   type RenderResult,
 } from '@testing-library/react';
+import { TimerProvider } from '@/hooks/useTimer';
 import { routeTree } from '@/routeTree.gen';
 
 /** A query client that never retries, so failures show at once. */
@@ -21,13 +22,15 @@ function wrapper(client: QueryClient): (props: { children: ReactNode }) => React
   return function Providers({ children }) {
     return (
       <QueryClientProvider client={client}>
-        <RouterContextProvider router={router}>{children}</RouterContextProvider>
+        <RouterContextProvider router={router}>
+          <TimerProvider>{children}</TimerProvider>
+        </RouterContextProvider>
       </QueryClientProvider>
     );
   };
 }
 
-/** Renders with a fresh query client and the app's routes for links. */
+/** Renders with a fresh query client, the app's routes for links, and the kitchen timer. */
 export function render(ui: ReactElement, client = createTestQueryClient()): RenderResult & { client: QueryClient } {
   return Object.assign(rtlRender(ui, { wrapper: wrapper(client) }), { client });
 }

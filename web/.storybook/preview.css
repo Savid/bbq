@@ -2,6 +2,7 @@
  * src (the app's own stylesheet leaves out stories and the Foundations). */
 @import '../src/styles/tokens.css';
 @import '../src/styles/base.css';
+@import '../src/styles/motion.css';
 
 @source '../src';
 

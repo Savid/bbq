@@ -18,7 +18,7 @@ pnpm test:unit       # jsdom only; pnpm test:storybook for stories only
 pnpm test:coverage   # unit tests with a v8 coverage report
 pnpm storybook       # :6006
 pnpm build           # tsc -b, then vite build into dist/
-make smoke           # (repo root) the built UI served by skeletond, in Chromium
+make smoke           # (repo root) the built UI served by bbqd, in Chromium
 pnpm format
 ```
 
@@ -67,8 +67,9 @@ pnpm format
   reading through `useQuery`.
 - The query client's `staleTime` is 30 s because the stream keeps the cache
   fresh. A query the stream does not update sets its own `refetchInterval`.
-- Read configuration with `useConfig()`, never `window.__CONFIG__`; the cache
-  is seeded from the page before the first render.
+- Read configuration with `useQuery(getConfigOptions())`, never
+  `window.__CONFIG__`; the cache is seeded from the page before the first
+  render. Nothing reads it yet: the site shows no name.
 - A component that shows a relative time takes `now` (ms) as a prop; pages
   pass `useNow()`.
 

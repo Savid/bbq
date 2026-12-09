@@ -10,33 +10,206 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ChickenRouteImport } from './routes/chicken'
+import { Route as DripTrayRouteImport } from './routes/drip-tray'
+import { Route as FinishRouteImport } from './routes/finish'
+import { Route as FixRouteImport } from './routes/fix'
+import { Route as HeatRouteImport } from './routes/heat'
+import { Route as KettleRouteImport } from './routes/kettle'
+import { Route as LightRouteImport } from './routes/light'
+import { Route as PlanRouteImport } from './routes/plan'
+import { Route as ShortRibsRouteImport } from './routes/short-ribs'
+import { Route as SteakRouteImport } from './routes/steak'
+import { Route as TempsRouteImport } from './routes/temps'
+import { Route as WingsRouteImport } from './routes/wings'
+import { Route as WoodRouteImport } from './routes/wood'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChickenRoute = ChickenRouteImport.update({
+  id: '/chicken',
+  path: '/chicken',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DripTrayRoute = DripTrayRouteImport.update({
+  id: '/drip-tray',
+  path: '/drip-tray',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FinishRoute = FinishRouteImport.update({
+  id: '/finish',
+  path: '/finish',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FixRoute = FixRouteImport.update({
+  id: '/fix',
+  path: '/fix',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HeatRoute = HeatRouteImport.update({
+  id: '/heat',
+  path: '/heat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KettleRoute = KettleRouteImport.update({
+  id: '/kettle',
+  path: '/kettle',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LightRoute = LightRouteImport.update({
+  id: '/light',
+  path: '/light',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanRoute = PlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShortRibsRoute = ShortRibsRouteImport.update({
+  id: '/short-ribs',
+  path: '/short-ribs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SteakRoute = SteakRouteImport.update({
+  id: '/steak',
+  path: '/steak',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TempsRoute = TempsRouteImport.update({
+  id: '/temps',
+  path: '/temps',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WingsRoute = WingsRouteImport.update({
+  id: '/wings',
+  path: '/wings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WoodRoute = WoodRouteImport.update({
+  id: '/wood',
+  path: '/wood',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/chicken': typeof ChickenRoute
+  '/drip-tray': typeof DripTrayRoute
+  '/finish': typeof FinishRoute
+  '/fix': typeof FixRoute
+  '/heat': typeof HeatRoute
+  '/kettle': typeof KettleRoute
+  '/light': typeof LightRoute
+  '/plan': typeof PlanRoute
+  '/short-ribs': typeof ShortRibsRoute
+  '/steak': typeof SteakRoute
+  '/temps': typeof TempsRoute
+  '/wings': typeof WingsRoute
+  '/wood': typeof WoodRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/chicken': typeof ChickenRoute
+  '/drip-tray': typeof DripTrayRoute
+  '/finish': typeof FinishRoute
+  '/fix': typeof FixRoute
+  '/heat': typeof HeatRoute
+  '/kettle': typeof KettleRoute
+  '/light': typeof LightRoute
+  '/plan': typeof PlanRoute
+  '/short-ribs': typeof ShortRibsRoute
+  '/steak': typeof SteakRoute
+  '/temps': typeof TempsRoute
+  '/wings': typeof WingsRoute
+  '/wood': typeof WoodRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/chicken': typeof ChickenRoute
+  '/drip-tray': typeof DripTrayRoute
+  '/finish': typeof FinishRoute
+  '/fix': typeof FixRoute
+  '/heat': typeof HeatRoute
+  '/kettle': typeof KettleRoute
+  '/light': typeof LightRoute
+  '/plan': typeof PlanRoute
+  '/short-ribs': typeof ShortRibsRoute
+  '/steak': typeof SteakRoute
+  '/temps': typeof TempsRoute
+  '/wings': typeof WingsRoute
+  '/wood': typeof WoodRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/chicken'
+    | '/drip-tray'
+    | '/finish'
+    | '/fix'
+    | '/heat'
+    | '/kettle'
+    | '/light'
+    | '/plan'
+    | '/short-ribs'
+    | '/steak'
+    | '/temps'
+    | '/wings'
+    | '/wood'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/chicken'
+    | '/drip-tray'
+    | '/finish'
+    | '/fix'
+    | '/heat'
+    | '/kettle'
+    | '/light'
+    | '/plan'
+    | '/short-ribs'
+    | '/steak'
+    | '/temps'
+    | '/wings'
+    | '/wood'
+  id:
+    | '__root__'
+    | '/'
+    | '/chicken'
+    | '/drip-tray'
+    | '/finish'
+    | '/fix'
+    | '/heat'
+    | '/kettle'
+    | '/light'
+    | '/plan'
+    | '/short-ribs'
+    | '/steak'
+    | '/temps'
+    | '/wings'
+    | '/wood'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ChickenRoute: typeof ChickenRoute
+  DripTrayRoute: typeof DripTrayRoute
+  FinishRoute: typeof FinishRoute
+  FixRoute: typeof FixRoute
+  HeatRoute: typeof HeatRoute
+  KettleRoute: typeof KettleRoute
+  LightRoute: typeof LightRoute
+  PlanRoute: typeof PlanRoute
+  ShortRibsRoute: typeof ShortRibsRoute
+  SteakRoute: typeof SteakRoute
+  TempsRoute: typeof TempsRoute
+  WingsRoute: typeof WingsRoute
+  WoodRoute: typeof WoodRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +221,115 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/chicken': {
+      id: '/chicken'
+      path: '/chicken'
+      fullPath: '/chicken'
+      preLoaderRoute: typeof ChickenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/drip-tray': {
+      id: '/drip-tray'
+      path: '/drip-tray'
+      fullPath: '/drip-tray'
+      preLoaderRoute: typeof DripTrayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/finish': {
+      id: '/finish'
+      path: '/finish'
+      fullPath: '/finish'
+      preLoaderRoute: typeof FinishRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fix': {
+      id: '/fix'
+      path: '/fix'
+      fullPath: '/fix'
+      preLoaderRoute: typeof FixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/heat': {
+      id: '/heat'
+      path: '/heat'
+      fullPath: '/heat'
+      preLoaderRoute: typeof HeatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kettle': {
+      id: '/kettle'
+      path: '/kettle'
+      fullPath: '/kettle'
+      preLoaderRoute: typeof KettleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/light': {
+      id: '/light'
+      path: '/light'
+      fullPath: '/light'
+      preLoaderRoute: typeof LightRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plan': {
+      id: '/plan'
+      path: '/plan'
+      fullPath: '/plan'
+      preLoaderRoute: typeof PlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/short-ribs': {
+      id: '/short-ribs'
+      path: '/short-ribs'
+      fullPath: '/short-ribs'
+      preLoaderRoute: typeof ShortRibsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/steak': {
+      id: '/steak'
+      path: '/steak'
+      fullPath: '/steak'
+      preLoaderRoute: typeof SteakRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/temps': {
+      id: '/temps'
+      path: '/temps'
+      fullPath: '/temps'
+      preLoaderRoute: typeof TempsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wings': {
+      id: '/wings'
+      path: '/wings'
+      fullPath: '/wings'
+      preLoaderRoute: typeof WingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wood': {
+      id: '/wood'
+      path: '/wood'
+      fullPath: '/wood'
+      preLoaderRoute: typeof WoodRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ChickenRoute: ChickenRoute,
+  DripTrayRoute: DripTrayRoute,
+  FinishRoute: FinishRoute,
+  FixRoute: FixRoute,
+  HeatRoute: HeatRoute,
+  KettleRoute: KettleRoute,
+  LightRoute: LightRoute,
+  PlanRoute: PlanRoute,
+  ShortRibsRoute: ShortRibsRoute,
+  SteakRoute: SteakRoute,
+  TempsRoute: TempsRoute,
+  WingsRoute: WingsRoute,
+  WoodRoute: WoodRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

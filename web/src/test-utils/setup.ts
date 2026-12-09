@@ -13,6 +13,16 @@ beforeEach(() => {
   vi.stubGlobal('EventSource', FakeEventSource);
   // jsdom does not implement scrolling; the router restores scroll positions.
   vi.stubGlobal('scrollTo', vi.fn());
+  // jsdom has no media queries: every query reads as not matching (a wide, motion-friendly screen).
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+  );
 });
 
 afterEach(() => {

@@ -15,7 +15,12 @@ export const Families: Story = {
     <TokenTable
       namespace="font"
       usage={name => `font-${name}`}
-      notes={{ sans: 'the default, set on body', mono: 'ids, versions, times, code' }}
+      notes={{
+        sans: 'the default, set on body',
+        display: 'headings and big numerals',
+        hand: 'notes written on the drawings',
+        mono: 'temperatures, times, counts, labels',
+      }}
     />
   ),
 };
@@ -30,10 +35,14 @@ export const Sizes: Story = {
       namespace="text"
       usage={name => `text-${name}`}
       notes={{
-        caption: 'labels over values, badges',
+        micro: 'mono labels over values',
+        caption: 'secondary text, badges',
         body: 'running text and controls (the page default)',
-        title: 'card titles',
-        heading: 'the page heading (one per page)',
+        lead: 'a page summary, a step',
+        title: 'card titles, handwritten notes',
+        heading: 'section headings; the page heading on a phone',
+        display: 'the page heading; step numerals',
+        hero: 'the home page headline',
       }}
     />
   ),
@@ -41,6 +50,10 @@ export const Sizes: Story = {
 
 export const Weights: Story = {
   render: () => (
-    <TokenTable namespace="font-weight" usage={name => `font-${name}`} notes={{ semibold: 'titles and headings' }} />
+    <TokenTable
+      namespace="font-weight"
+      usage={name => `font-${name}`}
+      notes={{ semibold: 'labels and controls', bold: 'titles', black: 'headings' }}
+    />
   ),
 };

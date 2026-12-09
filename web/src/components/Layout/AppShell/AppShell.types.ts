@@ -2,10 +2,7 @@ import type { ReactNode } from 'react';
 import type { StreamConnection } from '@/hooks/useEventStream';
 
 export interface AppShellProps {
-  /** The daemon's display name from its configuration; undefined until known. */
-  name: string | undefined;
-
-  /** The event stream's state, shown in the top bar. */
+  /** The event stream's state, shown with the server status at the foot. */
   connection: StreamConnection;
 
   /** The current page. */

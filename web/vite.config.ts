@@ -5,9 +5,9 @@ import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import path from 'path';
 
-// `pnpm dev` proxies /api/ to a local skeletond (`make run`). Override with
+// `pnpm dev` proxies /api/ to a local bbqd (`make run`). Override with
 // API=http://host:port to point at another one. The browser's Host goes
-// through unchanged (no changeOrigin), so skeletond's write check finds
+// through unchanged (no changeOrigin), so bbqd's write check finds
 // Origin and Host agree wherever the browser sends no Sec-Fetch-Site.
 const api = process.env.API ?? 'http://127.0.0.1:8080';
 
