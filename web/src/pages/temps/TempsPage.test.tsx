@@ -20,12 +20,22 @@ describe('TempsPage', () => {
     expect(screen.getByRole('button', { name: /49 °C/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('gives the take-off numbers for what is on the grill', () => {
+    render(<TempsPage />);
+    const quick = (): HTMLElement => screen.getByRole('list', { name: /temperatures$/ });
+    expect(quick()).toHaveTextContent('medium-rare51 °Crests to 54 °C');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chicken' }));
+    expect(quick()).toHaveTextContent('whole or pieces75 °C');
+    expect(quick()).not.toHaveTextContent('medium-rare');
+  });
+
   it('carries the doneness to the steak', () => {
     render(<TempsPage />);
     fireEvent.click(screen.getByRole('button', { name: /66 °C/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Cook a medium-well steak' }));
     expect(JSON.parse(window.localStorage.getItem('bbq:cook:steak') ?? '{}')).toMatchObject({
-      answers: { doneness: 'medium-well' },
+      answers: { kind: 'plain', doneness: 'medium-well' },
     });
     window.localStorage.clear();
   });

@@ -6,8 +6,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { describe, expect, it } from 'vitest';
-import { render, screen, server, within } from '@/test-utils';
-import { healthHandlers } from '@/test-utils/handlers';
+import { render, screen, within } from '@/test-utils';
 import { TimerProvider } from '@/hooks/useTimer';
 import { AppShell } from './AppShell';
 
@@ -32,7 +31,7 @@ function renderAt(path: string): void {
   const root = createRootRoute({
     component: () => (
       <TimerProvider>
-        <AppShell connection="reconnecting">
+        <AppShell>
           <p>page body</p>
         </AppShell>
       </TimerProvider>
@@ -48,7 +47,6 @@ function renderAt(path: string): void {
 
 describe('AppShell', () => {
   it('shows the mark, not a name, as the way home', async () => {
-    server.use(healthHandlers.ok);
     renderAt('/');
 
     expect(await screen.findByText('page body')).toBeInTheDocument();
@@ -58,7 +56,6 @@ describe('AppShell', () => {
   });
 
   it('lists every lesson, marks the current one and says where you are', async () => {
-    server.use(healthHandlers.ok);
     renderAt('/wings');
 
     expect(await screen.findByText('page body')).toBeInTheDocument();
@@ -69,10 +66,11 @@ describe('AppShell', () => {
     expect(screen.getByRole('banner')).toHaveTextContent('Cook/Wings');
   });
 
-  it('shows the stream state at the foot', async () => {
-    server.use(healthHandlers.ok);
+  it('ends at the page: no footer, sources or server status', async () => {
     renderAt('/');
 
-    expect(await screen.findByText('reconnecting')).toHaveAttribute('data-tone', 'warn');
+    expect(await screen.findByText('page body')).toBeInTheDocument();
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Sources|approximate|Version/)).not.toBeInTheDocument();
   });
 });

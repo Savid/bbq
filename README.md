@@ -19,8 +19,8 @@ one static binary. Rules and layout: [AGENTS.md](AGENTS.md),
 ## The guide
 
 - **Content.** Every cook, part, temperature, wood and fix is data under
-  `web/src/lib/guide/`, with its sources listed in `reference.ts` and shown at
-  the foot of every page. A cook asks a few questions and builds its steps
+  `web/src/lib/guide/`, with its sources listed in `reference.ts` (`SOURCES`;
+  the site doesn't show them, and has no footer). A cook asks a few questions and builds its steps
   from the answers (`cooks.ts`; steak by thickness and doneness in
   `steak.ts`). Each step is a change to the kettle's state (`kettle.ts`),
   which the drawings render, and its planned minutes, which the run sheet

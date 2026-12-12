@@ -1,8 +1,10 @@
 import type { JSX } from 'react';
+import clsx from 'clsx';
 import { Icon } from '@/components/Graphics/Icon';
 import { NextLesson } from '@/components/Layout/NextLesson';
 import { useNow } from '@/hooks/useNow';
 import { useStoredState } from '@/hooks/useStoredState';
+import { useTimer } from '@/hooks/useTimer';
 import { cookFor, cookStates, COOKS, settle, stepKey } from '@/lib/guide/cooks';
 import { minutesOfDay, schedule } from '@/lib/guide/planner';
 import { CookMode } from './components/CookMode';
@@ -33,6 +35,7 @@ export function CookPage({ cook }: CookPageProps): JSX.Element {
     if (step !== stored) setStored(step);
   });
   const now = useNow(15_000);
+  const { timer } = useTimer();
   // Cook mode keeps the clock it started with; the docket follows the time.
   const from = session.cooking && session.startedAt !== undefined ? session.startedAt : now;
   const plan = schedule(
@@ -65,15 +68,28 @@ export function CookPage({ cook }: CookPageProps): JSX.Element {
             onWhen={session.setWhen}
             plan={plan}
           />
+          {/* On a phone the button rides above the tab bar, and above a running timer, until the docket scrolls past. */}
           <button
             type="button"
-            onClick={() => startAt(0)}
-            className="flex h-12 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-title font-semibold text-accent-foreground hover:opacity-90"
+            onClick={() => startAt(selected)}
+            className={clsx(
+              'z-10 flex h-12 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-title font-semibold text-accent-foreground hover:opacity-90 max-lg:sticky max-lg:shadow-float',
+              timer ? 'max-lg:bottom-32' : 'max-lg:bottom-16'
+            )}
           >
             <Icon name="flame" className="size-5" />
-            Start cooking
+            {selected > 0 ? `Cook from step ${selected + 1}` : 'Start cooking'}
             <span className="font-normal">· {count} steps</span>
           </button>
+          {selected > 0 && (
+            <button
+              type="button"
+              onClick={() => startAt(0)}
+              className="-mt-2 self-center px-2 py-1 text-secondary text-muted underline-offset-2 hover:text-foreground hover:underline"
+            >
+              Start from step 1
+            </button>
+          )}
           <RunSheet cook={def} plan={plan} selected={selected} onSelect={scrubber.goTo} onStartAt={startAt} />
         </div>
 

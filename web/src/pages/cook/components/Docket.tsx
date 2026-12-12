@@ -18,13 +18,16 @@ interface DocketProps {
 const tileClasses =
   'flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md border border-border bg-surface px-1 py-1.5 text-center hover:bg-sunken has-checked:border-accent has-checked:bg-sunken has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus';
 
-/** A slab of steak drawn to scale, side on: 1 cm is 4 units. */
+/** A slab of steak drawn to scale, side on and seared, measured off on the right: 1 cm is 4.4 units. */
 function Slab({ cm }: { cm: number }): JSX.Element {
-  const h = cm * 4;
+  const h = cm * 4.4;
+  const top = 23 - h;
   return (
-    <svg viewBox="0 0 44 22" aria-hidden="true" className="h-5 w-11">
-      <rect x="2" y={21 - h} width="34" height={h} rx="2" strokeWidth={1.25} className="fill-art-food stroke-art-ink" />
-      <path d={`M40 ${21 - h}v${h}M38 ${21 - h}h4M38 21h4`} strokeWidth={1} className="fill-none stroke-art-ink-soft" />
+    <svg viewBox="0 0 48 24" aria-hidden="true" className="h-6 w-12">
+      <rect x="1" y={top} width="38" height={h} rx={h * 0.25} className="fill-doneness-crust" />
+      <rect x="3" y={top + 2} width="34" height={h - 4} rx={h * 0.2} className="fill-doneness-medium-rare" />
+      <rect x="1" y={top} width="38" height={h} rx={h * 0.25} strokeWidth={1.25} className="fill-none stroke-art-ink" />
+      <path d={`M44 ${top}v${h}M42 ${top}h4M42 23h4`} strokeWidth={1} className="fill-none stroke-art-ink-soft" />
     </svg>
   );
 }
@@ -169,9 +172,15 @@ export function Docket({ cook, questions, answers, onAnswer, when, onWhen, plan 
         {cook.readouts.map(r => (
           <div key={r.label} className="bg-sunken px-3 py-2">
             <dt className="text-caption text-muted">{r.label}</dt>
-            <dd className={clsx('font-mono text-heading font-medium whitespace-nowrap', r.target && 'text-target')}>
+            <dd
+              className={clsx(
+                'font-mono font-medium whitespace-nowrap',
+                r.target ? 'text-display text-target' : 'text-heading'
+              )}
+            >
               {r.value}
             </dd>
+            {r.note && <dd className="text-caption text-muted">{r.note}</dd>}
           </div>
         ))}
         <div

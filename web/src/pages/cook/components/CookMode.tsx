@@ -166,6 +166,7 @@ export function CookMode({ cook, states, scrubber, plan, onClose, onFinish }: Co
   const at = plan.steps[index];
   const nextAt = plan.steps[index + 1] ?? plan.finish;
   const tiles = (['timer', 'grill', 'target'] as const).filter(t => step[t] !== undefined);
+  const aim = cook.readouts.find(r => r.target);
 
   return (
     <div
@@ -190,6 +191,12 @@ export function CookMode({ cook, states, scrubber, plan, onClose, onFinish }: Co
           <p className="truncate text-caption text-muted">{cook.order}</p>
         </div>
         <OtherTimer id={id} />
+        {aim && (
+          <p className="flex flex-col items-end border-l border-border pl-2.5">
+            <span className="max-w-28 truncate text-micro text-muted">{aim.label}</span>
+            <span className="font-mono text-title font-medium whitespace-nowrap text-target">{aim.value}</span>
+          </p>
+        )}
         {canWakeLock() && (
           <button
             type="button"

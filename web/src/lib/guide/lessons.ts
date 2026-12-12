@@ -87,8 +87,8 @@ export interface Group {
 }
 
 export const GROUPS: readonly Group[] = [
-  { key: 'basics', name: 'Basics', icon: 'kettle', lessons: ['kettle', 'light', 'drip-tray', 'heat', 'finish'] },
   { key: 'cook', name: 'Cook', icon: 'flame', lessons: ['steak', 'wings', 'chicken', 'short-ribs'] },
+  { key: 'basics', name: 'Basics', icon: 'kettle', lessons: ['light', 'kettle', 'drip-tray', 'heat', 'finish'] },
   { key: 'look', name: 'Look up', icon: 'book', lessons: ['temps', 'wood', 'fix'] },
   { key: 'plan', name: 'Plan', icon: 'plan', lessons: ['plan'] },
 ];

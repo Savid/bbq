@@ -302,7 +302,11 @@ export const WOOD_NEVER: readonly string[] = [
   'Green, wet or mouldy wood, and offcuts you can’t identify.',
 ];
 
+/** Where a problem shows up, which the Fix it page groups by. */
+export type FixArea = 'The fire' | 'Smoke and gauges' | 'The food';
+
 export interface Fix {
+  area: FixArea;
   problem: string;
   why: string;
   fixes: readonly string[];
@@ -310,6 +314,7 @@ export interface Fix {
 
 export const FIXES: readonly Fix[] = [
   {
+    area: 'The fire',
     problem: 'Too hot on a low and slow',
     why: 'Too many lit beads at the start, or too much air.',
     fixes: [
@@ -319,6 +324,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'The fire',
     problem: 'Too cold, or the fire’s fading',
     why: 'Not enough air, ash blocking the vents, or the snake has burnt out.',
     fixes: [
@@ -328,6 +334,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'The fire',
     problem: 'Flare-ups',
     why: 'Fat dripping onto hot coals, with plenty of air.',
     fixes: [
@@ -337,6 +344,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'Smoke and gauges',
     problem: 'Food tastes bitter',
     why: 'Thick white smoke from too much wood, wet wood, or choked vents.',
     fixes: [
@@ -346,6 +354,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'Smoke and gauges',
     problem: 'Temp jumped when the wood caught',
     why: 'A chunk catching fire gives a short spike.',
     fixes: [
@@ -354,6 +363,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'Smoke and gauges',
     problem: 'Dome gauge and probe disagree',
     why: 'The lid gauge reads air high in the dome, not at the food.',
     fixes: [
@@ -363,6 +373,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'The fire',
     problem: 'Chimney won’t get going',
     why: 'Firelighters blown out, damp beads, or closed vents.',
     fixes: [
@@ -372,6 +383,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'The food',
     problem: 'Steak’s grey, no crust',
     why: 'Not hot enough, or the steak was wet.',
     fixes: [
@@ -380,6 +392,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'The food',
     problem: 'Wing skin is rubbery',
     why: 'Too much moisture, or the kettle ran too cool.',
     fixes: [
@@ -388,6 +401,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'The food',
     problem: 'Ribs done early, or way behind',
     why: 'Every rack is different; the stall can last hours.',
     fixes: [
@@ -557,6 +571,10 @@ export const FIRE_BANS: readonly { state: string; rule: string; href?: string; s
   },
 ];
 
+/**
+ * @public Where every claim in the guide comes from. The site no longer lists
+ * them, but a new claim still needs a source here.
+ */
 export const SOURCES: readonly { name: string; href: string }[] = [
   {
     name: 'Weber direct setup',

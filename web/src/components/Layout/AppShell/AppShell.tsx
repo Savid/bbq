@@ -1,40 +1,11 @@
 import { useState, type JSX } from 'react';
 import clsx from 'clsx';
 import { Link, useLocation } from '@tanstack/react-router';
-import { ServerStatus } from '@/components/Feedback/ServerStatus';
 import { TimerPill } from '@/components/Feedback/TimerPill';
 import { Icon } from '@/components/Graphics/Icon';
 import { LogoMark } from '@/components/Graphics/LogoMark';
-import type { StreamConnection } from '@/hooks/useEventStream';
-import { useNow } from '@/hooks/useNow';
 import { GROUPS, groupOf, lesson, lessonAt, type IconName, type LessonKey } from '@/lib/guide/lessons';
-import { SOURCES } from '@/lib/guide/reference';
 import type { AppShellProps } from './AppShell.types';
-
-function Footer({ connection }: { connection: StreamConnection }): JSX.Element {
-  const now = useNow();
-  return (
-    <footer className="mt-12 border-t border-border py-6 text-caption text-muted">
-      <p className="max-w-narrow">
-        Times and temperatures are approximate: wind, weather and the thickness of the meat move them. Cook to
-        temperature, not the clock.
-      </p>
-      <h2 className="mt-4 text-caption font-medium text-foreground">Sources</h2>
-      <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-        {SOURCES.map(source => (
-          <li key={source.href}>
-            <a href={source.href} className="underline decoration-border underline-offset-2 hover:text-foreground">
-              {source.name}
-            </a>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-4">
-        <ServerStatus now={now} connection={connection} />
-      </div>
-    </footer>
-  );
-}
 
 /** A lesson in the sidebar: the current one is marked with a bar and weight, not colour alone. */
 function NavLink({ lessonKey }: { lessonKey: LessonKey }): JSX.Element {
@@ -144,10 +115,9 @@ function TabBar({ current }: { current: LessonKey | undefined }): JSX.Element {
 
 /**
  * The frame round every page: a slim header with the mark and where you are,
- * every lesson in the sidebar (a scrolling strip on a phone), the kitchen
- * timer, and the sources and server status at the foot.
+ * every lesson in the sidebar (a tab bar on a phone) and the kitchen timer.
  */
-export function AppShell({ connection, children }: AppShellProps): JSX.Element {
+export function AppShell({ children }: AppShellProps): JSX.Element {
   const { pathname } = useLocation();
   const current = lessonAt(pathname);
   const group = current ? groupOf(current.key) : undefined;
@@ -196,10 +166,9 @@ export function AppShell({ connection, children }: AppShellProps): JSX.Element {
           ))}
         </nav>
 
-        <div className="min-w-0 flex-1 px-4 pb-14 lg:px-8 lg:pb-0">
-          <main id="main">{children}</main>
-          <Footer connection={connection} />
-        </div>
+        <main id="main" className="min-w-0 flex-1 px-4 pb-20 lg:px-8 lg:pb-12">
+          {children}
+        </main>
       </div>
 
       <TabBar current={current?.key} />

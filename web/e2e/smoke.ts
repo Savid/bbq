@@ -5,7 +5,7 @@
  * under them. It serves the binary on a free port, opens the page and a client
  * route, and fails on a policy violation, a console warning or error, an
  * uncaught exception, or a page that never shows the injected configuration
- * and the live event stream.
+ * and an open event stream.
  *
  *   node e2e/smoke.ts <path to bbqd>
  */
@@ -77,16 +77,19 @@ async function check(url: string): Promise<string[]> {
     const problems = watch(page);
     await page.addInitScript(reportViolations);
 
+    // The page opens the event stream under its connect-src; nothing shows it any more.
+    const stream = page.waitForResponse(r => new URL(r.url()).pathname === '/api/v1/stream' && r.ok(), {
+      timeout: TIMEOUT_MS,
+    });
     const home = await page.goto(url);
     const policy = home?.headers()['content-security-policy'] ?? '';
     if (!policy.includes("script-src 'self' 'sha256-") || !policy.includes('require-trusted-types-for')) {
       problems.push(`the page's Content-Security-Policy lacks the injected script's hash or Trusted Types: ${policy}`);
     }
 
-    // The mark leads home; "live" comes from the first stream event, the answer from the health query.
+    // The mark leads home, and the stream answered.
     await page.getByRole('banner').getByRole('link', { name: 'Home' }).waitFor({ timeout: TIMEOUT_MS });
-    await page.getByText('live', { exact: true }).waitFor({ timeout: TIMEOUT_MS });
-    await page.getByText('Last answer').waitFor({ timeout: TIMEOUT_MS });
+    await stream;
 
     // A cook runs under the policy: the docket tailors it, cook mode steps and the drawings
     // repaint, and the step's timer carries on in the corner once cook mode closes.

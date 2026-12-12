@@ -3,6 +3,7 @@ import { NextLesson } from '@/components/Layout/NextLesson';
 import { PageHeader } from '@/components/Layout/PageHeader';
 import { MEAT_TEMPS, PIT_TEMPS } from '@/lib/guide/reference';
 import { DonenessSlider } from './components/DonenessSlider';
+import { QuickTemps } from './components/QuickTemps';
 
 /** Temperatures inside the meat and inside the kettle, with the doneness slider. */
 export function TempsPage(): JSX.Element {
@@ -14,8 +15,9 @@ export function TempsPage(): JSX.Element {
       />
       <div className="mt-4 grid gap-8 xl:grid-cols-12">
         <section aria-labelledby="inside-meat" className="xl:col-span-7">
-          <h2 id="inside-meat" className="text-title">
-            Inside the meat
+          <QuickTemps />
+          <h2 id="inside-meat" className="mt-6 text-title">
+            Everything, inside the meat
           </h2>
           <table className="mt-2 w-full border-collapse text-left text-secondary">
             <thead>

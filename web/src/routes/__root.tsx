@@ -6,12 +6,12 @@ import { TimerProvider } from '@/hooks/useTimer';
 
 /** One event stream and one kitchen timer for the whole app. */
 function Root(): JSX.Element {
-  const connection = useEventStream();
+  useEventStream();
 
   return (
     <TimerProvider>
       <HeadContent />
-      <AppShell connection={connection}>
+      <AppShell>
         <Outlet />
       </AppShell>
     </TimerProvider>

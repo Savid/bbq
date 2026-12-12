@@ -1,2 +1,2 @@
 export { configFixture } from './config';
-export { healthFixture, healthHandlers } from './health';
+export { healthFixture } from './health';

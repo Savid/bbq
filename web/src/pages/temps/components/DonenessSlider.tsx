@@ -23,10 +23,10 @@ export function DonenessSlider(): JSX.Element {
   const navigate = useNavigate();
   const doneness = STEAK_DONENESS.find(d => d.label === donenessName(celsius));
 
-  // Carry the doneness to the steak's docket, keeping its other answers.
+  // Carry the doneness to the steak's docket, keeping its other answers; a doneness means a plain steak.
   const cookIt = (): void => {
     if (!doneness) return;
-    editSession('steak', s => ({ ...s, answers: { ...s.answers, doneness: doneness.value } }));
+    editSession('steak', s => ({ ...s, answers: { ...s.answers, kind: 'plain', doneness: doneness.value } }));
     void navigate({ to: '/steak' });
   };
 

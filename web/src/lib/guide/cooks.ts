@@ -50,7 +50,7 @@ export interface Cook {
   /** Prep that happens before the fire, if any. */
   before?: string;
   /** The numbers that matter, biggest first: the take-off temperature, the time on the grill. */
-  readouts: readonly { label: string; value: string; target?: boolean }[];
+  readouts: readonly { label: string; value: string; target?: boolean; note?: string }[];
   stats: readonly { label: string; value: string }[];
   steps: readonly Step[];
   /** What the run sheet's last time is called: eating, or the fire being ready. */

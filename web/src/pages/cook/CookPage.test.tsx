@@ -19,6 +19,13 @@ describe('CookPage', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Well done/ }));
     expect(readout('Off at')).toBe('65 °C');
 
+    // Marinated or tenderised steak cooks to 75 °C, so it stops asking how it's liked.
+    fireEvent.click(screen.getByRole('radio', { name: /^Marinated or tenderised/ }));
+    expect(screen.queryByRole('group', { name: 'How do you like it?' })).not.toBeInTheDocument();
+    expect(readout('Off at')).toBe('75 °C');
+    fireEvent.click(screen.getByRole('radio', { name: /^Plain/ }));
+    expect(readout('Off at')).toBe('65 °C');
+
     // Only a 4 cm steak asks which way round; it sears first unless told to reverse.
     expect(screen.queryByRole('group', { name: 'Which way round?' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: /^4 cm/ }));
@@ -64,6 +71,13 @@ describe('CookPage', () => {
     expect(within(again).getByText('Step 4 of 7')).toBeInTheDocument();
     fireEvent.click(within(again).getByRole('button', { name: 'Leave cook mode' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Out of cook mode, the button picks up where it left off; step 1 is a tap away.
+    fireEvent.click(screen.getByRole('button', { name: /Cook from step 4/ }));
+    expect(within(screen.getByRole('dialog')).getByText('Step 4 of 7')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: 'Start from step 1' }));
+    expect(within(screen.getByRole('dialog')).getByText('Step 1 of 7')).toBeInTheDocument();
   });
 
   it("starts the step's timer in cook mode, not the corner", () => {

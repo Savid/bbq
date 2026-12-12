@@ -16,6 +16,9 @@ export const STEAK_DONENESS = [
   { value: 'well', label: 'Well done', off: 65, final: 68 },
 ] as const;
 
+/** Marinated or needle-tenderised steak: food-safety advice is 75 °C in the centre, whatever the doneness. */
+const MARINATED = { value: 'marinated', label: 'Marinated', off: 75, final: 75 } as const;
+
 /** Weber's direct-heat minutes, turning once, for medium; the 4 cm steak then roasts 10–15 minutes on the cool side. */
 const THICKNESS = [
   { value: '2', cm: '2', sear: [4, 6] },
@@ -44,7 +47,16 @@ const DONE: Question = {
   label: 'How do you like it?',
   look: 'doneness',
   initial: 'medium-rare',
-  options: STEAK_DONENESS.map(d => ({ value: d.value, label: d.label, note: `${d.final} °C` })),
+  options: STEAK_DONENESS.map(d => ({ value: d.value, label: d.label, note: `${d.off} °C` })),
+};
+
+const KIND: Question = {
+  key: 'kind',
+  label: 'What kind of steak?',
+  options: [
+    { value: 'plain', label: 'Plain', note: 'salt and pepper' },
+    { value: 'marinated', label: 'Marinated or tenderised', note: 'cook to 75 °C' },
+  ],
 };
 
 const METHOD: Question = {
@@ -56,9 +68,12 @@ const METHOD: Question = {
   ],
 };
 
-/** The steak's questions: the method only matters at 4 cm; at 5 cm it's always a reverse sear. */
+/**
+ * The steak's questions: marinated steak skips the doneness, since it cooks to
+ * 75 °C; the method only matters at 4 cm, and at 5 cm it's always a reverse sear.
+ */
 export function STEAK_QUESTIONS(answers: Answers): readonly Question[] {
-  return answers.thickness === '4' ? [THICK, DONE, METHOD] : [THICK, DONE];
+  return [THICK, KIND, ...(answers.kind === 'marinated' ? [] : [DONE]), ...(answers.thickness === '4' ? [METHOD] : [])];
 }
 
 const range = ([lo, hi]: readonly [number, number]): string => `${lo}–${hi}`;
@@ -93,17 +108,21 @@ const TIP_MARINATED =
 /** The steak's steps, numbers and order for its answers. */
 export function steakCook(answers: Answers): Tailored {
   const thick = THICKNESS.find(t => t.value === answers.thickness) ?? THICKNESS[1];
-  const done = STEAK_DONENESS.find(d => d.value === answers.doneness) ?? STEAK_DONENESS[1];
+  const marinated = answers.kind === 'marinated';
+  const done = marinated ? MARINATED : (STEAK_DONENESS.find(d => d.value === answers.doneness) ?? STEAK_DONENESS[1]);
   const method = thick.value === '5' || (thick.value === '4' && answers.method === 'reverse') ? 'reverse' : 'sear';
   const rarer = done.final < 60;
-  const doneName = done.label.toLowerCase();
+  const doneName = marinated ? 'safe for a marinated steak' : done.label.toLowerCase();
+  const tip = marinated ? undefined : TIP_MARINATED;
   const order = `${thick.cm} cm · ${done.label}${thick.value === '4' ? ` · ${method === 'reverse' ? 'reverse sear' : 'sear first'}` : ''}`;
   const before = 'Salt the steaks 45 minutes ahead and leave them uncovered. Pat dry just before cooking.';
   const rest: Step = {
     title: 'Rest, then shut down',
-    text: `Rest 5 minutes; it climbs 3–6 °C to about ${done.final} °C, ${doneName}. Then close every vent.`,
+    text: marinated
+      ? 'Rest 5 minutes: it came off at 75 °C in the centre, the food-safety number for marinated or tenderised steak. Then close every vent.'
+      : `Rest 5 minutes; it climbs 3–6 °C to about ${done.final} °C, ${doneName}. Then close every vent.`,
     change: SHUT,
-    tip: TIP_MARINATED,
+    tip,
     timer: { minutes: 5, label: 'Rest' },
     minutes: 5,
   };
@@ -115,7 +134,12 @@ export function steakCook(answers: Answers): Tailored {
       order,
       before,
       readouts: [
-        { label: 'Off the cool side at', value: `${pull} °C`, target: true },
+        {
+          label: 'Off the cool side at',
+          value: `${pull} °C`,
+          target: true,
+          note: `the sear takes it to ${done.final} °C`,
+        },
         { label: 'Slow roast', value: five ? 'about 40 min' : 'under 40 min' },
         { label: 'Then sear', value: '90 s a side' },
       ],
@@ -166,7 +190,9 @@ export function steakCook(answers: Answers): Tailored {
         },
         {
           title: 'Sear hard',
-          text: 'Straight over the coals, lid down: about 90 seconds a side, until the crust is how you like it.',
+          text: marinated
+            ? 'Straight over the coals, lid down: about 90 seconds a side, until the crust is how you like it and the centre reads 75 °C.'
+            : 'Straight over the coals, lid down: about 90 seconds a side, until the crust is how you like it.',
           change: { food: 'steakL' },
           timer: { minutes: 1.5, label: 'Sear, first side' },
           minutes: 4,
@@ -177,7 +203,7 @@ export function steakCook(answers: Answers): Tailored {
           title: 'Slice, then shut down',
           text: `It rested before the sear, so it’s ready: about ${done.final} °C, ${doneName}. Slice across the grain, then close every vent.`,
           change: SHUT,
-          tip: TIP_MARINATED,
+          tip,
           minutes: 2,
         },
       ],
@@ -196,7 +222,12 @@ export function steakCook(answers: Answers): Tailored {
       order,
       before,
       readouts: [
-        { label: 'Off at', value: `${done.off} °C`, target: true },
+        {
+          label: 'Off at',
+          value: `${done.off} °C`,
+          target: true,
+          note: marinated ? 'food-safety advice' : `rests to ${done.final} °C`,
+        },
         { label: 'On the grill', value: '14–21 min' },
         { label: 'Each side', value: `${range(side)} min` },
       ],
@@ -243,7 +274,12 @@ export function steakCook(answers: Answers): Tailored {
     order,
     before,
     readouts: [
-      { label: 'Off at', value: `${done.off} °C`, target: true },
+      {
+        label: 'Off at',
+        value: `${done.off} °C`,
+        target: true,
+        note: marinated ? 'food-safety advice' : `rests to ${done.final} °C`,
+      },
       { label: 'On the grill', value: `${range([lo, hi])} min` },
       { label: 'Each side', value: `${range(side)} min` },
     ],
