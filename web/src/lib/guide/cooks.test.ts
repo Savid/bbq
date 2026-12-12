@@ -51,22 +51,32 @@ describe('cooks', () => {
 
   it('takes each short-rib shortcut off the clock, and the drawings follow it', () => {
     const onGrill = (answers: Answers): string | undefined => cookFor('short-ribs', answers).readouts[1]?.value;
-    // Weber AU's 8–10 hours low and unwrapped; 135–150 °C about 6–8; all three shortcuts together 4–6.
+    // Weber AU's 8–10 hours low and unwrapped; 135–150 °C saves about an hour (Franklin's 8–9 at 140 °C); all three
+    // shortcuts together 5–7, against Weber's 6–10 for single dino ribs wrapped. Chuck is 7–9 unwrapped.
     expect(onGrill({ wrap: 'none' })).toBe('8–10 h');
-    expect(onGrill({ wrap: 'none', heat: 'hot' })).toBe('6–8 h');
-    expect(onGrill({ wrap: 'paper', heat: 'hot', cut: 'single' })).toBe('4–6 h');
-    expect(onGrill({ rack: 'chuck', wrap: 'paper', heat: 'hot', cut: 'single' })).toBe('3–4 h');
+    expect(onGrill({ wrap: 'none', heat: 'hot' })).toBe('7–9 h');
+    expect(onGrill({ wrap: 'paper', heat: 'hot', cut: 'single' })).toBe('5–7 h');
+    expect(onGrill({ rack: 'chuck', wrap: 'none' })).toBe('7–9 h');
+    expect(onGrill({ rack: 'chuck', wrap: 'paper', heat: 'hot', cut: 'single' })).toBe('4–6 h');
 
     for (const answers of everyAnswer('short-ribs')) {
       const ribs = cookFor('short-ribs', answers);
       // From ribs on to the rest, the run sheet plans on the long end.
-      const on = ribs.steps.findIndex(s => s.title === 'Settle, then ribs on');
-      const cooking = ribs.steps.slice(on + 1, -1).reduce((sum, s) => sum + s.minutes, 0);
+      const on = ribs.steps.findIndex(s => s.title === 'Ribs on');
+      const cooking = ribs.steps.slice(on, -1).reduce((sum, s) => sum + s.minutes, 0);
       expect(`${cooking / 60} h`).toBe(ribs.readouts[1]?.value.replace(/^\d+–/, ''));
 
       const states = cookStates(ribs);
       expect(states.some(s => s.hotSnake)).toBe(answers.heat === 'hot');
-      expect(states[on + 1]?.lv).toBe(answers.heat === 'hot' ? 'open' : 'half');
+      expect(states[on]?.lv).toBe(answers.heat === 'hot' ? 'open' : 'half');
+      // The bark needs at least 3 hours before it's wrapped.
+      const wrapAt = ribs.steps
+        .slice(
+          on,
+          ribs.steps.findIndex(s => s.change.wrapped)
+        )
+        .reduce((m, s) => m + s.minutes, 0);
+      if (answers.wrap === 'paper') expect(wrapAt).toBeGreaterThanOrEqual(180);
       expect(states[on]?.food).toBe(answers.cut === 'single' ? 'ribsCut' : 'ribs');
       expect(states.some(s => s.wrapped)).toBe(answers.wrap === 'paper');
     }

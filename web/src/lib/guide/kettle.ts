@@ -12,8 +12,10 @@ export interface KettleState {
   lit: boolean;
   /** How far round the snake has burnt, 0 to 1. */
   burn: number;
-  /** The snake for 135–150 °C: two on top instead of one, three-quarters of the way round. */
+  /** The snake for 135–150 °C: two on top instead of one. */
   hotSnake: boolean;
+  /** How far round the snake runs, in degrees. */
+  sweep: number;
   chunks: boolean;
   pan: null | 'water' | 'dripR' | 'dripC';
   food: null | Food;
@@ -38,6 +40,7 @@ export const BASE: KettleState = {
   lit: true,
   burn: 0,
   hotSnake: false,
+  sweep: 190,
   chunks: false,
   pan: null,
   food: null,
@@ -58,8 +61,8 @@ export type CoalLook = 'hot' | 'unlit' | 'ash';
 export const SNAKE_START = 200;
 export const SNAKE_SWEEP = 190;
 
-/** How far round this snake runs, in degrees: a hot snake goes three-quarters of the way. */
-export const snakeSweep = (s: KettleState): number => (s.hotSnake ? 270 : SNAKE_SWEEP);
+/** How far round this snake runs, in degrees. */
+export const snakeSweep = (s: KettleState): number => s.sweep;
 
 /** A snake briquette at fraction p along it, when the fire has reached `burn`. */
 export function snakeLook(p: number, burn: number): CoalLook {

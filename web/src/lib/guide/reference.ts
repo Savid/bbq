@@ -602,6 +602,28 @@ export const SOURCES: readonly { name: string; href: string }[] = [
   { name: 'Texan Recipes smoked beef short ribs', href: 'https://www.texanrecipes.com/smoked-beef-short-ribs' },
   { name: 'Open Fire smoked beef short ribs', href: 'https://bbqopenfire.com/smoked-beef-short-ribs' },
   { name: 'Girls Can Grill smoked beef short ribs', href: 'https://girlscangrill.com/recipe/smoked-beef-short-ribs' },
+  { name: 'Franklin Barbecue beef ribs', href: 'https://www.penguinrandomhouse.ca/recipes/1755/beef-ribs' },
+  {
+    name: 'Virtual Weber Bullet beef chuck short ribs',
+    href: 'https://www.virtualweberbullet.com/beef-chuck-short-ribs',
+  },
+  { name: 'Pitwright smoked beef short ribs', href: 'https://pitwright.com/learn/smoked-beef-short-ribs-temp/' },
+  {
+    name: 'Texas A&M: beef rib cuts',
+    href: 'https://animalscience.tamu.edu/department-updates/meat-perspectives-the-emergence-of-a-new-favorite-rib',
+  },
+  {
+    name: 'Carnivore Society: types of beef ribs',
+    href: 'https://www.carnivoresociety.com.au/blogs/premium-cuts-and-cooking-guides/types-of-beef-ribs',
+  },
+  {
+    name: 'Daylesford Meat Co plate short ribs',
+    href: 'https://daylesfordmeatco.com.au/products/p/beef-plate-short-ribs',
+  },
+  {
+    name: 'FSANZ 2-hour/4-hour rule',
+    href: 'https://foodstandards.gov.au/business/food-safety/fact-sheets/2-hour-4-hour-rule',
+  },
   { name: 'BBQ Revolt: mustard on ribs', href: 'https://bbqrevolt.com/guides/why-do-you-put-mustard-on-ribs' },
   { name: 'BBQ Revolt: mustard or oil binder', href: 'https://bbqrevolt.com/guides/mustard-vs-oil-binder-for-ribs' },
   { name: 'Brisket & Bark: binders', href: 'https://brisketandbark.com/brisket-binder' },

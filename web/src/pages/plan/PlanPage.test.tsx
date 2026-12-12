@@ -31,8 +31,8 @@ describe('PlanPage', () => {
       JSON.stringify({ answers: { rack: 'chuck' }, when: { mode: 'now' }, cooking: false })
     );
     render(<PlanPage />);
-    // A chuck rack is planned two hours shorter than plate ribs.
-    expect(screen.getByText('Light the fire at').nextElementSibling).toHaveTextContent('8:32 am');
+    // A chuck rack is planned an hour shorter than plate ribs.
+    expect(screen.getByText('Light the fire at').nextElementSibling).toHaveTextContent('7:32 am');
 
     fireEvent.click(screen.getByRole('button', { name: /Open the short ribs docket/ }));
     expect(JSON.parse(window.localStorage.getItem('bbq:cook:short-ribs') ?? '{}')).toMatchObject({

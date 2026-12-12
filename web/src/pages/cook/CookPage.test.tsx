@@ -107,12 +107,12 @@ describe('CookPage', () => {
     expect(readout('On the grill')).toBe('7–9 h');
     expect(screen.getByRole('img', { name: /in paper 5 to 7, the tender window 7 to 9/ })).toBeInTheDocument();
     // Each answer says what it would make the cook.
-    expect(screen.getByRole('radio', { name: /^135–150 °C\s*5–7 h/ })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /^135–150 °C\s*6–8 h/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', { name: /^135–150 °C/ }));
-    expect(readout('On the grill')).toBe('5–7 h');
+    expect(readout('On the grill')).toBe('6–8 h');
     expect(readout('Grill')).toBe('135–150 °C');
-    expect(screen.getByRole('button', { name: /Hold 135–150 °C/ })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /Over about 7 hours/ })).toBeInTheDocument();
+    expect(screen.getByText('snake, 2 wide + 2 on top')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Over about 8 hours/ })).toBeInTheDocument();
   });
 });

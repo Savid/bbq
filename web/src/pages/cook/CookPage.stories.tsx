@@ -40,7 +40,7 @@ export const Chicken: Story = { args: { cook: 'chicken' } };
 export const ShortRibs: Story = {
   args: { cook: 'short-ribs' },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole('button', { name: /Wrap at the stall/ }));
+    await userEvent.click(canvas.getByRole('button', { name: /Wait for the bark, then wrap/ }));
     await expect(canvas.getByRole('button', { name: 'Cook from this step' })).toBeInTheDocument();
   },
 };
@@ -51,6 +51,6 @@ export const ShortRibsQuick: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('radio', { name: /^Single ribs/ }));
     await userEvent.click(canvas.getByRole('radio', { name: /^135–150 °C/ }));
-    await expect(canvas.getByRole('img', { name: /Over about 6 hours/ })).toBeInTheDocument();
+    await expect(canvas.getByRole('img', { name: /Over about 7 hours/ })).toBeInTheDocument();
   },
 };
