@@ -1,6 +1,6 @@
 module github.com/savid/bbq
 
-go 1.27.4
+go 1.27.5
 
 // pnpm's dependency trees, at any depth: never Go packages, and full of
 // symlinks.
