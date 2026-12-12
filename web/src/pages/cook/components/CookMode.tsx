@@ -310,11 +310,13 @@ export function CookMode({ cook, states, scrubber, plan, onClose, onFinish }: Co
           </div>
 
           <div key={`body${index}`} className="order-3 flex-1 px-4 pt-2 pb-4 motion-safe:animate-fade-in lg:px-5">
-            <ul aria-label="Kettle settings" className="flex flex-wrap gap-x-3 text-caption text-muted">
-              {settings(state).map(s => (
-                <li key={s}>{s}</li>
-              ))}
-            </ul>
+            {!step.prep && (
+              <ul aria-label="Kettle settings" className="flex flex-wrap gap-x-3 text-caption text-muted">
+                {settings(state).map(s => (
+                  <li key={s}>{s}</li>
+                ))}
+              </ul>
+            )}
             <p className="mt-1.5 text-title font-normal">{step.text}</p>
             {step.tip && <p className="mt-3 border-l-2 border-border pl-2.5 text-secondary text-muted">{step.tip}</p>}
 

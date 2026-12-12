@@ -5,7 +5,7 @@ import { Icon } from '@/components/Graphics/Icon';
 import { NextLesson } from '@/components/Layout/NextLesson';
 import { PageHeader } from '@/components/Layout/PageHeader';
 import { useStoredState } from '@/hooks/useStoredState';
-import { cookFor, type CookKey } from '@/lib/guide/cooks';
+import { cookFor, fireStep, type CookKey } from '@/lib/guide/cooks';
 import { lesson } from '@/lib/guide/lessons';
 import { parseTime, schedule } from '@/lib/guide/planner';
 import { editSession, readSession } from '@/lib/guide/session';
@@ -39,7 +39,9 @@ export function PlanPage(): JSX.Element {
     { mode: 'at', time: choice.serve },
     0
   );
-  const first = plan.steps[0];
+  const fire = fireStep(cook);
+  const first = plan.steps[fire];
+  const prep = fire > 0 ? plan.steps[0] : undefined;
 
   const openCook = (): void => {
     editSession(choice.cook, s => ({ ...s, when: { mode: 'at', time: choice.serve } }));
@@ -93,6 +95,12 @@ export function PlanPage(): JSX.Element {
             <p className="text-caption text-muted">Light the fire at</p>
             <p className="font-mono text-display text-accent">{first?.label}</p>
             {first && first.day < 0 && <p className="text-caption text-warn">The day before you eat</p>}
+            {prep && (
+              <p className="mt-1 text-caption text-muted">
+                Prep from <span className="font-mono text-foreground">{prep.label}</span>
+                {prep.day < 0 && <span className="text-warn">, the day before</span>}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -115,12 +123,6 @@ export function PlanPage(): JSX.Element {
               </tr>
             </thead>
             <tbody>
-              {cook.before && (
-                <tr className="border-b border-border align-top">
-                  <td className="w-28 py-1.5 pr-3 text-muted">Before</td>
-                  <td className="py-1.5 text-muted">{cook.before}</td>
-                </tr>
-              )}
               {cook.steps.map((step, i) => {
                 const at = plan.steps[i];
                 return (

@@ -1,17 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { COOK_KEYS, COOKS, cookFor, cookStates, settle, type Answers, type CookKey } from './cooks';
+import { COOK_KEYS, COOKS, cookFor, cookStates, fireStep, settle, type Answers, type CookKey } from './cooks';
 
 /** Every set of answers a cook can be given, following questions that depend on earlier answers. */
 function everyAnswer(key: CookKey): Answers[] {
+  const unique = (list: Answers[]): Answers[] => [
+    ...new Map(list.map(a => [JSON.stringify(settle(key, a)), settle(key, a)])).values(),
+  ];
   let all: Answers[] = [{}];
   for (let round = 0; round < 3; round++) {
-    all = all.flatMap(a =>
-      COOKS[key]
-        .questions(a)
-        .reduce<Answers[]>((acc, q) => acc.flatMap(x => q.options.map(o => ({ ...x, [q.key]: o.value }))), [a])
+    all = unique(
+      all.flatMap(a =>
+        COOKS[key]
+          .questions(a)
+          .reduce<Answers[]>((acc, q) => acc.flatMap(x => q.options.map(o => ({ ...x, [q.key]: o.value }))), [a])
+      )
     );
   }
-  return [...new Map(all.map(a => [JSON.stringify(settle(key, a)), settle(key, a)])).values()];
+  return all;
 }
 
 describe('cooks', () => {
@@ -22,6 +27,26 @@ describe('cooks', () => {
       expect(new Set(titles).size).toBe(titles.length);
       for (const step of cook.steps) expect(step.minutes).toBeGreaterThan(0);
     }
+  });
+
+  it.each(COOK_KEYS)('%s: prep comes first and the fire step follows it', key => {
+    for (const answers of everyAnswer(key)) {
+      const cook = cookFor(key, answers);
+      const fire = fireStep(cook);
+      expect(cook.steps.slice(0, fire).every(s => s.prep)).toBe(true);
+      // Salting the night before puts a night in the fridge ahead of the fire.
+      expect(cook.steps[0]?.minutes === 12 * 60).toBe(answers.season === 'night');
+    }
+  });
+
+  it('puts the mustard on just before the rub, while the beads light', () => {
+    const titles = (answers: Answers): string[] => cookFor('short-ribs', answers).steps.map(s => s.title);
+    const mustard = titles({ mustard: 'yes' });
+    expect(mustard.indexOf('Mustard, then the rub')).toBe(mustard.indexOf('Light about 6 beads') + 1);
+    expect(mustard.indexOf('Mustard, then the rub')).toBe(mustard.indexOf('Lit beads onto the head') - 1);
+    // Salted the night before, only the pepper goes on with the mustard.
+    expect(titles({ mustard: 'yes', season: 'night' })).toContain('Mustard, then the pepper');
+    expect(titles({ season: 'night' }).some(t => /pepper|rub/i.test(t))).toBe(false);
   });
 
   it('takes each short-rib shortcut off the clock, and the drawings follow it', () => {
@@ -40,7 +65,7 @@ describe('cooks', () => {
       expect(`${cooking / 60} h`).toBe(ribs.readouts[1]?.value.replace(/^\d+–/, ''));
 
       const states = cookStates(ribs);
-      expect(states[0]?.hotSnake).toBe(answers.heat === 'hot');
+      expect(states.some(s => s.hotSnake)).toBe(answers.heat === 'hot');
       expect(states[on + 1]?.lv).toBe(answers.heat === 'hot' ? 'open' : 'half');
       expect(states[on]?.food).toBe(answers.cut === 'single' ? 'ribsCut' : 'ribs');
       expect(states.some(s => s.wrapped)).toBe(answers.wrap === 'paper');

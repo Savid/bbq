@@ -1,7 +1,7 @@
 import { useId, type JSX } from 'react';
 import clsx from 'clsx';
 import { SteakSection } from '@/components/Graphics/SteakSection';
-import { pick, type Answers, type Cook, type Option, type Question } from '@/lib/guide/cooks';
+import { fireStep, pick, type Answers, type Cook, type Option, type Question } from '@/lib/guide/cooks';
 import { parseTime, type Schedule, type When } from '@/lib/guide/planner';
 import { STEAK_DONENESS } from '@/lib/guide/steak';
 
@@ -149,7 +149,7 @@ function WhenRow({ when, onWhen, finish }: { when: When; onWhen: (w: When) => vo
  * tiles, then when it's for. Every answer re-prints the numbers under it.
  */
 export function Docket({ cook, questions, answers, onAnswer, when, onWhen, plan }: DocketProps): JSX.Element {
-  const first = plan.steps[0];
+  const first = plan.steps[fireStep(cook)];
   const timeReadout =
     when.mode === 'at'
       ? { label: 'Light up at', value: first?.label ?? '', day: first?.day ?? 0 }

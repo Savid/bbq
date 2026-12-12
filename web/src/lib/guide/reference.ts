@@ -602,6 +602,10 @@ export const SOURCES: readonly { name: string; href: string }[] = [
   { name: 'Texan Recipes smoked beef short ribs', href: 'https://www.texanrecipes.com/smoked-beef-short-ribs' },
   { name: 'Open Fire smoked beef short ribs', href: 'https://bbqopenfire.com/smoked-beef-short-ribs' },
   { name: 'Girls Can Grill smoked beef short ribs', href: 'https://girlscangrill.com/recipe/smoked-beef-short-ribs' },
+  { name: 'BBQ Revolt: mustard on ribs', href: 'https://bbqrevolt.com/guides/why-do-you-put-mustard-on-ribs' },
+  { name: 'BBQ Revolt: mustard or oil binder', href: 'https://bbqrevolt.com/guides/mustard-vs-oil-binder-for-ribs' },
+  { name: 'Brisket & Bark: binders', href: 'https://brisketandbark.com/brisket-binder' },
+  { name: 'MeatLogic: binder and dry-brine timing', href: 'https://meatlogic.co/articles/best-binder-for-brisket' },
   { name: 'AmazingRibs wings', href: 'https://amazingribs.com/dry-brined-grilled-chicken-wings/' },
   {
     name: 'Australian Beef doneness',

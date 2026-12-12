@@ -115,7 +115,14 @@ export function steakCook(answers: Answers): Tailored {
   const doneName = marinated ? 'safe for a marinated steak' : done.label.toLowerCase();
   const tip = marinated ? undefined : TIP_MARINATED;
   const order = `${thick.cm} cm · ${done.label}${thick.value === '4' ? ` · ${method === 'reverse' ? 'reverse sear' : 'sear first'}` : ''}`;
-  const before = 'Salt the steaks 45 minutes ahead and leave them uncovered. Pat dry just before cooking.';
+  // Salted about 45 minutes before it goes on: the fire takes 40 of them.
+  const salt: Step = {
+    title: 'Salt the steaks',
+    text: 'Both sides, then leave them on a plate, uncovered, while the fire gets going: about 45 minutes before they go on.',
+    change: {},
+    prep: true,
+    minutes: 5,
+  };
   const rest: Step = {
     title: 'Rest, then shut down',
     text: marinated
@@ -132,7 +139,6 @@ export function steakCook(answers: Answers): Tailored {
     const five = thick.value === '5';
     return {
       order,
-      before,
       readouts: [
         {
           label: 'Off the cool side at',
@@ -149,6 +155,7 @@ export function steakCook(answers: Answers): Tailored {
         { label: 'Drip tray', value: 'yes, under the steak' },
       ],
       steps: [
+        salt,
         {
           title: 'Light two-thirds of a basket',
           text: 'Weber’s reverse sear starts with one Char-Basket two-thirds full. Light them in the chimney with 2–3 firelighters: 25–30 minutes until they’re ashed over.',
@@ -172,7 +179,7 @@ export function steakCook(answers: Answers): Tailored {
         },
         {
           title: 'Steak on the cool side',
-          text: `Over the drip tray, lid on. Take it to ${pull} °C inside: 10 °C under the ${done.final} °C you want, since the sear adds the rest. Weber gives a 5 cm rib eye about 40 minutes${five ? '' : '; a 4 cm steak gets there sooner'}.`,
+          text: `Pat it dry, then over the drip tray, lid on. Take it to ${pull} °C inside: 10 °C under the ${done.final} °C you want, since the sear adds the rest. Weber gives a 5 cm rib eye about 40 minutes${five ? '' : '; a 4 cm steak gets there sooner'}.`,
           change: { food: 'steakR' },
           tip: 'Probe from the side into the very centre. A leave-in probe makes this step easy.',
           timer: { minutes: five ? 30 : 20, label: 'First probe check' },
@@ -220,7 +227,6 @@ export function steakCook(answers: Answers): Tailored {
   if (thick.value === '4') {
     return {
       order,
-      before,
       readouts: [
         {
           label: 'Off at',
@@ -237,12 +243,13 @@ export function steakCook(answers: Answers): Tailored {
         { label: 'Drip tray', value: 'not needed' },
       ],
       steps: [
+        salt,
         LIGHT_FULL,
         SPREAD,
         PREHEAT,
         {
           title: 'Sear the first side',
-          text: `Over the coals, lid down, ${sideText}. Weber gives a 4 cm steak 4–6 minutes over the coals all up, then the cool side.`,
+          text: `Pat it dry, then over the coals, lid down, ${sideText}. Weber gives a 4 cm steak 4–6 minutes over the coals all up, then the cool side.`,
           change: { food: 'steakL' },
           timer: { minutes: side[0], label: 'Sear, first side' },
           minutes: side[1],
@@ -272,7 +279,6 @@ export function steakCook(answers: Answers): Tailored {
 
   return {
     order,
-    before,
     readouts: [
       {
         label: 'Off at',
@@ -289,12 +295,13 @@ export function steakCook(answers: Answers): Tailored {
       { label: 'Drip tray', value: 'not needed' },
     ],
     steps: [
+      salt,
       LIGHT_FULL,
       SPREAD,
       PREHEAT,
       {
         title: 'Sear the first side',
-        text: `Over the coals, lid down, ${sideText}. Weber gives a ${thick.cm} cm steak ${range([lo, hi])} minutes all up, turning once.`,
+        text: `Pat it dry, then over the coals, lid down, ${sideText}. Weber gives a ${thick.cm} cm steak ${range([lo, hi])} minutes all up, turning once.`,
         change: { food: 'steakL' },
         timer: { minutes: side[0], label: 'Sear, first side' },
         minutes: side[1],

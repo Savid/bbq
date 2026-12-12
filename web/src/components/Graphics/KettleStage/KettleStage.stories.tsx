@@ -3,7 +3,8 @@ import { cookFor, cookStates } from '@/lib/guide/cooks';
 import { PARTS, PARTS_STATE } from '@/lib/guide/parts';
 import { KettleStage } from './KettleStage';
 
-const ribs = cookStates(cookFor('short-ribs'));
+const ribsCook = cookFor('short-ribs');
+const ribs = cookStates(ribsCook);
 const light = cookStates(cookFor('light'));
 
 const meta = {
@@ -19,7 +20,9 @@ type Story = StoryObj<typeof meta>;
 export const Pouring: Story = { args: { state: light[4] ?? PARTS_STATE, next: light[5], mix: 0.5 } };
 
 /** Short ribs mid-cook: the snake has crept a third of the way round. */
-export const Snake: Story = { args: { state: ribs[7] ?? PARTS_STATE } };
+export const Snake: Story = {
+  args: { state: ribs[ribsCook.steps.findIndex(s => s.title === 'Hands off, then top up')] ?? PARTS_STATE },
+};
 
 /** Numbered parts instead of notes. */
 export const Parts: Story = {

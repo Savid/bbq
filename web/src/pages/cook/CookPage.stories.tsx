@@ -29,7 +29,7 @@ export const Cooking: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: /Sear the first side/ }));
     await userEvent.click(canvas.getByRole('button', { name: 'Cook from this step' }));
-    await expect(canvas.getByRole('dialog', { name: 'Cooking: Steak' })).toHaveTextContent('Step 4 of 7');
+    await expect(canvas.getByRole('dialog', { name: 'Cooking: Steak' })).toHaveTextContent('Step 5 of 8');
   },
 };
 

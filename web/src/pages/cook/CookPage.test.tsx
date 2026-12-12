@@ -56,28 +56,31 @@ describe('CookPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Start cooking/ }));
 
     const mode = screen.getByRole('dialog', { name: 'Cooking: Steak' });
-    expect(within(mode).getByRole('heading', { level: 2 })).toHaveTextContent('Light a full chimney');
+    // Prep is a step too: salt first, then the fire.
+    expect(within(mode).getByRole('heading', { level: 2 })).toHaveTextContent('Salt the steaks');
     fireEvent.click(within(mode).getByRole('button', { name: 'Next step' }));
+    expect(within(mode).getByRole('heading', { level: 2 })).toHaveTextContent('Light a full chimney');
+    fireEvent.keyDown(document, { key: 'ArrowRight' });
     fireEvent.keyDown(document, { key: 'ArrowRight' });
     fireEvent.keyDown(document, { key: 'ArrowRight' });
     expect(within(mode).getByRole('heading', { level: 2 })).toHaveTextContent('Sear the first side');
     expect(within(mode).getByRole('list', { name: 'Kettle settings' })).toHaveTextContent('Lid on');
-    expect(within(mode).getByText('Step 4 of 7')).toBeInTheDocument();
+    expect(within(mode).getByText('Step 5 of 8')).toBeInTheDocument();
     unmount();
 
     // A reload lands back in cook mode on the same step.
     render(<CookPage cook="steak" />);
     const again = screen.getByRole('dialog', { name: 'Cooking: Steak' });
-    expect(within(again).getByText('Step 4 of 7')).toBeInTheDocument();
+    expect(within(again).getByText('Step 5 of 8')).toBeInTheDocument();
     fireEvent.click(within(again).getByRole('button', { name: 'Leave cook mode' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     // Out of cook mode, the button picks up where it left off; step 1 is a tap away.
-    fireEvent.click(screen.getByRole('button', { name: /Cook from step 4/ }));
-    expect(within(screen.getByRole('dialog')).getByText('Step 4 of 7')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Cook from step 5/ }));
+    expect(within(screen.getByRole('dialog')).getByText('Step 5 of 8')).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
     fireEvent.click(screen.getByRole('button', { name: 'Start from step 1' }));
-    expect(within(screen.getByRole('dialog')).getByText('Step 1 of 7')).toBeInTheDocument();
+    expect(within(screen.getByRole('dialog')).getByText('Step 1 of 8')).toBeInTheDocument();
   });
 
   it("starts the step's timer in cook mode, not the corner", () => {

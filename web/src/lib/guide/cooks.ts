@@ -17,6 +17,8 @@ export interface Step {
   grill?: string;
   /** The temperature inside the food to take it off at. */
   target?: string;
+  /** Getting the food ready, away from the kettle: the fire isn't lit for it. */
+  prep?: boolean;
 }
 
 export interface Option {
@@ -47,8 +49,6 @@ export interface Cook {
   summary: string;
   /** The answers in a few words, such as "2.5 cm · Medium-rare". */
   order: string;
-  /** Prep that happens before the fire, if any. */
-  before?: string;
   /** The numbers that matter, biggest first: the take-off temperature, the time on the grill. */
   readouts: readonly { label: string; value: string; target?: boolean; note?: string }[];
   stats: readonly { label: string; value: string }[];
@@ -71,6 +71,20 @@ interface CookDef {
 }
 
 const SHUT = { food: null, vents: 'closed', lv: 'closed' } as const;
+
+/** Overnight in the fridge, planned as 12 hours from seasoning to the next step. */
+const OVERNIGHT = 12 * 60;
+
+/** Whether to salt the night before: drier skin or a deeper season, or all on the day. */
+const SEASON: Question = {
+  key: 'season',
+  label: 'Season when?',
+  options: [
+    { value: 'night', label: 'The night before', note: 'fridge overnight' },
+    { value: 'day', label: 'On the day', note: 'just before' },
+  ],
+  initial: 'day',
+};
 
 /** The option a question settles on: the answer if it is one, else its initial or first option. */
 export function pick(question: Question, answers: Answers): string {
@@ -230,14 +244,15 @@ const wings: CookDef = {
   title: 'Chicken wings',
   summary: 'One basket of hot coals, wings on the other side over a drip tray, then a quick crisp over the fire.',
   finish: 'Eat',
-  questions: () => [WINGS_DONE],
+  questions: () => [WINGS_DONE, SEASON],
   build: answers => {
     const tender = pick(WINGS_DONE, answers) === 'tender';
+    const night = pick(SEASON, answers) === 'night';
     const off = tender ? '77–80 °C' : '75 °C';
+    const toss =
+      'Pat the wings very dry, then toss with salt, spices and about 1 tsp aluminium-free baking powder (not bicarb) per 500 g.';
     return {
-      order: tender ? 'Tender, 77–80 °C' : 'Just done, 75 °C',
-      before:
-        'Pat the wings very dry, then toss with salt, spices and about 1 tsp aluminium-free baking powder (not bicarb) per 500 g. Overnight in the fridge uncovered is even better.',
+      order: `${tender ? 'Tender, 77–80 °C' : 'Just done, 75 °C'}${night ? ' · seasoned overnight' : ''}`,
       readouts: [
         { label: 'Off at', value: off, target: true },
         { label: 'On the grill', value: '40–50 min' },
@@ -249,6 +264,21 @@ const wings: CookDef = {
         { label: 'Drip tray', value: 'yes, empty foil tray' },
       ],
       steps: [
+        night
+          ? {
+              title: 'Season, then the fridge overnight',
+              text: `${toss} Spread them out and into the fridge uncovered overnight: the skin dries and crisps better.`,
+              change: {},
+              prep: true,
+              minutes: OVERNIGHT,
+            }
+          : {
+              title: 'Dry and season the wings',
+              text: `${toss} Overnight in the fridge uncovered crisps them even better, if you can plan ahead.`,
+              change: {},
+              prep: true,
+              minutes: 10,
+            },
         {
           title: 'Light one basket’s worth',
           text: 'Enough Heat Beads to heap one Char-Basket, Heat Beads’ load for high indirect heat; with Weber briquettes, 22–24. About 25–30 minutes until mostly grey.',
@@ -325,14 +355,39 @@ const chicken: CookDef = {
   summary:
     'Weber’s classic indirect setup: a basket of coals each side, a drip tray in the middle, the chicken over the tray.',
   finish: 'Carve',
-  questions: () => [CHICKEN_SIZE],
+  questions: () => [CHICKEN_SIZE, SEASON],
   build: answers => {
     const large = pick(CHICKEN_SIZE, answers) === 'large';
+    const night = pick(SEASON, answers) === 'night';
     const first = large ? 75 : 60;
+    const prep: Step[] = night
+      ? [
+          {
+            title: 'Dry and salt, then the fridge overnight',
+            text: 'Pat the chicken dry inside and out and salt it all over. Into the fridge uncovered overnight: the skin dries and crisps better.',
+            change: {},
+            prep: true,
+            minutes: OVERNIGHT,
+          },
+          {
+            title: 'Oil and pepper',
+            text: 'Out of the fridge: rub it with oil and pepper. It’s salted already.',
+            change: {},
+            prep: true,
+            minutes: 5,
+          },
+        ]
+      : [
+          {
+            title: 'Dry and season the chicken',
+            text: 'Pat the chicken dry inside and out, then rub with oil, salt and pepper. Salted the night before and left uncovered in the fridge, the skin crisps better, if you can plan ahead.',
+            change: {},
+            prep: true,
+            minutes: 10,
+          },
+        ];
     return {
-      order: large ? '2–2.5 kg bird' : '1.8–2 kg bird',
-      before:
-        'Pat the chicken dry inside and out, then rub with oil, salt and pepper. Salted the night before and left uncovered in the fridge, the skin crisps better.',
+      order: `${large ? '2–2.5 kg bird' : '1.8–2 kg bird'}${night ? ' · salted overnight' : ''}`,
       readouts: [
         { label: 'Off at', value: '75 °C', target: true },
         { label: 'On the grill', value: large ? '1¼–1½ h' : 'about 1–1½ h' },
@@ -344,6 +399,7 @@ const chicken: CookDef = {
         { label: 'Drip tray', value: 'yes, between the baskets' },
       ],
       steps: [
+        ...prep,
         {
           title: 'Light two baskets’ worth',
           text: 'Enough to fill both Char-Baskets level, about 3 kg of Heat Beads for medium indirect heat; with Weber briquettes, 18–20 per basket. 25–30 minutes until mostly grey.',
@@ -431,7 +487,14 @@ const RIBS_WRAP: Question = {
   ],
 };
 
-const RIBS_QUESTIONS = [RIBS_RACK, RIBS_CUT, RIBS_HEAT, RIBS_WRAP] as const;
+const RIBS_MUSTARD: Question = {
+  key: 'mustard',
+  label: 'Mustard binder?',
+  options: [
+    { value: 'none', label: 'Just the rub', note: 'salt and pepper' },
+    { value: 'yes', label: 'Mustard first', note: 'holds the rub on' },
+  ],
+};
 
 interface RibsChoice {
   plate: boolean;
@@ -574,20 +637,68 @@ const shortRibs: CookDef = {
   summary:
     'Low and slow on the snake method. Cherry chunks smoke for the first few hours; the water pan keeps the heat steady.',
   finish: 'Serve',
-  // Each answer's note is the time on the grill it gives, with the other answers as they are.
-  questions: answers =>
-    RIBS_QUESTIONS.map(q => ({
+  questions: answers => {
+    // Each timing answer's note is the time on the grill it gives, with the other answers as they are.
+    const timed = (q: Question): Question => ({
       ...q,
       options: q.options.map(o => {
         const [from, to] = ribsHours(ribsChoice({ ...answers, [q.key]: o.value }));
         return { ...o, note: `${from}–${to} h` };
       }),
-    })),
+    });
+    return [timed(RIBS_RACK), timed(RIBS_CUT), SEASON, RIBS_MUSTARD, timed(RIBS_HEAT), timed(RIBS_WRAP)];
+  },
   build: answers => {
     const c = ribsChoice(answers);
     const t = ribsTimes(c);
     const grill = c.hot ? '135–150 °C' : '110–135 °C';
     const them = c.single ? 'the ribs' : 'the rack';
+    const night = pick(SEASON, answers) === 'night';
+    const mustard = pick(RIBS_MUSTARD, answers) === 'yes';
+    const trim = `${
+      c.plate
+        ? 'A 3-bone rack of beef short ribs (plate ribs).'
+        : 'A 4-bone chuck rack, thinner than plate ribs, usually finishes sooner.'
+    } Trim the thick, hard fat off the top but leave the membrane on the bone side.${
+      c.single ? ' Cut between the bones into single ribs.' : ''
+    }`;
+    const rub = mustard
+      ? `then smear a thin coat of plain yellow mustard over the meat side and edges, thin enough to see the meat through. ${
+          night
+            ? 'Then the pepper, pressed on: it’s salted already.'
+            : 'Shake on coarse salt and pepper, half and half, and press it on.'
+        } The mustard only holds the rub on: you won’t taste it once it’s cooked.`
+      : 'then coat the meat side and edges with coarse salt and pepper, half and half.';
+    // Seasoned on the day, the rub goes on while the beads light and sits about an hour as the kettle settles.
+    const season: Step | undefined =
+      night && !mustard
+        ? undefined
+        : {
+            title: mustard ? (night ? 'Mustard, then the pepper' : 'Mustard, then the rub') : 'Salt and pepper',
+            text: `While the beads light, pat the meat dry with paper towel, ${rub} No need to season the bone side; it sits while the kettle settles.`,
+            change: {},
+            prep: true,
+            minutes: 10,
+          };
+    const prep: Step = night
+      ? {
+          title: mustard ? 'Trim and salt, then the fridge' : 'Trim and season, then the fridge',
+          text: `${trim} ${
+            mustard
+              ? 'Salt it all over: the mustard and pepper go on tomorrow, just before it cooks.'
+              : 'Coat with coarse salt and pepper, half and half.'
+          } Into the fridge uncovered overnight.`,
+          change: {},
+          prep: true,
+          minutes: OVERNIGHT,
+        }
+      : {
+          title: c.single ? 'Trim and cut the ribs' : 'Trim the rack',
+          text: `${trim} Back in the fridge until it’s seasoned. Salted the night before, it seasons deeper, if you can plan ahead.`,
+          change: {},
+          prep: true,
+          minutes: 15,
+        };
     // The snake is sized to the cook: it has crept most of the way round by the time the ribs are done.
     const burnAt = (minutes: number): number => 0.12 + (0.66 * minutes) / t.to;
     const crept = (burn: number): string =>
@@ -631,13 +742,6 @@ const shortRibs: CookDef = {
         grill,
         c.wrap ? 'wrapped' : 'unwrapped',
       ].join(' · '),
-      before: `${
-        c.plate
-          ? 'Ask for a 3-bone rack of beef short ribs (plate ribs).'
-          : 'A 4-bone chuck rack is thinner than plate ribs and usually finishes sooner.'
-      } Trim the thick, hard fat off the top but leave the membrane on the bone side.${
-        c.single ? ' Cut between the bones into single ribs.' : ''
-      } Coat with coarse salt and pepper, half and half, then overnight in the fridge uncovered if you can.`,
       readouts: [
         { label: 'Off at', value: '94–97 °C', target: true },
         { label: 'On the grill', value: `${t.from / 60}–${t.to / 60} h` },
@@ -649,6 +753,7 @@ const shortRibs: CookDef = {
         { label: 'Water pan', value: 'warm water, top up at 3–4 h' },
       ],
       steps: [
+        prep,
         {
           title: 'Build the snake',
           text: c.hot
@@ -674,8 +779,9 @@ const shortRibs: CookDef = {
           text: 'Heat Beads say about 6; Weber lights 8–10. In the chimney with one firelighter, on a paver beside the kettle. Wait until they’re completely ashed over: about 40 minutes for Competition.',
           change: { chim: 'groundLit' },
           timer: { minutes: 40, label: 'Lighting beads' },
-          minutes: 40,
+          minutes: season ? 40 - season.minutes : 40,
         },
+        ...(season ? [season] : []),
         {
           title: 'Lit beads onto the head',
           text: 'Tongs and gloves. Put them at the end of the snake with no top row, so some lit beads touch the unlit ones.',
@@ -770,6 +876,14 @@ export function cookFor(key: CookKey, answers: Answers = {}): Cook {
 /** The kettle at each step of a cook. */
 export function cookStates(cook: Cook): KettleState[] {
   return accumulate(cook.steps.map(step => step.change));
+}
+
+/** The step that lights the fire: the first one that isn't prep. */
+export function fireStep(cook: Cook): number {
+  return Math.max(
+    0,
+    cook.steps.findIndex(step => !step.prep)
+  );
 }
 
 /** Minutes from lighting up to eating. */

@@ -3,14 +3,16 @@ import { fireEvent, render, screen } from '@/test-utils';
 import { cookFor, cookStates } from '@/lib/guide/cooks';
 import { KettleStage } from './KettleStage';
 
-const ribs = cookStates(cookFor('short-ribs'));
+const ribsCook = cookFor('short-ribs');
+const ribs = cookStates(ribsCook);
+const at = (title: string): number => ribsCook.steps.findIndex(s => s.title === title);
 
 describe('KettleStage', () => {
   it('writes notes that follow the snake as it burns', () => {
-    const { rerender } = render(<KettleStage state={ribs[0] ?? ribs[1]!} />);
+    const { rerender } = render(<KettleStage state={ribs[at('Build the snake')]!} />);
     expect(screen.getByRole('group', { name: 'Top down' })).toHaveTextContent('Unlit snake');
 
-    rerender(<KettleStage state={ribs[7]!} />);
+    rerender(<KettleStage state={ribs[at('Hands off, then top up')]!} />);
     const top = screen.getByRole('group', { name: 'Top down' });
     expect(top).toHaveTextContent('Burning here');
     expect(top).not.toHaveTextContent('Unlit snake');
@@ -19,15 +21,15 @@ describe('KettleStage', () => {
 
   it('tweens between steps: the lid lowers into place as the mix rises', () => {
     const steak = cookStates(cookFor('steak'));
-    // Step 2 to 3 puts the grate and the lid on.
-    const { container, rerender } = render(<KettleStage state={steak[1]!} next={steak[2]} mix={0.25} />);
+    // Step 3 to 4 puts the grate and the lid on.
+    const { container, rerender } = render(<KettleStage state={steak[2]!} next={steak[3]} mix={0.25} />);
     const lidAt = (): string | null | undefined =>
       container
         .querySelector('[aria-label="Side cutaway"] path[fill="none"][d^="M130 235V229"]')
         ?.closest('g[opacity]')
         ?.getAttribute('transform');
     const early = lidAt();
-    rerender(<KettleStage state={steak[1]!} next={steak[2]} mix={0.75} />);
+    rerender(<KettleStage state={steak[2]!} next={steak[3]} mix={0.75} />);
     const late = lidAt();
     const drop = (t: string | null | undefined): number => Number(/translate\(0 (-?[\d.]+)\)/.exec(t ?? '')?.[1]);
     expect(drop(early)).toBeLessThan(drop(late));
