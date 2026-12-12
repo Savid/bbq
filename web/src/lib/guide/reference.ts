@@ -458,43 +458,6 @@ export const DRIP_TRAY_RULES: readonly { title: string; text: string }[] = [
   { title: 'Cold fat in the bin', text: 'Let it cool and set, then bin it. Never down the sink.' },
 ];
 
-/** The short ribs' day, in hours from when the ribs go on. */
-export const RIBS_PHASES: readonly { from: number; to: number; name: string; tone: 'smoke' | 'stall' | 'tender' }[] = [
-  { from: 0, to: 4, name: 'Smoke', tone: 'smoke' },
-  { from: 4, to: 6, name: 'Stall', tone: 'stall' },
-  { from: 6, to: 10, name: 'Tender window', tone: 'tender' },
-];
-
-export const RIBS_DAY: readonly { at: string; title: string; text: string }[] = [
-  {
-    at: '−1:40',
-    title: 'Light about 6 beads',
-    text: 'Chimney with one firelighter, on a paver beside the kettle. About 40 minutes for Competition.',
-  },
-  {
-    at: '−1:00',
-    title: 'Fire on, settle',
-    text: 'Lit beads on the head of the snake, grate and lid on. Up to an hour to settle at 110–135 °C.',
-  },
-  { at: '0:00', title: 'Ribs on', text: 'Over the water pan. Close the lid vent halfway once it holds 110–135 °C.' },
-  {
-    at: '3:00–4:00',
-    title: 'Top up the water',
-    text: 'Quick lid lift, warm water only. Most of the smoke flavour is in by now.',
-  },
-  {
-    at: '4:00–6:00',
-    title: 'The stall',
-    text: 'Inside sits around 68–75 °C for a while. Wait it out, or wrap in butcher paper once the bark is set.',
-  },
-  {
-    at: '6:00–10:00',
-    title: 'Probe for tender',
-    text: '94–97 °C and no resistance. Weber puts a 2–2.5 kg rack at 7–8 hours; thick plate ribs take longest.',
-  },
-  { at: '+30–60 min', title: 'Rest', text: 'Wrapped up, then slice between the bones.' },
-];
-
 export const LIGHT_KIT: readonly string[] = [
   'Chimney starter',
   'Firelighter cubes',
@@ -614,6 +577,31 @@ export const SOURCES: readonly { name: string; href: string }[] = [
     name: 'America’s Test Kitchen beef ribs',
     href: 'https://www.americastestkitchen.com/recipes/11587-texas-style-smoked-beef-ribs',
   },
+  {
+    name: 'Weber smoked short ribs (dino ribs)',
+    href: 'https://www.weber.com/US/en/recipes/red-meat/smoked-short-ribs-dino-ribs/weber-2410896.html',
+  },
+  {
+    name: 'ThermoWorks smoked beef short ribs',
+    href: 'https://www.thermoworks.com/blogs/thermoblog/smoked-beef-short-ribs-temperature-is-a-recipe-for-success',
+  },
+  {
+    name: 'Serious Eats Texas-style beef short ribs',
+    href: 'https://www.seriouseats.com/texas-style-beef-short-ribs-recipe',
+  },
+  { name: 'AmazingRibs Texas beef short ribs', href: 'https://amazingribs.com/texas-beef-short-ribs-recipe' },
+  {
+    name: 'AmazingRibs Texas-style beef ribs',
+    href: 'https://amazingribs.com/tested-recipes/beef-and-bison-recipes/smoked-texas-style-bbq-beef-ribs-recipe',
+  },
+  {
+    name: 'Virtual Weber Bullet beef plate short ribs',
+    href: 'https://www.virtualweberbullet.com/beef-plate-short-ribs',
+  },
+  { name: 'Chiles and Smoke beef plate ribs', href: 'https://www.chilesandsmoke.com/smoked-beef-plate-ribs' },
+  { name: 'Texan Recipes smoked beef short ribs', href: 'https://www.texanrecipes.com/smoked-beef-short-ribs' },
+  { name: 'Open Fire smoked beef short ribs', href: 'https://bbqopenfire.com/smoked-beef-short-ribs' },
+  { name: 'Girls Can Grill smoked beef short ribs', href: 'https://girlscangrill.com/recipe/smoked-beef-short-ribs' },
   { name: 'AmazingRibs wings', href: 'https://amazingribs.com/dry-brined-grilled-chicken-wings/' },
   {
     name: 'Australian Beef doneness',

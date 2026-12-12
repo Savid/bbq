@@ -14,13 +14,41 @@ import {
   type Paint,
 } from './geometry';
 import { BowlFittings, HangingLid, Lid, Undercarriage } from './Kettle';
-import { CHAIN, Chimney, Chunk, Coal, Rising, THICK, THIN } from './paint';
+import { CHAIN, Chimney, Chunk, Coal, HIDDEN, Rising, THICK, THIN } from './paint';
 import { compose, contBetween, type Cont, type Layer } from './tween';
 
 const FOOD = `fill-art-food stroke-art-ink`;
 
-function FoodShape({ food }: { food: Food }): JSX.Element {
+function FoodShape({ food, wrapped }: { food: Food; wrapped: boolean }): JSX.Element {
   const x = SIDE_FOOD_X[food];
+  // Single ribs stand one behind the other, so side on they look like the rack. In paper, the meat is hidden.
+  if ((food === 'ribs' || food === 'ribsCut') && wrapped) {
+    return (
+      <g>
+        <rect
+          x="240"
+          y="243"
+          width="174"
+          height="37"
+          rx="6"
+          strokeWidth={THICK}
+          className="fill-surface stroke-art-ink"
+        />
+        <path d="M240 262L262 243M392 243L414 262" strokeWidth={THIN} className="stroke-art-ink-soft" />
+        <rect
+          x="248"
+          y="248"
+          width="158"
+          height="31"
+          rx="8"
+          fill="none"
+          strokeWidth={THIN}
+          strokeDasharray={HIDDEN}
+          className="stroke-art-ink-soft"
+        />
+      </g>
+    );
+  }
   switch (food) {
     case 'steakL':
     case 'steakR':
@@ -35,6 +63,7 @@ function FoodShape({ food }: { food: Food }): JSX.Element {
         </g>
       );
     case 'ribs':
+    case 'ribsCut':
       return (
         <g strokeWidth={THICK}>
           <rect x="248" y="248" width="140" height="31" rx="8" className={FOOD} />
@@ -147,7 +176,7 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
     coals = s.coals === 'b2' ? [basket(176), basket(364)] : basket(176);
   }
   if (s.coals === 'snake') {
-    // End-on: the head (left) has no top row; the tail (right) is two wide with one on top.
+    // End-on: the head (left) has no top row; the tail (right) is two wide with one on top, or two for a hot snake.
     const head = snakeLook(0.1, c.burn);
     const tail = snakeLook(0.98, c.burn);
     coals = (
@@ -156,7 +185,14 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
         <Coal x={202} y={325} look={head} />
         <Coal x={438} y={325} look={tail} />
         <Coal x={458} y={325} look={tail} />
-        <Coal x={448} y={308} look={tail} />
+        {s.hotSnake ? (
+          <>
+            <Coal x={438} y={308} look={tail} />
+            <Coal x={458} y={308} look={tail} />
+          </>
+        ) : (
+          <Coal x={448} y={308} look={tail} />
+        )}
         {s.chunks && <Chunk x={192} y={304} burnt={0.05 < c.burn - 0.1} />}
       </>
     );
@@ -273,11 +309,11 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
     },
     {
       id: 'food',
-      key: s.food ? `food:${s.food.slice(0, 4)}` : '',
+      key: s.food ? `food:${s.food.slice(0, 4)}${s.wrapped ? ':paper' : ''}` : '',
       travel: 30,
       node: s.food && (
         <g transform={foodDx ? `translate(${foodDx.toFixed(1)} 0)` : undefined}>
-          <FoodShape food={s.food} />
+          <FoodShape food={s.food} wrapped={s.wrapped} />
         </g>
       ),
     },

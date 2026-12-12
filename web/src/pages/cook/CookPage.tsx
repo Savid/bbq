@@ -107,7 +107,7 @@ export function CookPage({ cook }: CookPageProps): JSX.Element {
       </div>
 
       {cook === 'light' && <LightExtras />}
-      {cook === 'short-ribs' && <RibsDay />}
+      {cook === 'short-ribs' && <RibsDay answers={answers} />}
       <NextLesson from={cook} />
 
       {session.cooking && (

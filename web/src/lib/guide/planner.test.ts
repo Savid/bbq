@@ -41,7 +41,7 @@ describe('schedule', () => {
   });
 
   it('lights short ribs for a 12:30 lunch the night before', () => {
-    const ribs = cookFor('short-ribs', { rack: 'plate' });
+    const ribs = cookFor('short-ribs', { rack: 'plate', wrap: 'none' });
     const plan = schedule(
       ribs.steps.map(s => s.minutes),
       { mode: 'at', time: '12:30' },

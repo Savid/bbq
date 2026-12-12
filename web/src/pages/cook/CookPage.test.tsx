@@ -98,9 +98,18 @@ describe('CookPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Chimney');
   });
 
-  it('shows the short ribs’ day', () => {
+  it('runs the short ribs hotter, and the day follows', () => {
     render(<CookPage cook="short-ribs" />);
     expect(screen.getByRole('heading', { name: 'How the day runs' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /stall about 4 to 6/ })).toBeInTheDocument();
+    expect(readout('On the grill')).toBe('7–9 h');
+    expect(screen.getByRole('img', { name: /in paper 5 to 7, the tender window 7 to 9/ })).toBeInTheDocument();
+    // Each answer says what it would make the cook.
+    expect(screen.getByRole('radio', { name: /^135–150 °C\s*5–7 h/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: /^135–150 °C/ }));
+    expect(readout('On the grill')).toBe('5–7 h');
+    expect(readout('Grill')).toBe('135–150 °C');
+    expect(screen.getByRole('button', { name: /Hold 135–150 °C/ })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Over about 7 hours/ })).toBeInTheDocument();
   });
 });

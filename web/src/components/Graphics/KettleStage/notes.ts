@@ -1,4 +1,4 @@
-import { snakeLook, SNAKE_START, SNAKE_SWEEP, type Food, type KettleState } from '@/lib/guide/kettle';
+import { snakeLook, snakeSweep, SNAKE_START, type Food, type KettleState } from '@/lib/guide/kettle';
 import { C, GROUND, polar, SIDE_FOOD_X, ventAt, type NoteSpec } from './geometry';
 
 /** Labels for the side cutaway, with leaders to what they name. */
@@ -30,14 +30,17 @@ export function sideNotes(s: KettleState): NoteSpec[] {
   }
   if (s.chim === 'pour') notes.push({ text: 'Pour', x: 350, y: 140 });
   if (s.food) {
-    const text = {
-      steakL: 'Sear over the coals',
-      steakR: 'Steak on the cool side',
-      wingsR: 'Wings on the cool side',
-      wingsL: 'Crisp over the coals',
-      ribs: 'Short ribs over the water',
-      chicken: 'Whole chicken',
-    }[s.food];
+    const text = s.wrapped
+      ? 'In butcher paper'
+      : {
+          steakL: 'Sear over the coals',
+          steakR: 'Steak on the cool side',
+          wingsR: 'Wings on the cool side',
+          wingsL: 'Crisp over the coals',
+          ribs: 'Short ribs over the water',
+          ribsCut: 'Single ribs over the water',
+          chicken: 'Whole chicken',
+        }[s.food];
     notes.push({ text, x: SIDE_FOOD_X[s.food], y: 206, to: [SIDE_FOOD_X[s.food], 250] });
   }
   return notes;
@@ -53,7 +56,7 @@ export function topNotes(s: KettleState): NoteSpec[] {
     notes.push(
       s.burn <= 0
         ? at('Unlit snake', polar(120, 112))
-        : at('Burning here', polar(SNAKE_START - s.burn * SNAKE_SWEEP, 112))
+        : at('Burning here', polar(SNAKE_START - s.burn * snakeSweep(s), 112))
     );
     if (s.chunks && s.burn < 0.3) notes.push(at('Cherry chunks', polar(150, 112)));
   }
@@ -79,7 +82,11 @@ export function topNotes(s: KettleState): NoteSpec[] {
   if (s.food && food[s.food]) notes.push(food[s.food] as NoteSpec);
   if (s.lid === 'on' && !s.noVentMark) {
     const [x, y] = ventAt(s);
-    notes.push(s.food === 'ribs' ? at('Lid vent above', [282, y], 'start') : at('Lid vent above', [x, y - 42]));
+    notes.push(
+      s.food === 'ribs' || s.food === 'ribsCut'
+        ? at('Lid vent above', [282, y], 'start')
+        : at('Lid vent above', [x, y - 42])
+    );
   }
   return notes;
 }

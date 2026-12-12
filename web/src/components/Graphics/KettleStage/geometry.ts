@@ -100,6 +100,7 @@ export const SIDE_FOOD_X: Record<Food, number> = {
   wingsR: 410,
   wingsL: 230,
   ribs: 318,
+  ribsCut: 318,
   chicken: 320,
 };
 
@@ -113,7 +114,7 @@ export function polar(angle: number, r: number): [number, number] {
 
 /** Where the lid vent sits over the top view. */
 export function ventAt(s: KettleState): [number, number] {
-  if (s.food === 'ribs') return [252, 190];
+  if (s.food === 'ribs' || s.food === 'ribsCut') return [252, 190];
   if (s.food === 'chicken') return [C, C];
   return s.vent === 'l' ? [120, 140] : [300, 140];
 }

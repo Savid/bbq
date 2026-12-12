@@ -399,8 +399,26 @@ const RIBS_RACK: Question = {
   key: 'rack',
   label: 'Which rack?',
   options: [
-    { value: 'plate', label: '3-bone plate', note: 'thick, 8–10 h' },
-    { value: 'chuck', label: '4-bone chuck', note: 'thinner, sooner' },
+    { value: 'plate', label: '3-bone plate' },
+    { value: 'chuck', label: '4-bone chuck' },
+  ],
+};
+
+const RIBS_CUT: Question = {
+  key: 'cut',
+  label: 'Whole or cut?',
+  options: [
+    { value: 'whole', label: 'Whole rack' },
+    { value: 'single', label: 'Single ribs' },
+  ],
+};
+
+const RIBS_HEAT: Question = {
+  key: 'heat',
+  label: 'How hot?',
+  options: [
+    { value: 'low', label: '110–135 °C' },
+    { value: 'hot', label: '135–150 °C' },
   ],
 };
 
@@ -408,10 +426,147 @@ const RIBS_WRAP: Question = {
   key: 'wrap',
   label: 'At the stall?',
   options: [
-    { value: 'paper', label: 'Wrap in paper', note: 'pushes through' },
-    { value: 'none', label: 'Ride it out', note: 'unwrapped' },
+    { value: 'paper', label: 'Wrap in paper' },
+    { value: 'none', label: 'Ride it out' },
   ],
 };
+
+const RIBS_QUESTIONS = [RIBS_RACK, RIBS_CUT, RIBS_HEAT, RIBS_WRAP] as const;
+
+interface RibsChoice {
+  plate: boolean;
+  single: boolean;
+  hot: boolean;
+  wrap: boolean;
+}
+
+const ribsChoice = (answers: Answers): RibsChoice => ({
+  plate: pick(RIBS_RACK, answers) === 'plate',
+  single: pick(RIBS_CUT, answers) === 'single',
+  hot: pick(RIBS_HEAT, answers) === 'hot',
+  wrap: pick(RIBS_WRAP, answers) === 'paper',
+});
+
+/**
+ * Hours from ribs on until they're probe-tender: when to start probing, and
+ * the long end the run sheet plans on, so you're never late.
+ */
+function ribsHours(c: RibsChoice): [number, number] {
+  // Weber AU: 3-bone racks 8–10 hours at 110–130 °C; a 2–2.5 kg rack 7–8.
+  const [from, to] = c.plate ? [8, 10] : [7, 8];
+  // 135–150 °C puts a plate rack at about 6–8 hours; paper takes 1–2 hours off the stall (planned at 1); single
+  // ribs get done sooner than the rack they came from, but the meat on top of the bone still sets the clock.
+  const off = (c.hot ? 2 : 0) + (c.wrap ? 1 : 0) + (c.single ? 1 : 0);
+  return [from - off, to - off];
+}
+
+/** Rounded to the half hour, in minutes. */
+const halfHour = (minutes: number): number => Math.round(minutes / 30) * 30;
+
+/** Minutes from ribs on that each part of the cook starts. */
+function ribsTimes(c: RibsChoice): { from: number; to: number; stall: number; wrap: number; topUp: number } {
+  const [from, to] = ribsHours(c).map(h => h * 60) as [number, number];
+  // Weber's dino ribs go 4–6 hours before the paper and 2–4 after: wrap on the hour about 60% of the way through,
+  // which leaves at least an hour in paper before probing.
+  const wrap = Math.floor((to * 0.6) / 60) * 60;
+  return {
+    from,
+    to,
+    stall: halfHour(to * 0.4),
+    wrap,
+    // Weber tops the water pan up after 3–4 hours; an early wrap opens the lid anyway.
+    topUp: c.wrap ? Math.min(180, wrap) : 180,
+  };
+}
+
+/** 330 → "5:30". */
+const clock = (minutes: number): string => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+/** 150 → "2½". */
+const hoursOf = (minutes: number): string => `${Math.floor(minutes / 60)}${minutes % 60 ? '½' : ''}`;
+const hoursWords = (minutes: number): string => `${hoursOf(minutes)} ${minutes === 60 ? 'hour' : 'hours'}`;
+
+/** One stretch of the short ribs' day, in hours from ribs on. */
+export interface RibsPhase {
+  from: number;
+  to: number;
+  name: string;
+  tone: 'smoke' | 'stall' | 'tender';
+}
+
+/** How the short ribs' day runs for these answers: the phases from ribs on, then a departure board. */
+export function ribsDay(answers: Answers): {
+  hours: number;
+  phases: readonly RibsPhase[];
+  summary: string;
+  rows: readonly { at: string; title: string; text: string }[];
+} {
+  const c = ribsChoice(answers);
+  const t = ribsTimes(c);
+  const grill = c.hot ? '135–150 °C' : '110–135 °C';
+  const smokeEnd = c.wrap ? t.wrap : t.stall;
+  const middle = c.wrap ? 'Paper' : 'Stall';
+  const earlyTopUp = c.wrap && t.topUp === t.wrap;
+  const topUp = earlyTopUp
+    ? []
+    : [
+        {
+          at: '3:00–4:00',
+          title: 'Top up the water',
+          text: 'Quick lid lift, warm water only. Most of the smoke flavour is in by now.',
+        },
+      ];
+  const middleRow = c.wrap
+    ? {
+        at: clock(t.wrap),
+        title: 'Wrap at the stall',
+        text: `Once the bark is set, about 74 °C inside, wrap tight in butcher paper and put ${
+          c.single ? 'them' : 'it'
+        } back.${earlyTopUp ? ' Top up the water while the lid’s up.' : ''}`,
+      }
+    : {
+        at: `${clock(t.stall)}–${clock(t.from)}`,
+        title: 'The stall',
+        text: 'Inside sits around 68–75 °C for a while. Lid shut, and wait it out.',
+      };
+  return {
+    hours: t.to / 60,
+    phases: [
+      { from: 0, to: smokeEnd / 60, name: 'Smoke', tone: 'smoke' },
+      { from: smokeEnd / 60, to: t.from / 60, name: middle, tone: 'stall' },
+      { from: t.from / 60, to: t.to / 60, name: 'Tender', tone: 'tender' },
+    ],
+    summary: `Over about ${hoursOf(t.to)} hours: smoke to ${hoursOf(smokeEnd)}, ${
+      c.wrap ? 'in paper' : 'the stall about'
+    } ${hoursOf(smokeEnd)} to ${hoursOf(t.from)}, the tender window ${hoursOf(t.from)} to ${hoursOf(t.to)}`,
+    rows: [
+      {
+        at: '−1:40',
+        title: 'Light about 6 beads',
+        text: 'Chimney with one firelighter, on a paver beside the kettle. About 40 minutes for Competition.',
+      },
+      {
+        at: '−1:00',
+        title: 'Fire on, settle',
+        text: `Lit beads on the head of the snake, grate and lid on. Up to an hour to settle at ${grill}.`,
+      },
+      {
+        at: '0:00',
+        title: 'Ribs on',
+        text: c.hot
+          ? 'Over the water pan. The lid vent stays open; steer with the bottom vents.'
+          : 'Over the water pan. Close the lid vent halfway once it holds 110–135 °C.',
+      },
+      // In order: an unwrapped stall can start before the top-up.
+      ...(c.wrap || t.stall >= 180 ? [...topUp, middleRow] : [middleRow, ...topUp]),
+      {
+        at: `${clock(t.from)}–${clock(t.to)}`,
+        title: 'Probe for tender',
+        text: `94–97 °C and no resistance.${c.single ? ' Probe every rib: they don’t all finish together.' : ''}`,
+      },
+      { at: '+30–60 min', title: 'Rest', text: 'Wrapped up, then slice between the bones.' },
+    ],
+  };
+}
 
 const shortRibs: CookDef = {
   key: 'short-ribs',
@@ -419,32 +574,87 @@ const shortRibs: CookDef = {
   summary:
     'Low and slow on the snake method. Cherry chunks smoke for the first few hours; the water pan keeps the heat steady.',
   finish: 'Serve',
-  questions: () => [RIBS_RACK, RIBS_WRAP],
+  // Each answer's note is the time on the grill it gives, with the other answers as they are.
+  questions: answers =>
+    RIBS_QUESTIONS.map(q => ({
+      ...q,
+      options: q.options.map(o => {
+        const [from, to] = ribsHours(ribsChoice({ ...answers, [q.key]: o.value }));
+        return { ...o, note: `${from}–${to} h` };
+      }),
+    })),
   build: answers => {
-    const plate = pick(RIBS_RACK, answers) === 'plate';
-    const wrap = pick(RIBS_WRAP, answers) === 'paper';
-    // Planned on the long end so you're never late: Weber AU's 8–10 hours for 3-bone racks, its 7–8 for a 2–2.5 kg rack.
-    const cook = plate ? 600 : 480;
+    const c = ribsChoice(answers);
+    const t = ribsTimes(c);
+    const grill = c.hot ? '135–150 °C' : '110–135 °C';
+    const them = c.single ? 'the ribs' : 'the rack';
+    // The snake is sized to the cook: it has crept most of the way round by the time the ribs are done.
+    const burnAt = (minutes: number): number => 0.12 + (0.66 * minutes) / t.to;
+    const crept = (burn: number): string =>
+      burn < 0.42 ? 'about a third of the way' : burn < 0.6 ? 'about half way' : 'about two-thirds of the way';
+    const done = `Done at 94–97 °C, when a probe slides in like soft butter${
+      c.single ? '; probe every rib, as they don’t all finish together' : ''
+    }.`;
+    const finish: Step[] = c.wrap
+      ? [
+          {
+            title: 'Wrap at the stall',
+            text: `Somewhere around 68–75 °C the inside stops climbing for a while: that’s the stall. Once the bark is dark and set (about 74 °C, usually around ${hoursWords(t.wrap)} in), wrap ${them} tight in butcher paper and put ${c.single ? 'them' : 'it'} back bone side down, probe in. Set means the rub stays put when you run a finger across it.`,
+            change: { wrapped: true, burn: burnAt(t.wrap) },
+            ...(t.wrap > t.topUp ? { timer: { minutes: t.wrap - t.topUp, label: 'Check the bark' } } : {}),
+            minutes: t.from - t.topUp,
+            grill,
+          },
+          {
+            title: 'Probe for tender',
+            text: `Start probing through the paper at ${hoursWords(t.from)} in. ${done}`,
+            change: { burn: 0.78 },
+            minutes: t.to - t.from,
+            grill,
+            target: '94–97 °C',
+          },
+        ]
+      : [
+          {
+            title: 'Ride the stall, probe for tender',
+            text: `Somewhere around 68–75 °C the inside stops climbing for a while: that’s the stall, and it can last hours. Leave ${them} unwrapped and wait it out. Start probing at ${hoursWords(t.from)} in. ${done}`,
+            change: { burn: 0.78 },
+            minutes: t.to - t.topUp,
+            grill,
+            target: '94–97 °C',
+          },
+        ];
     return {
-      order: `${label(RIBS_RACK, plate ? 'plate' : 'chuck')} · ${wrap ? 'wrapped' : 'unwrapped'}`,
-      before: plate
-        ? 'Ask for a 3-bone rack of beef short ribs (plate ribs). Trim the thick, hard fat off the top but leave the membrane on the bone side. Coat with coarse salt and pepper, half and half, then overnight in the fridge uncovered if you can.'
-        : 'A 4-bone chuck rack is thinner than plate ribs and usually finishes sooner. Trim the thick, hard fat off the top but leave the membrane on the bone side. Coat with coarse salt and pepper, half and half, then overnight in the fridge uncovered if you can.',
+      order: [
+        label(RIBS_RACK, c.plate ? 'plate' : 'chuck'),
+        c.single ? 'single ribs' : 'whole rack',
+        grill,
+        c.wrap ? 'wrapped' : 'unwrapped',
+      ].join(' · '),
+      before: `${
+        c.plate
+          ? 'Ask for a 3-bone rack of beef short ribs (plate ribs).'
+          : 'A 4-bone chuck rack is thinner than plate ribs and usually finishes sooner.'
+      } Trim the thick, hard fat off the top but leave the membrane on the bone side.${
+        c.single ? ' Cut between the bones into single ribs.' : ''
+      } Coat with coarse salt and pepper, half and half, then overnight in the fridge uncovered if you can.`,
       readouts: [
         { label: 'Off at', value: '94–97 °C', target: true },
-        { label: 'On the grill', value: plate ? '8–10 h' : '7–8 h' },
-        { label: 'Grill', value: '110–135 °C' },
+        { label: 'On the grill', value: `${t.from / 60}–${t.to / 60} h` },
+        { label: 'Grill', value: grill },
       ],
       stats: [
-        { label: 'Fuel', value: 'snake, 2 wide + 1 on top' },
-        { label: 'Grill', value: '110–135 °C at the grate' },
+        { label: 'Fuel', value: c.hot ? 'snake, 2 wide + 2 on top' : 'snake, 2 wide + 1 on top' },
+        { label: 'Grill', value: `${grill} at the grate` },
         { label: 'Water pan', value: 'warm water, top up at 3–4 h' },
       ],
       steps: [
         {
           title: 'Build the snake',
-          text: 'Heat Beads Competition (black bag) or Wood Charcoal (green bag) round the outside of the charcoal grate, about half way: two side by side, then a single row on top. Leave the first 4 without a top row so the fire starts gently.',
-          change: { coals: 'snake', lit: false },
+          text: c.hot
+            ? 'Heat Beads Competition (black bag) or Wood Charcoal (green bag) round the outside of the charcoal grate, about three-quarters of the way: two side by side, then two on top. Heat Beads reckon each extra bead across adds about 25 °C, and a hotter snake burns faster, so it runs further round. Leave the first 4 without a top row so the fire starts gently.'
+            : 'Heat Beads Competition (black bag) or Wood Charcoal (green bag) round the outside of the charcoal grate, about half way: two side by side, then a single row on top. Leave the first 4 without a top row so the fire starts gently.',
+          change: { coals: 'snake', lit: false, hotSnake: c.hot },
           minutes: 10,
         },
         {
@@ -474,38 +684,35 @@ const shortRibs: CookDef = {
         },
         {
           title: 'Settle, then ribs on',
-          text: 'Grate in, lid on, vents open. Give it up to an hour to settle at 110–135 °C, then ribs go bone-side down in the centre over the water. Shield any end that hangs over the snake with foil, and clip a probe at grate level beside them.',
-          change: { grate: true, lid: 'on', food: 'ribs', burn: 0.12 },
+          text: `Grate in, lid on, vents open. Give it up to an hour to settle at ${grill}, then ${
+            c.single
+              ? 'the ribs go bone-side down in the centre over the water, a finger’s width apart so the bark forms all round'
+              : 'ribs go bone-side down in the centre over the water'
+          }. Shield any end that hangs over the snake with foil, and clip a probe at grate level beside them.`,
+          change: { grate: true, lid: 'on', food: c.single ? 'ribsCut' : 'ribs', burn: burnAt(0) },
           timer: { minutes: 60, label: 'Settling' },
           minutes: 60,
-          grill: '110–135 °C',
+          grill,
         },
         {
-          title: 'Hold 110–135 °C',
-          text: 'Once it’s sitting in that range, close the lid vent halfway. Bottom vents open, or on the smoke setting if it keeps creeping up. Small changes, then wait 15 minutes.',
-          change: { lv: 'half', burn: 0.16 },
+          title: `Hold ${grill}`,
+          text: c.hot
+            ? 'Leave the lid vent wide open: the second row on top is what runs it hotter. Bottom vents open; if it creeps past 150 °C, ease them towards the smoke setting. Small changes, then wait 15 minutes.'
+            : 'Once it’s sitting in that range, close the lid vent halfway. Bottom vents open, or on the smoke setting if it keeps creeping up. Small changes, then wait 15 minutes.',
+          change: { ...(c.hot ? {} : { lv: 'half' as const }), burn: burnAt(15) },
           timer: { minutes: 15, label: 'Vent check' },
           minutes: 15,
-          grill: '110–135 °C',
+          grill,
         },
         {
           title: 'Hands off, then top up',
-          text: 'Lid shut for the first 3 hours. Then a quick lift to top up the pan with warm water. The fire has crept about a third of the way round.',
-          change: { burn: 0.4 },
-          timer: { minutes: 165, label: 'Top up the water' },
-          minutes: 165,
-          grill: '110–135 °C',
+          text: `Lid shut for the first ${hoursWords(t.topUp)}. Then a quick lift to top up the pan with warm water. The fire has crept ${crept(burnAt(t.topUp))} round.`,
+          change: { burn: burnAt(t.topUp) },
+          timer: { minutes: t.topUp - 15, label: 'Top up the water' },
+          minutes: t.topUp - 15,
+          grill,
         },
-        {
-          title: wrap ? 'Wrap at the stall, probe for tender' : 'Ride the stall, probe for tender',
-          text: wrap
-            ? 'Somewhere around 68–75 °C the inside stops climbing for a while: that’s the stall. Once the bark is dark and set (about 74 °C), wrap tight in butcher paper and put it back to push through. Done at 94–97 °C, when a probe slides in like soft butter.'
-            : `Somewhere around 68–75 °C the inside stops climbing for a while: that’s the stall, and it can last hours. Leave it unwrapped and wait it out. Done at 94–97 °C, when a probe slides in like soft butter${plate ? '' : '; a chuck rack usually gets there sooner'}.`,
-          change: { burn: 0.78 },
-          minutes: cook - 180,
-          grill: '110–135 °C',
-          target: '94–97 °C',
-        },
+        ...finish,
         {
           title: 'Rest, then shut down',
           text: 'Rest wrapped for 30–60 minutes, then slice between the bones. Finished early? Wrapped and in a dry esky they hold for a couple of hours. Close every vent; leftover beads are good for next time.',

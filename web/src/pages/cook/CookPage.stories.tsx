@@ -40,7 +40,17 @@ export const Chicken: Story = { args: { cook: 'chicken' } };
 export const ShortRibs: Story = {
   args: { cook: 'short-ribs' },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole('button', { name: /Wrap at the stall, probe for tender/ }));
+    await userEvent.click(canvas.getByRole('button', { name: /Wrap at the stall/ }));
     await expect(canvas.getByRole('button', { name: 'Cook from this step' })).toBeInTheDocument();
+  },
+};
+
+/** The quickest short ribs: cut into single ribs, run at 135–150 °C and wrapped at the stall. */
+export const ShortRibsQuick: Story = {
+  args: { cook: 'short-ribs' },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('radio', { name: /^Single ribs/ }));
+    await userEvent.click(canvas.getByRole('radio', { name: /^135–150 °C/ }));
+    await expect(canvas.getByRole('img', { name: /Over about 6 hours/ })).toBeInTheDocument();
   },
 };

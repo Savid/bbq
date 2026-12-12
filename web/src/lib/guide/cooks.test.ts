@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COOK_KEYS, COOKS, cookFor, settle, type Answers, type CookKey } from './cooks';
+import { COOK_KEYS, COOKS, cookFor, cookStates, settle, type Answers, type CookKey } from './cooks';
 
 /** Every set of answers a cook can be given, following questions that depend on earlier answers. */
 function everyAnswer(key: CookKey): Answers[] {
@@ -21,6 +21,29 @@ describe('cooks', () => {
       const titles = cook.steps.map(s => s.title);
       expect(new Set(titles).size).toBe(titles.length);
       for (const step of cook.steps) expect(step.minutes).toBeGreaterThan(0);
+    }
+  });
+
+  it('takes each short-rib shortcut off the clock, and the drawings follow it', () => {
+    const onGrill = (answers: Answers): string | undefined => cookFor('short-ribs', answers).readouts[1]?.value;
+    // Weber AU's 8–10 hours low and unwrapped; 135–150 °C about 6–8; all three shortcuts together 4–6.
+    expect(onGrill({ wrap: 'none' })).toBe('8–10 h');
+    expect(onGrill({ wrap: 'none', heat: 'hot' })).toBe('6–8 h');
+    expect(onGrill({ wrap: 'paper', heat: 'hot', cut: 'single' })).toBe('4–6 h');
+    expect(onGrill({ rack: 'chuck', wrap: 'paper', heat: 'hot', cut: 'single' })).toBe('3–4 h');
+
+    for (const answers of everyAnswer('short-ribs')) {
+      const ribs = cookFor('short-ribs', answers);
+      // From ribs on to the rest, the run sheet plans on the long end.
+      const on = ribs.steps.findIndex(s => s.title === 'Settle, then ribs on');
+      const cooking = ribs.steps.slice(on + 1, -1).reduce((sum, s) => sum + s.minutes, 0);
+      expect(`${cooking / 60} h`).toBe(ribs.readouts[1]?.value.replace(/^\d+–/, ''));
+
+      const states = cookStates(ribs);
+      expect(states[0]?.hotSnake).toBe(answers.heat === 'hot');
+      expect(states[on + 1]?.lv).toBe(answers.heat === 'hot' ? 'open' : 'half');
+      expect(states[on]?.food).toBe(answers.cut === 'single' ? 'ribsCut' : 'ribs');
+      expect(states.some(s => s.wrapped)).toBe(answers.wrap === 'paper');
     }
   });
 

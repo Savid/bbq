@@ -1,5 +1,5 @@
 import type { JSX, ReactNode } from 'react';
-import { snakeLook, SNAKE_START, SNAKE_SWEEP, type Food, type KettleState } from '@/lib/guide/kettle';
+import { snakeLook, snakeSweep, SNAKE_START, SNAKE_SWEEP, type Food, type KettleState } from '@/lib/guide/kettle';
 import { C, polar, ventAt } from './geometry';
 import { CHAIN, Chunk, Coal, HIDDEN, THICK, THIN } from './paint';
 import { compose, contBetween, type Cont, type Layer } from './tween';
@@ -79,7 +79,43 @@ function WingsTop({ at }: { at: [number, number][] }): JSX.Element {
   );
 }
 
-function FoodTop({ food }: { food: Food }): JSX.Element {
+/** A rib bone poking out of the meat's right side. */
+function Bone({ y }: { y: number }): JSX.Element {
+  return (
+    <rect x={C + 50} y={y} width="30" height="11" rx="5.5" strokeWidth={THIN} className="fill-surface stroke-art-ink" />
+  );
+}
+
+/** Meat wrapped in butcher paper: the paper over it, the meat under it as a hidden line. */
+function Parcel({ x, y, w, h }: { x: number; y: number; w: number; h: number }): JSX.Element {
+  return (
+    <g>
+      <rect
+        x={x - 6}
+        y={y - 5}
+        width={w + 12}
+        height={h + 10}
+        rx="4"
+        strokeWidth={THICK}
+        className="fill-surface stroke-art-ink"
+      />
+      <rect
+        x={x}
+        y={y}
+        width={w}
+        height={h}
+        rx={Math.min(10, h / 3)}
+        fill="none"
+        strokeWidth={THIN}
+        strokeDasharray={HIDDEN}
+        className="stroke-art-ink-soft"
+      />
+      <path d={`M${x - 6} ${y + h / 2}L${x + h / 2} ${y - 5}`} strokeWidth={THIN} className="stroke-art-ink-soft" />
+    </g>
+  );
+}
+
+function FoodTop({ food, wrapped }: { food: Food; wrapped: boolean }): JSX.Element {
   switch (food) {
     case 'steakL':
       return <SteakTop x={118} y={178} />;
@@ -118,24 +154,37 @@ function FoodTop({ food }: { food: Food }): JSX.Element {
       return (
         <g>
           {[C - 26, C - 4, C + 18].map(y => (
-            <rect
-              key={y}
-              x={C + 50}
-              y={y}
-              width="30"
-              height="11"
-              rx="5.5"
-              strokeWidth={THIN}
-              className="fill-surface stroke-art-ink"
-            />
+            <Bone key={y} y={y} />
           ))}
-          <rect x={C - 72} y={C - 36} width="128" height="72" rx="10" strokeWidth={THICK} className={FOOD} />
-          <path
-            d={`M${C - 60} ${C - 12}h104M${C - 60} ${C + 12}h104`}
-            strokeWidth={THIN}
-            strokeDasharray={HIDDEN}
-            className="stroke-art-ink-soft"
-          />
+          {wrapped ? (
+            <Parcel x={C - 72} y={C - 36} w={128} h={72} />
+          ) : (
+            <>
+              <rect x={C - 72} y={C - 36} width="128" height="72" rx="10" strokeWidth={THICK} className={FOOD} />
+              <path
+                d={`M${C - 60} ${C - 12}h104M${C - 60} ${C + 12}h104`}
+                strokeWidth={THIN}
+                strokeDasharray={HIDDEN}
+                className="stroke-art-ink-soft"
+              />
+            </>
+          )}
+        </g>
+      );
+    case 'ribsCut':
+      // The same rack cut between the bones, a finger's width apart.
+      return (
+        <g>
+          {[C - 30, C, C + 30].map(y => (
+            <g key={y}>
+              <Bone y={y - 5.5} />
+              {wrapped ? (
+                <Parcel x={C - 72} y={y - 11} w={128} h={22} />
+              ) : (
+                <rect x={C - 72} y={y - 11} width="128" height="22" rx="7" strokeWidth={THICK} className={FOOD} />
+              )}
+            </g>
+          ))}
         </g>
       );
     case 'chicken':
@@ -155,16 +204,30 @@ const SNAKE_COUNT = 24;
 const BARE_HEAD = 4;
 
 function Snake({ s, burn }: { s: KettleState; burn: number }): JSX.Element {
+  const sweep = snakeSweep(s);
+  // The same spacing however far round it runs.
+  const count = Math.round((SNAKE_COUNT * sweep) / SNAKE_SWEEP);
   const coals: ReactNode[] = [];
   for (const r of [147, 170]) {
-    for (let i = 0; i < SNAKE_COUNT; i++) {
-      const [x, y] = polar(SNAKE_START - (i * SNAKE_SWEEP) / (SNAKE_COUNT - 1), r);
-      coals.push(<Coal key={`${r}-${i}`} x={x} y={y} r={10} look={snakeLook(i / (SNAKE_COUNT - 1), burn)} />);
+    for (let i = 0; i < count; i++) {
+      const [x, y] = polar(SNAKE_START - (i * sweep) / (count - 1), r);
+      coals.push(<Coal key={`${r}-${i}`} x={x} y={y} r={10} look={snakeLook(i / (count - 1), burn)} />);
     }
   }
-  for (let i = BARE_HEAD; i < SNAKE_COUNT; i++) {
-    const [x, y] = polar(SNAKE_START - ((i + 0.5) * SNAKE_SWEEP) / (SNAKE_COUNT - 1), 158.5);
-    coals.push(<Coal key={`top-${i}`} x={x} y={y} r={9} look={snakeLook((i + 0.5) / (SNAKE_COUNT - 1), burn)} />);
+  // One row on top, or two for a hot snake.
+  for (const r of s.hotSnake ? [151, 166] : [158.5]) {
+    for (let i = BARE_HEAD; i < count; i++) {
+      const [x, y] = polar(SNAKE_START - ((i + 0.5) * sweep) / (count - 1), r);
+      coals.push(
+        <Coal
+          key={`top-${r}-${i}`}
+          x={x}
+          y={y}
+          r={s.hotSnake ? 8 : 9}
+          look={snakeLook((i + 0.5) / (count - 1), burn)}
+        />
+      );
+    }
   }
   return (
     <g>
@@ -172,7 +235,7 @@ function Snake({ s, burn }: { s: KettleState; burn: number }): JSX.Element {
       {s.chunks &&
         [190, 168, 146, 124].map(a => {
           const [x, y] = polar(a, 158);
-          return <Chunk key={a} x={x} y={y} burnt={(SNAKE_START - a) / SNAKE_SWEEP < burn - 0.1} />;
+          return <Chunk key={a} x={x} y={y} burnt={(SNAKE_START - a) / sweep < burn - 0.1} />;
         })}
     </g>
   );
@@ -387,10 +450,10 @@ function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): L
     },
     {
       id: 'food',
-      key: s.food ? `food:${s.food.slice(0, 4)}` : '',
+      key: s.food ? `food:${s.food.slice(0, 4)}${s.wrapped ? ':paper' : ''}` : '',
       node: s.food && (
         <g transform={shift[0] || shift[1] ? `translate(${shift[0].toFixed(1)} ${shift[1].toFixed(1)})` : undefined}>
-          <FoodTop food={s.food} />
+          <FoodTop food={s.food} wrapped={s.wrapped} />
         </g>
       ),
     },

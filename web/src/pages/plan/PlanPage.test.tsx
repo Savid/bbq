@@ -7,8 +7,8 @@ afterEach(() => window.localStorage.clear());
 describe('PlanPage', () => {
   it('works back from the meal to when the fire goes on', () => {
     render(<PlanPage />);
-    // Short ribs at 6:30 pm start 12 h 58 min earlier, planned on the long end.
-    expect(screen.getByText('Light the fire at').nextElementSibling).toHaveTextContent('5:32 am');
+    // Short ribs, wrapped, at 6:30 pm start 11 h 58 min earlier, planned on the long end.
+    expect(screen.getByText('Light the fire at').nextElementSibling).toHaveTextContent('6:32 am');
 
     fireEvent.click(screen.getByRole('button', { name: 'Steak' }));
     expect(screen.getByRole('button', { name: 'Steak' })).toHaveAttribute('aria-pressed', 'true');
@@ -32,7 +32,7 @@ describe('PlanPage', () => {
     );
     render(<PlanPage />);
     // A chuck rack is planned two hours shorter than plate ribs.
-    expect(screen.getByText('Light the fire at').nextElementSibling).toHaveTextContent('7:32 am');
+    expect(screen.getByText('Light the fire at').nextElementSibling).toHaveTextContent('8:32 am');
 
     fireEvent.click(screen.getByRole('button', { name: /Open the short ribs docket/ }));
     expect(JSON.parse(window.localStorage.getItem('bbq:cook:short-ribs') ?? '{}')).toMatchObject({
