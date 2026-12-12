@@ -99,8 +99,8 @@ async function check(url: string): Promise<string[]> {
     await page.getByRole('group', { name: 'Which way round?' }).waitFor({ timeout: TIMEOUT_MS });
     await page.getByRole('button', { name: /Start cooking/ }).click();
     await page.getByRole('button', { name: 'Next step' }).click();
-    await page.getByText('Step 2 of 7').waitFor({ timeout: TIMEOUT_MS });
-    await page.getByRole('button', { name: 'Step 3: Grate on, lid on, preheat' }).click();
+    await page.getByText('Step 2 of 8').waitFor({ timeout: TIMEOUT_MS });
+    await page.getByRole('button', { name: 'Step 4: Grate on, lid on, preheat' }).click();
     await page.getByRole('button', { name: /^Timer · 5 min.*Start$/ }).click();
     await page.getByRole('button', { name: 'Leave cook mode' }).click();
     await page.getByRole('status').filter({ hasText: 'Preheat' }).waitFor({ timeout: TIMEOUT_MS });
