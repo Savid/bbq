@@ -5,7 +5,7 @@ import { Icon } from '@/components/Graphics/Icon';
 import { NextLesson } from '@/components/Layout/NextLesson';
 import { PageHeader } from '@/components/Layout/PageHeader';
 import { useStoredState } from '@/hooks/useStoredState';
-import { cookFor, fireStep, type CookKey } from '@/lib/guide/cooks';
+import { cookFor, fireStep, prepLead, type CookKey } from '@/lib/guide/cooks';
 import { lesson } from '@/lib/guide/lessons';
 import { parseTime, schedule } from '@/lib/guide/planner';
 import { editSession, readSession } from '@/lib/guide/session';
@@ -132,8 +132,14 @@ export function PlanPage(): JSX.Element {
                       {at && at.day < 0 && <span className="block font-sans text-caption text-warn">day before</span>}
                     </td>
                     <td className="py-1.5">
+                      {step.prep && (
+                        <span className="mr-1.5 inline-block rounded-sm border border-border-strong px-1 align-middle font-mono text-micro font-medium text-muted">
+                          Prep
+                        </span>
+                      )}
                       <span className="font-medium">{step.title}</span>
                       {step.target && <span className="ml-2 font-mono text-caption text-target">{step.target}</span>}
+                      {step.prep && <span className="block text-caption text-muted">{prepLead(cook, i)}</span>}
                     </td>
                   </tr>
                 );

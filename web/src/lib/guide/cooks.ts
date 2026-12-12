@@ -1,4 +1,5 @@
 import { accumulate, type KettleState } from './kettle';
+import { duration } from './planner';
 import { steakCook, STEAK_QUESTIONS } from './steak';
 
 export type CookKey = 'light' | 'steak' | 'wings' | 'chicken' | 'short-ribs';
@@ -80,7 +81,7 @@ const SEASON: Question = {
   key: 'season',
   label: 'Season when?',
   options: [
-    { value: 'night', label: 'The night before', note: 'fridge overnight' },
+    { value: 'night', label: 'Night before', note: 'overnight' },
     { value: 'day', label: 'On the day', note: 'just before' },
   ],
   initial: 'day',
@@ -274,7 +275,7 @@ const wings: CookDef = {
             }
           : {
               title: 'Dry and season the wings',
-              text: `${toss} Overnight in the fridge uncovered crisps them even better, if you can plan ahead.`,
+              text: toss,
               change: {},
               prep: true,
               minutes: 10,
@@ -380,7 +381,7 @@ const chicken: CookDef = {
       : [
           {
             title: 'Dry and season the chicken',
-            text: 'Pat the chicken dry inside and out, then rub with oil, salt and pepper. Salted the night before and left uncovered in the fridge, the skin crisps better, if you can plan ahead.',
+            text: 'Pat the chicken dry inside and out, then rub with oil, salt and pepper.',
             change: {},
             prep: true,
             minutes: 10,
@@ -491,8 +492,8 @@ const RIBS_MUSTARD: Question = {
   key: 'mustard',
   label: 'Mustard binder?',
   options: [
-    { value: 'none', label: 'Just the rub', note: 'salt and pepper' },
-    { value: 'yes', label: 'Mustard first', note: 'holds the rub on' },
+    { value: 'none', label: 'Just the rub', note: 'salt + pepper' },
+    { value: 'yes', label: 'Mustard first', note: 'holds the rub' },
   ],
 };
 
@@ -665,9 +666,9 @@ const shortRibs: CookDef = {
     const mustard = pick(RIBS_MUSTARD, answers) === 'yes';
     const trim = `${
       c.plate
-        ? 'Order a 3-bone rack of plate ribs (also sold as dino ribs or full-length short ribs) from a butcher a few days ahead: about 2–3 kg, one rib per person.'
-        : 'A 4-bone chuck rack, which is what Australian packs labelled beef short ribs usually are. It has shorter bones and usually less meat on top than plate ribs, so it often finishes sooner.'
-    } Trim the thick, hard fat and the silverskin off the top. Peel off any loose extra layers of membrane underneath, but leave one on the bone side.${
+        ? 'Order a 3-bone rack of plate ribs (dino ribs, or full-length short ribs) from a butcher a few days ahead: 2–3 kg, a rib a person.'
+        : 'A 4-bone chuck rack: what Australian packs labelled beef short ribs usually are. Shorter bones and less meat on top than plate ribs, so it often finishes sooner.'
+    } Trim the hard fat and the silverskin off the top. Peel off loose extra membrane underneath, but leave one layer on.${
       c.single ? ' Cut between the bones into single ribs.' : ''
     }`;
     const salt = 'coarse cooking or kosher salt (half as much if it’s fine table salt)';
@@ -702,7 +703,7 @@ const shortRibs: CookDef = {
         }
       : {
           title: c.single ? 'Trim and cut the ribs' : 'Trim the rack',
-          text: `${trim} Back in the fridge until it’s seasoned. Salted the night before, it seasons deeper, if you can plan ahead.`,
+          text: `${trim} Back in the fridge until it’s seasoned.`,
           change: {},
           prep: true,
           minutes: 15,
@@ -903,6 +904,20 @@ export function fireStep(cook: Cook): number {
     0,
     cook.steps.findIndex(step => !step.prep)
   );
+}
+
+/**
+ * For a prep step, how far ahead of the food going on it is: "on the grill in
+ * about 14 h". Long leads round to the hour, short ones to 5 minutes.
+ */
+export function prepLead(cook: Cook, index: number): string | undefined {
+  if (!cook.steps[index]?.prep) return undefined;
+  const on = cook.steps.findIndex((step, i) => i > index && step.change.food);
+  if (on < 0) return undefined;
+  const lead = cook.steps.slice(index, on).reduce((sum, step) => sum + step.minutes, 0);
+  return lead > 180
+    ? `on the grill in about ${duration(Math.round(lead / 60) * 60)}`
+    : `on the grill in ${duration(Math.round(lead / 5) * 5)}`;
 }
 
 /** Minutes from lighting up to eating. */

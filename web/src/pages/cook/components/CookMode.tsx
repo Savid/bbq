@@ -4,11 +4,12 @@ import { Icon } from '@/components/Graphics/Icon';
 import { useNow } from '@/hooks/useNow';
 import { useTimer } from '@/hooks/useTimer';
 import { clock, secondsLeft, timerText } from '@/lib/clock';
-import type { Cook, Step } from '@/lib/guide/cooks';
+import { prepLead, type Cook, type Step } from '@/lib/guide/cooks';
 import { settings, type KettleState } from '@/lib/guide/kettle';
 import type { Schedule } from '@/lib/guide/planner';
 import type { Scrubber } from '@/pages/cook/hooks/useScrubber';
 import { canWakeLock, useWakeLock } from '@/pages/cook/hooks/useWakeLock';
+import { PrepTag } from './PrepTag';
 import { ScrubStage } from './ScrubStage';
 
 interface CookModeProps {
@@ -310,7 +311,12 @@ export function CookMode({ cook, states, scrubber, plan, onClose, onFinish }: Co
           </div>
 
           <div key={`body${index}`} className="order-3 flex-1 px-4 pt-2 pb-4 motion-safe:animate-fade-in lg:px-5">
-            {!step.prep && (
+            {step.prep ? (
+              <p className="text-caption text-muted">
+                <PrepTag />
+                {prepLead(cook, index)}
+              </p>
+            ) : (
               <ul aria-label="Kettle settings" className="flex flex-wrap gap-x-3 text-caption text-muted">
                 {settings(state).map(s => (
                   <li key={s}>{s}</li>

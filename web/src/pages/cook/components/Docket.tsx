@@ -15,8 +15,13 @@ interface DocketProps {
   plan: Schedule;
 }
 
-const tileClasses =
-  'flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md border border-border bg-surface px-1 py-1.5 text-center hover:bg-sunken has-checked:border-accent has-checked:bg-sunken has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus';
+/** One answer in a segmented control: the radio is hidden, the whole segment is the target, and the picked one is filled. */
+const segmentClasses =
+  'group flex min-h-11 cursor-pointer flex-col items-center justify-center gap-px border-l border-border px-1.5 py-1 text-center first:border-l-0 hover:bg-sunken has-checked:bg-foreground has-checked:text-background has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-focus';
+
+/** The button version, for the start-now or set-a-time switch. */
+const switchClasses =
+  'flex h-11 items-center justify-center border-l border-border px-1 text-caption whitespace-nowrap first:border-l-0 aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-background not-aria-pressed:font-medium not-aria-pressed:hover:bg-sunken';
 
 /** A slab of steak drawn to scale, side on and seared, measured off on the right: 1 cm is 4.4 units. */
 function Slab({ cm }: { cm: number }): JSX.Element {
@@ -41,7 +46,13 @@ function Picture({ question, option }: { question: Question; option: Option }): 
   return null;
 }
 
-/** One question as a row of tiles, one per answer: a radio group, so arrows move between them. */
+/** A question that needs the whole width under its label: more than two answers, or answers drawn as pictures. */
+const isWide = (question: Question): boolean => question.options.length > 2 || question.look !== undefined;
+
+/**
+ * One question as a segmented control, one segment per answer with what it
+ * gives under it: a radio group, so arrows move between them.
+ */
 function Ask({
   question,
   value,
@@ -52,21 +63,19 @@ function Ask({
   onAnswer: (v: string) => void;
 }): JSX.Element {
   const nameId = useId();
-  const cols = question.options.length;
+  const wide = isWide(question);
   return (
-    <fieldset className="border-t border-border p-3 first:border-t-0">
-      <legend className="float-left mb-2 text-secondary font-medium">{question.label}</legend>
-      <div
-        className={clsx(
-          'clear-left grid gap-1.5',
-          cols === 2 && 'grid-cols-2',
-          cols === 3 && 'grid-cols-3',
-          cols === 4 && 'grid-cols-4',
-          cols >= 5 && 'grid-cols-5'
-        )}
-      >
+    <div
+      role="group"
+      aria-labelledby={`${nameId}-label`}
+      className={clsx('flex gap-x-3 gap-y-1', wide ? 'flex-col' : 'items-center')}
+    >
+      <span id={`${nameId}-label`} className="w-24 shrink-0 text-caption font-medium text-muted">
+        {question.label}
+      </span>
+      <div className="grid min-w-0 flex-1 auto-cols-fr grid-flow-col overflow-hidden rounded-md border border-border-strong bg-surface">
         {question.options.map(option => (
-          <label key={option.value} className={tileClasses}>
+          <label key={option.value} className={segmentClasses}>
             <input
               type="radio"
               name={nameId}
@@ -76,14 +85,16 @@ function Ask({
               className="sr-only"
             />
             <Picture question={question} option={option} />
-            <span className={clsx('text-secondary', value === option.value ? 'font-semibold' : 'font-medium')}>
+            <span className={clsx('text-caption', value === option.value ? 'font-semibold' : 'font-medium')}>
               {option.label}
             </span>
-            {option.note && <span className="font-mono text-micro text-muted">{option.note}</span>}
+            {option.note && (
+              <span className="font-mono text-micro text-muted group-has-checked:text-background">{option.note}</span>
+            )}
           </label>
         ))}
       </div>
-    </fieldset>
+    </div>
   );
 }
 
@@ -92,20 +103,19 @@ function WhenRow({ when, onWhen, finish }: { when: When; onWhen: (w: When) => vo
   const id = useId();
   const time = when.mode === 'at' ? when.time : '18:30';
   return (
-    <fieldset className="border-t border-border p-3">
-      <legend className="float-left mb-2 text-secondary font-medium">When?</legend>
-      <div className="clear-left flex flex-wrap items-center gap-1.5">
-        <div role="group" aria-label="When" className="grid flex-1 grid-cols-2 gap-1.5">
+    <div className="flex items-center gap-x-3">
+      <span className="w-24 shrink-0 text-caption font-medium text-muted">When?</span>
+      <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+        <div
+          role="group"
+          aria-label="When"
+          className="grid min-w-36 flex-1 grid-cols-2 overflow-hidden rounded-md border border-border-strong bg-surface"
+        >
           <button
             type="button"
             aria-pressed={when.mode === 'now'}
             onClick={() => onWhen({ mode: 'now' })}
-            className={clsx(
-              'h-11 rounded-md border px-2 text-secondary',
-              when.mode === 'now'
-                ? 'border-accent bg-sunken font-semibold ring-1 ring-accent'
-                : 'border-border bg-surface font-medium hover:bg-sunken'
-            )}
+            className={switchClasses}
           >
             Start now
           </button>
@@ -113,19 +123,14 @@ function WhenRow({ when, onWhen, finish }: { when: When; onWhen: (w: When) => vo
             type="button"
             aria-pressed={when.mode === 'at'}
             onClick={() => onWhen({ mode: 'at', time })}
-            className={clsx(
-              'h-11 rounded-md border px-2 text-secondary',
-              when.mode === 'at'
-                ? 'border-accent bg-sunken font-semibold ring-1 ring-accent'
-                : 'border-border bg-surface font-medium hover:bg-sunken'
-            )}
+            className={switchClasses}
           >
             Set a time
           </button>
         </div>
         {when.mode === 'at' && (
-          <div className="flex w-full items-center gap-2">
-            <label htmlFor={id} className="text-secondary text-muted">
+          <div className="flex w-28 shrink-0 items-center max-sm:flex-1">
+            <label htmlFor={id} className="sr-only">
               {finish} at
             </label>
             <input
@@ -135,12 +140,12 @@ function WhenRow({ when, onWhen, finish }: { when: When; onWhen: (w: When) => vo
               onChange={e => {
                 if (parseTime(e.target.value) !== undefined) onWhen({ mode: 'at', time: e.target.value });
               }}
-              className="h-11 flex-1 rounded-md border border-border-strong bg-surface px-2 font-mono text-title"
+              className="h-11 w-full min-w-0 rounded-md border border-border-strong bg-surface px-1.5 font-mono text-secondary"
             />
           </div>
         )}
       </div>
-    </fieldset>
+    </div>
   );
 }
 
@@ -149,7 +154,9 @@ function WhenRow({ when, onWhen, finish }: { when: When; onWhen: (w: When) => vo
  * tiles, then when it's for. Every answer re-prints the numbers under it.
  */
 export function Docket({ cook, questions, answers, onAnswer, when, onWhen, plan }: DocketProps): JSX.Element {
-  const first = plan.steps[fireStep(cook)];
+  const fire = fireStep(cook);
+  const first = plan.steps[fire];
+  const prep = fire > 0 ? plan.steps[0] : undefined;
   const timeReadout =
     when.mode === 'at'
       ? { label: 'Light up at', value: first?.label ?? '', day: first?.day ?? 0 }
@@ -157,10 +164,12 @@ export function Docket({ cook, questions, answers, onAnswer, when, onWhen, plan 
 
   return (
     <section aria-label="Your cook" className="overflow-hidden rounded-lg border border-border bg-surface">
-      {questions.map(q => (
-        <Ask key={q.key} question={q} value={pick(q, answers)} onAnswer={v => onAnswer(q.key, v)} />
-      ))}
-      <WhenRow when={when} onWhen={onWhen} finish={cook.finish} />
+      <div className="flex flex-col gap-2 p-3">
+        {questions.map(q => (
+          <Ask key={q.key} question={q} value={pick(q, answers)} onAnswer={v => onAnswer(q.key, v)} />
+        ))}
+        <WhenRow when={when} onWhen={onWhen} finish={cook.finish} />
+      </div>
       <dl
         aria-label="The numbers"
         aria-live="polite"
@@ -198,6 +207,13 @@ export function Docket({ cook, questions, answers, onAnswer, when, onWhen, plan 
               </span>
             )}
           </dd>
+          {prep && when.mode === 'at' && (
+            <dd className="text-caption text-muted">
+              Prep from <span className="font-mono text-foreground">{prep.label}</span>
+              {prep.day < 0 && <span className="text-warn"> the day before</span>}
+              {prep.day > 0 && <span className="text-warn"> tomorrow</span>}
+            </dd>
+          )}
         </div>
       </dl>
     </section>

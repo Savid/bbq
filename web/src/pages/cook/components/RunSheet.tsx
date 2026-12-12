@@ -1,8 +1,9 @@
 import type { JSX } from 'react';
 import clsx from 'clsx';
 import { Icon } from '@/components/Graphics/Icon';
+import { PrepTag } from './PrepTag';
 import { timerText } from '@/lib/clock';
-import { totalMinutes, type Cook } from '@/lib/guide/cooks';
+import { prepLead, totalMinutes, type Cook } from '@/lib/guide/cooks';
 import { duration, type ClockTime, type Schedule } from '@/lib/guide/planner';
 
 interface RunSheetProps {
@@ -59,9 +60,10 @@ export function RunSheet({ cook, plan, selected, onSelect, onStartAt }: RunSheet
                   {at && <Day at={at} prev={plan.steps[i - 1]} />}
                 </span>
                 <span className={clsx('min-w-0 flex-1 text-secondary', open ? 'font-semibold' : 'font-medium')}>
+                  {step.prep && <PrepTag />}
                   {step.title}
+                  {step.prep && <span className="block text-caption font-normal text-muted">{prepLead(cook, i)}</span>}
                 </span>
-                {step.prep && <span className="text-caption text-muted">Prep</span>}
                 {step.target && (
                   <span className="font-mono text-caption whitespace-nowrap text-target">{step.target}</span>
                 )}
