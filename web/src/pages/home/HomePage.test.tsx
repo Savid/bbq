@@ -1,23 +1,24 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import { render, screen, within } from '@/test-utils';
 import { HomePage } from './HomePage';
 
+afterEach(() => window.localStorage.clear());
+
 describe('HomePage', () => {
-  it('lists every cook, and where each was left', () => {
+  it('shows each cook as you left it', () => {
     window.localStorage.setItem('bbq:step:short-ribs', '5');
+    window.localStorage.setItem(
+      'bbq:cook:steak',
+      JSON.stringify({ answers: { thickness: '4', doneness: 'rare' }, when: { mode: 'now' }, cooking: true })
+    );
     render(<HomePage />);
 
-    const rows = screen.getAllByRole('row').slice(1);
-    expect(rows.map(r => r.querySelector('a')?.textContent)).toEqual([
-      'Light the chimney',
-      'Steak',
-      'Chicken wings',
-      'Whole roast chicken',
-      'Cherry-smoked beef short ribs',
-    ]);
-    expect(rows[4]).toHaveTextContent('Step 6/10');
-    expect(rows[1]).toHaveTextContent('6 steps');
-    expect(screen.getByRole('link', { name: 'Cherry-smoked beef short ribs' })).toHaveAttribute('href', '/short-ribs');
-    window.localStorage.clear();
+    const tiles = within(screen.getByRole('list', { name: 'Cooks' })).getAllByRole('link');
+    expect(tiles.map(t => t.getAttribute('href'))).toEqual(['/steak', '/wings', '/chicken', '/short-ribs']);
+    expect(tiles[0]).toHaveTextContent('4 cm · Rare · sear first');
+    expect(tiles[0]).toHaveTextContent('46 °C');
+    expect(tiles[0]).toHaveTextContent('On the grill · step 1 of 7');
+    expect(tiles[3]).toHaveTextContent('Left off · step 6 of 10');
+    expect(tiles[1]).not.toHaveTextContent('step');
   });
 });

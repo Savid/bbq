@@ -587,6 +587,10 @@ export const SOURCES: readonly { name: string; href: string }[] = [
     href: 'https://heatbeads.com.au/hints-and-tips/how-to-achieve-the-temperature-you-need',
   },
   { name: 'Heat Beads snake method', href: 'https://heatbeads.com.au/hints-and-tips/cooking-low-n-slow-snake-method' },
+  {
+    name: 'Weber AU reverse-seared rib eye',
+    href: 'https://anz.weber.com/en-au/blogs/recipes/reverse-seared-and-smoked-rib-eye',
+  },
   { name: 'Weber AU beef short ribs', href: 'https://anz.weber.com/blogs/recipes/beef-short-ribs' },
   {
     name: 'America’s Test Kitchen beef ribs',

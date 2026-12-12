@@ -32,7 +32,7 @@ export function sideNotes(s: KettleState): NoteSpec[] {
   if (s.food) {
     const text = {
       steakL: 'Sear over the coals',
-      steakR: 'Finish on the cool side',
+      steakR: 'Steak on the cool side',
       wingsR: 'Wings on the cool side',
       wingsL: 'Crisp over the coals',
       ribs: 'Short ribs over the water',
@@ -72,7 +72,7 @@ export function topNotes(s: KettleState): NoteSpec[] {
   }
   const food: Partial<Record<Food, NoteSpec>> = {
     steakL: at('Sear here', [118, 132]),
-    steakR: at('Finish here', [292, 266]),
+    steakR: at('Cool side', [292, 266]),
     wingsL: at('Crisp here', [100, 96]),
     wingsR: at('Wings, cool side', [292, 322]),
   };

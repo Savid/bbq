@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@/test-utils';
-import { cookStates } from '@/lib/guide/cooks';
+import { cookFor, cookStates } from '@/lib/guide/cooks';
 import { KettleStage } from './KettleStage';
 
-const ribs = cookStates('short-ribs');
+const ribs = cookStates(cookFor('short-ribs'));
 
 describe('KettleStage', () => {
   it('writes notes that follow the snake as it burns', () => {
@@ -18,7 +18,7 @@ describe('KettleStage', () => {
   });
 
   it('tweens between steps: the lid lowers into place as the mix rises', () => {
-    const steak = cookStates('steak');
+    const steak = cookStates(cookFor('steak'));
     // Step 2 to 3 puts the grate and the lid on.
     const { container, rerender } = render(<KettleStage state={steak[1]!} next={steak[2]} mix={0.25} />);
     const lidAt = (): string | null | undefined =>

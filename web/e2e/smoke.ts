@@ -88,13 +88,18 @@ async function check(url: string): Promise<string[]> {
     await page.getByText('live', { exact: true }).waitFor({ timeout: TIMEOUT_MS });
     await page.getByText('Last answer').waitFor({ timeout: TIMEOUT_MS });
 
-    // A cook steps under the policy: the drawings repaint and the timer starts.
+    // A cook runs under the policy: the docket tailors it, cook mode steps and the drawings
+    // repaint, and the step's timer carries on in the corner once cook mode closes.
     await page.goto(`${url}/steak`);
     await page.getByRole('group', { name: 'Side cutaway' }).waitFor({ timeout: TIMEOUT_MS });
+    await page.getByRole('radio', { name: /^4 cm/ }).check({ force: true });
+    await page.getByRole('group', { name: 'Which way round?' }).waitFor({ timeout: TIMEOUT_MS });
+    await page.getByRole('button', { name: /Start cooking/ }).click();
     await page.getByRole('button', { name: 'Next step' }).click();
-    await page.getByText('Step 2 of 6').waitFor({ timeout: TIMEOUT_MS });
+    await page.getByText('Step 2 of 7').waitFor({ timeout: TIMEOUT_MS });
     await page.getByRole('button', { name: 'Step 3: Grate on, lid on, preheat' }).click();
-    await page.getByRole('button', { name: 'Start 5-minute timer' }).click();
+    await page.getByRole('button', { name: /^Timer · 5 min.*Start$/ }).click();
+    await page.getByRole('button', { name: 'Leave cook mode' }).click();
     await page.getByRole('status').filter({ hasText: 'Preheat' }).waitFor({ timeout: TIMEOUT_MS });
 
     // A client route falls back to the page, and the router renders its not-found page.

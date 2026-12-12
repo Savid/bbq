@@ -1,23 +1,14 @@
 import { useEffect, useState, type JSX } from 'react';
 import clsx from 'clsx';
 import { Icon } from '@/components/Graphics/Icon';
-import { useTimer, type RunningTimer } from '@/hooks/useTimer';
+import { useTimer } from '@/hooks/useTimer';
+import { clock, secondsLeft } from '@/lib/clock';
 
 const RING = 2 * Math.PI * 13;
 
-function clock(left: number): string {
-  const mm = String(Math.floor((left % 3600) / 60)).padStart(2, '0');
-  const ss = String(left % 60).padStart(2, '0');
-  return left >= 3600 ? `${Math.floor(left / 3600)}:${mm}:${ss}` : `${mm}:${ss}`;
-}
-
-function secondsLeft(timer: RunningTimer, now: number): number {
-  return Math.max(0, Math.ceil((timer.endsAt - now) / 1000));
-}
-
 /** The running timer in the corner, a ring that empties as it runs; it beeps and says so when time's up. */
 export function TimerPill(): JSX.Element | null {
-  const { timer, stop, beep } = useTimer();
+  const { timer, stop, beep, docked } = useTimer();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -33,7 +24,7 @@ export function TimerPill(): JSX.Element | null {
     return () => window.clearInterval(id);
   }, [timer, beep]);
 
-  if (!timer) return null;
+  if (!timer || docked) return null;
   // A timer started since the last tick reads from its own start until the next one.
   const left = Math.min(timer.seconds, secondsLeft(timer, now));
   const done = left === 0;
@@ -43,7 +34,7 @@ export function TimerPill(): JSX.Element | null {
       role="status"
       aria-live="polite"
       className={clsx(
-        'fixed right-3 bottom-3 z-50 flex items-center gap-2.5 rounded-lg border bg-surface py-1.5 pr-1.5 pl-2 shadow-float motion-safe:animate-fade-in',
+        'fixed right-3 bottom-17 z-50 flex items-center gap-2.5 rounded-lg border bg-surface py-1.5 pr-1.5 pl-2 shadow-float motion-safe:animate-fade-in lg:bottom-3',
         done ? 'border-accent' : 'border-border'
       )}
     >

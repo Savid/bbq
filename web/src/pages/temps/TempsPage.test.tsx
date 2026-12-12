@@ -19,4 +19,14 @@ describe('TempsPage', () => {
     expect(readout()).toHaveTextContent('Rare');
     expect(screen.getByRole('button', { name: /49 °C/ })).toHaveAttribute('aria-pressed', 'true');
   });
+
+  it('carries the doneness to the steak', () => {
+    render(<TempsPage />);
+    fireEvent.click(screen.getByRole('button', { name: /66 °C/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cook a medium-well steak' }));
+    expect(JSON.parse(window.localStorage.getItem('bbq:cook:steak') ?? '{}')).toMatchObject({
+      answers: { doneness: 'medium-well' },
+    });
+    window.localStorage.clear();
+  });
 });

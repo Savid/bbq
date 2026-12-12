@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 export interface Scrubber {
   /** Where the drawing is, in steps: 2.4 is 40% of the way from step 3 to step 4. */
   pos: number;
+  /** The step it's resting on or gliding to, so a quick second tap counts from there. */
+  step: number;
   playing: boolean;
   /** Follow a drag exactly, without snapping. */
   scrub: (to: number) => void;
@@ -31,6 +33,7 @@ const PLAY_HOLD_MS = 1400;
 export function useScrubber(count: number, start: number, onStep: (step: number) => void): Scrubber {
   const [pos, setPos] = useState(start);
   const [playing, setPlaying] = useState(false);
+  const [dest, setDest] = useState<number | null>(null);
   const posRef = useRef(start);
   const frameRef = useRef<number | null>(null);
   const holdRef = useRef<number | null>(null);
@@ -59,10 +62,12 @@ export function useScrubber(count: number, start: number, onStep: (step: number)
     const from = posRef.current;
     if (reducedMotion() || from === to) {
       set(to);
+      setDest(null);
       onStepRef.current(to);
       done?.();
       return;
     }
+    setDest(to);
     const began = performance.now();
     const tick = (now: number): void => {
       const t = Math.min(1, (now - began) / ms);
@@ -71,6 +76,7 @@ export function useScrubber(count: number, start: number, onStep: (step: number)
         frameRef.current = requestAnimationFrame(tick);
       } else {
         frameRef.current = null;
+        setDest(null);
         onStepRef.current(to);
         done?.();
       }
@@ -80,6 +86,7 @@ export function useScrubber(count: number, start: number, onStep: (step: number)
 
   const stop = (): void => {
     stopMotion();
+    setDest(null);
     setPlaying(false);
   };
 
@@ -95,6 +102,7 @@ export function useScrubber(count: number, start: number, onStep: (step: number)
 
   return {
     pos,
+    step: dest ?? clamp(Math.round(pos)),
     playing,
     scrub: to => {
       stop();
@@ -102,7 +110,8 @@ export function useScrubber(count: number, start: number, onStep: (step: number)
     },
     settle: () => glide(posRef.current, GLIDE_MS),
     goTo: step => {
-      stop();
+      stopMotion();
+      setPlaying(false);
       const distance = Math.abs(clamp(step) - posRef.current);
       glide(step, Math.min(1400, GLIDE_MS + GLIDE_PER_STEP_MS * Math.max(0, distance - 1)));
     },

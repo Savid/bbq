@@ -6,13 +6,15 @@ import type { Scrubber as ScrubberState } from '@/pages/cook/hooks/useScrubber';
 interface ScrubberProps {
   scrubber: ScrubberState;
   titles: readonly string[];
+  /** Number every step under the slider. Default true. */
+  ticks?: boolean;
 }
 
 /**
  * The cook's timeline under the drawing: play, a slider that moves the
  * drawing continuously between steps, and a numbered tick for each step.
  */
-export function Scrubber({ scrubber, titles }: ScrubberProps): JSX.Element {
+export function Scrubber({ scrubber, titles, ticks = true }: ScrubberProps): JSX.Element {
   const { pos, playing, scrub, settle, goTo, togglePlay } = scrubber;
   const count = titles.length;
   const at = Math.round(pos);
@@ -27,7 +29,7 @@ export function Scrubber({ scrubber, titles }: ScrubberProps): JSX.Element {
   };
 
   return (
-    <div className="flex items-start gap-2 pt-2">
+    <div className={clsx('flex gap-2 pt-2', ticks ? 'items-start' : 'items-center')}>
       <button
         type="button"
         onClick={togglePlay}
@@ -54,7 +56,7 @@ export function Scrubber({ scrubber, titles }: ScrubberProps): JSX.Element {
           onKeyDown={onKeyDown}
           className="block h-6 w-full cursor-ew-resize accent-accent"
         />
-        <ol className="flex justify-between px-1" aria-label="Jump to a step">
+        <ol className={clsx('flex justify-between px-1', !ticks && 'hidden')} aria-label="Jump to a step">
           {titles.map((title, i) => (
             <li key={title}>
               <button

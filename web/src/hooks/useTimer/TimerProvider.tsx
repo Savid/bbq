@@ -4,9 +4,10 @@ import { TimerContext, type RunningTimer } from './TimerContext';
 /** Holds the one kitchen timer the whole site shares. */
 export function TimerProvider({ children }: { children: ReactNode }): JSX.Element {
   const [timer, setTimer] = useState<RunningTimer | null>(null);
+  const [docked, setDocked] = useState(false);
   const audioRef = useRef<AudioContext | null>(null);
 
-  const start = (minutes: number, label: string): void => {
+  const start = (minutes: number, label: string, id?: string): void => {
     // Browsers only allow sound that a tap started, so open the audio now.
     try {
       audioRef.current ??= new AudioContext();
@@ -14,7 +15,7 @@ export function TimerProvider({ children }: { children: ReactNode }): JSX.Elemen
     } catch {
       audioRef.current = null;
     }
-    setTimer({ endsAt: Date.now() + minutes * 60_000, seconds: minutes * 60, label });
+    setTimer({ endsAt: Date.now() + minutes * 60_000, seconds: minutes * 60, label, id });
   };
 
   const beep = (): void => {
@@ -34,5 +35,9 @@ export function TimerProvider({ children }: { children: ReactNode }): JSX.Elemen
     }
   };
 
-  return <TimerContext value={{ timer, start, stop: () => setTimer(null), beep }}>{children}</TimerContext>;
+  return (
+    <TimerContext value={{ timer, start, stop: () => setTimer(null), beep, docked, dock: setDocked }}>
+      {children}
+    </TimerContext>
+  );
 }

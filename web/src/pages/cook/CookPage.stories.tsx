@@ -18,8 +18,18 @@ export const Light: Story = { args: { cook: 'light' } };
 export const Steak: Story = {
   args: { cook: 'steak' },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Step 4: Sear over the coals' }));
-    await expect(canvas.getByText('Step 4 of 6')).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('radio', { name: /^4 cm/ }));
+    await expect(canvas.getByRole('group', { name: 'Which way round?' })).toBeInTheDocument();
+  },
+};
+
+/** Cook mode, on the sear. */
+export const Cooking: Story = {
+  args: { cook: 'steak' },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: /Sear the first side/ }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Cook from this step' }));
+    await expect(canvas.getByRole('dialog', { name: 'Cooking: Steak' })).toHaveTextContent('Step 4 of 7');
   },
 };
 
@@ -30,9 +40,7 @@ export const Chicken: Story = { args: { cook: 'chicken' } };
 export const ShortRibs: Story = {
   args: { cook: 'short-ribs' },
   play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole('button', { name: 'Step 9: Ride the stall, probe for tender' }));
-    await expect(
-      canvas.getByRole('heading', { level: 2, name: 'Ride the stall, probe for tender' })
-    ).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: /Wrap at the stall, probe for tender/ }));
+    await expect(canvas.getByRole('button', { name: 'Cook from this step' })).toBeInTheDocument();
   },
 };

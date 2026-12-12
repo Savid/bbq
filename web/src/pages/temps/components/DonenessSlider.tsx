@@ -1,27 +1,11 @@
 import { useId, useState, type JSX } from 'react';
 import clsx from 'clsx';
-import {
-  centreScale,
-  DONENESS_MAX,
-  DONENESS_MIN,
-  donenessName,
-  shadeOpacity,
-  SHADES,
-  type DonenessShade,
-} from '@/lib/guide/doneness';
-
-const shadeClasses = {
-  blue: 'fill-doneness-blue',
-  rare: 'fill-doneness-rare',
-  'medium-rare': 'fill-doneness-medium-rare',
-  medium: 'fill-doneness-medium',
-  'medium-well': 'fill-doneness-medium-well',
-  well: 'fill-doneness-well',
-} as const;
-
-const OUTER = 'M22 66C30 36 90 28 180 30s150 6 158 34c8 30 2 66-20 74s-80 10-140 10S36 144 26 128s-12-34-4-62z';
-const INNER = 'M34 70C40 46 96 40 180 42s138 6 146 28c6 24 2 54-16 60s-74 8-130 8S46 136 38 124s-10-30-4-54z';
-const CENTRE = 'M48 74C54 56 104 52 180 54s126 6 132 22c4 18 0 40-14 45s-66 6-118 6S60 126 54 116s-8-24-6-42z';
+import { useNavigate } from '@tanstack/react-router';
+import { Icon } from '@/components/Graphics/Icon';
+import { SteakSection as Steak } from '@/components/Graphics/SteakSection';
+import { editSession } from '@/lib/guide/session';
+import { STEAK_DONENESS } from '@/lib/guide/steak';
+import { DONENESS_MAX, DONENESS_MIN, donenessName, type DonenessShade } from '@/lib/guide/doneness';
 
 /** The doneness bands to compare at a glance, at Weber's target temperatures. */
 const MULTIPLES: readonly { at: number; shade: DonenessShade }[] = [
@@ -32,26 +16,19 @@ const MULTIPLES: readonly { at: number; shade: DonenessShade }[] = [
   { at: 68, shade: 'well' },
 ];
 
-/** A steak cut in half, its centre the colour of `celsius`. */
-function Steak({ celsius, className }: { celsius: number; className?: string }): JSX.Element {
-  const scale = centreScale(celsius).toFixed(3);
-  return (
-    <svg viewBox="0 0 360 170" aria-hidden="true" className={className}>
-      <path d={OUTER} strokeWidth={2} className="fill-doneness-crust stroke-art-ink" />
-      <path d={INNER} className="fill-doneness-well" />
-      <g transform={`translate(180 90) scale(${scale}) translate(-180 -90)`}>
-        {SHADES.map(({ shade }) => (
-          <path key={shade} d={CENTRE} opacity={shadeOpacity(celsius, shade)} className={shadeClasses[shade]} />
-        ))}
-      </g>
-    </svg>
-  );
-}
-
 /** Drag to a temperature and watch a cut steak's centre change; it says the name and when to take it off. */
 export function DonenessSlider(): JSX.Element {
   const [celsius, setCelsius] = useState(54);
   const id = useId();
+  const navigate = useNavigate();
+  const doneness = STEAK_DONENESS.find(d => d.label === donenessName(celsius));
+
+  // Carry the doneness to the steak's docket, keeping its other answers.
+  const cookIt = (): void => {
+    if (!doneness) return;
+    editSession('steak', s => ({ ...s, answers: { ...s.answers, doneness: doneness.value } }));
+    void navigate({ to: '/steak' });
+  };
 
   return (
     <div className="rounded-lg border border-border bg-surface p-3">
@@ -78,6 +55,17 @@ export function DonenessSlider(): JSX.Element {
           <p className="mt-0.5 text-secondary text-muted">
             Take it off at <span className="font-mono text-target">{celsius - 3}&nbsp;°C</span> and rest it 5 minutes.
           </p>
+          {doneness && (
+            <button
+              type="button"
+              onClick={cookIt}
+              className="mt-2 flex h-9 items-center gap-1.5 rounded-md bg-accent px-3 text-secondary font-semibold text-accent-foreground"
+            >
+              <Icon name="steak" className="size-4" />
+              Cook a {doneness.label.toLowerCase()} steak
+              <Icon name="arrow" className="size-4" />
+            </button>
+          )}
         </div>
       </div>
       <ul aria-label="Doneness at a glance" className="mt-3 grid grid-cols-5 gap-2 border-t border-border pt-3">

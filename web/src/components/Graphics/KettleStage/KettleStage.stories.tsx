@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { cookStates } from '@/lib/guide/cooks';
+import { cookFor, cookStates } from '@/lib/guide/cooks';
 import { PARTS, PARTS_STATE } from '@/lib/guide/parts';
 import { KettleStage } from './KettleStage';
 
-const ribs = cookStates('short-ribs');
-const light = cookStates('light');
+const ribs = cookStates(cookFor('short-ribs'));
+const light = cookStates(cookFor('light'));
 
 const meta = {
   title: 'Components/Graphics/KettleStage',

@@ -107,6 +107,8 @@
   /* Content widths and the columns of the layout. */
   --container-nav: 13rem;
   --container-steps: 22rem;
+  /* Cook mode's step panel beside the drawing. */
+  --container-panel: 28rem;
   --container-narrow: 42rem;
   --container-page: 64rem;
   --container-wide: 90rem;

@@ -1,4 +1,5 @@
-import { useEffect, useRef, type JSX } from 'react';
+import { useState, type JSX } from 'react';
+import clsx from 'clsx';
 import { Link, useLocation } from '@tanstack/react-router';
 import { ServerStatus } from '@/components/Feedback/ServerStatus';
 import { TimerPill } from '@/components/Feedback/TimerPill';
@@ -6,7 +7,7 @@ import { Icon } from '@/components/Graphics/Icon';
 import { LogoMark } from '@/components/Graphics/LogoMark';
 import type { StreamConnection } from '@/hooks/useEventStream';
 import { useNow } from '@/hooks/useNow';
-import { GROUPS, groupOf, lesson, lessonAt, type LessonKey } from '@/lib/guide/lessons';
+import { GROUPS, groupOf, lesson, lessonAt, type IconName, type LessonKey } from '@/lib/guide/lessons';
 import { SOURCES } from '@/lib/guide/reference';
 import type { AppShellProps } from './AppShell.types';
 
@@ -54,36 +55,90 @@ function NavLink({ lessonKey }: { lessonKey: LessonKey }): JSX.Element {
   );
 }
 
-/** The phone's lesson strip: every page in one scrolling row, the current one kept in view. */
-function LessonStrip({ current }: { current: LessonKey | undefined }): JSX.Element {
-  const stripRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    stripRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
-  }, [current]);
+/**
+ * The phone's tab bar, under the thumb: the cooks, the temperatures, the
+ * planner, and the whole guide in a sheet.
+ */
+function TabBar({ current }: { current: LessonKey | undefined }): JSX.Element {
+  const { pathname } = useLocation();
+  // The sheet is open on the page it was opened on: following a link in it closes it.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+  const setOpen = (on: boolean): void => setOpenOn(on ? pathname : null);
+  const group = current ? groupOf(current).key : undefined;
+  const tab =
+    pathname === '/' || group === 'cook' || current === 'light'
+      ? 'cook'
+      : current === 'temps'
+        ? 'temps'
+        : current === 'plan'
+          ? 'plan'
+          : 'guide';
+
+  const tabLink = (to: '/' | '/temps' | '/plan', key: string, icon: IconName, label: string): JSX.Element => (
+    <Link
+      to={to}
+      aria-current={tab === key ? 'page' : undefined}
+      className={clsx(
+        'flex flex-1 flex-col items-center justify-center gap-0.5 text-micro',
+        tab === key ? 'font-semibold text-foreground' : 'text-muted'
+      )}
+    >
+      <Icon name={icon} className={clsx('size-5', tab === key && 'text-accent')} />
+      {label}
+    </Link>
+  );
 
   return (
-    <nav
-      ref={stripRef}
-      aria-label="Lessons"
-      className="flex gap-1 overflow-x-auto border-t border-border px-3 py-1.5 lg:hidden"
-    >
-      {GROUPS.map((g, gi) => (
-        <div key={g.key} className="flex shrink-0 items-center gap-1">
-          {gi > 0 && <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />}
-          {g.lessons.map(key => (
-            <Link
-              key={key}
-              to={lesson(key).path}
-              className="flex h-7 shrink-0 items-center rounded-md px-2 text-secondary whitespace-nowrap"
-              activeProps={{ className: 'bg-foreground font-medium text-background' }}
-              inactiveProps={{ className: 'text-muted' }}
-            >
-              {lesson(key).name}
-            </Link>
-          ))}
+    <>
+      {open && (
+        <div className="fixed inset-0 z-40 flex flex-col lg:hidden">
+          <button
+            type="button"
+            aria-label="Close the guide"
+            onClick={() => setOpen(false)}
+            className="min-h-16 flex-1 bg-shadow"
+          />
+          <nav
+            aria-label="Guide"
+            className="overflow-y-auto rounded-t-lg border-t border-border bg-background px-3 pt-3 pb-18 motion-safe:animate-fade-in"
+          >
+            {GROUPS.map(g => (
+              <div key={g.key} className="mb-3">
+                <p className="mb-1 px-2 text-caption font-medium text-muted">{g.name}</p>
+                <ul className="grid grid-cols-2 gap-1">
+                  {g.lessons.map(key => (
+                    <li key={key}>
+                      <NavLink lessonKey={key} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
-      ))}
-    </nav>
+      )}
+      <nav
+        aria-label="Tabs"
+        className="fixed inset-x-0 bottom-0 z-40 flex h-14 border-t border-border bg-background lg:hidden"
+      >
+        {tabLink('/', 'cook', 'flame', 'Cook')}
+        {tabLink('/temps', 'temps', 'temps', 'Temps')}
+        {tabLink('/plan', 'plan', 'plan', 'Plan')}
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className={clsx(
+            'flex flex-1 flex-col items-center justify-center gap-0.5 text-micro',
+            tab === 'guide' || open ? 'font-semibold text-foreground' : 'text-muted'
+          )}
+        >
+          <Icon name="book" className={clsx('size-5', tab === 'guide' && 'text-accent')} />
+          Guide
+        </button>
+      </nav>
+    </>
   );
 }
 
@@ -120,7 +175,6 @@ export function AppShell({ connection, children }: AppShellProps): JSX.Element {
             </p>
           )}
         </div>
-        <LessonStrip current={current?.key} />
       </header>
 
       <div className="mx-auto flex max-w-wide">
@@ -142,12 +196,13 @@ export function AppShell({ connection, children }: AppShellProps): JSX.Element {
           ))}
         </nav>
 
-        <div className="min-w-0 flex-1 px-4 lg:px-8">
+        <div className="min-w-0 flex-1 px-4 pb-14 lg:px-8 lg:pb-0">
           <main id="main">{children}</main>
           <Footer connection={connection} />
         </div>
       </div>
 
+      <TabBar current={current?.key} />
       <TimerPill />
     </div>
   );

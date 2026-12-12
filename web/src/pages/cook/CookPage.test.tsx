@@ -1,72 +1,87 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@/test-utils';
+import { fireEvent, render, screen, within } from '@/test-utils';
 import { TimerPill } from '@/components/Feedback/TimerPill';
 import { CookPage } from './CookPage';
 
 afterEach(() => window.localStorage.clear());
 
+const readout = (label: string): string | null | undefined =>
+  within(screen.getByLabelText('The numbers')).getByText(label).nextElementSibling?.textContent;
+
 describe('CookPage', () => {
-  it('steps with the buttons and the arrow keys, and remembers the step', () => {
+  it('tailors the steak to its thickness and doneness', () => {
+    render(<CookPage cook="steak" />);
+    // 2.5 cm, medium-rare until told otherwise: Weber's 6–8 minutes, off at 51 °C.
+    expect(screen.getByRole('radio', { name: /^2\.5 cm/ })).toBeChecked();
+    expect(readout('Off at')).toBe('51 °C');
+    expect(readout('On the grill')).toBe('6–8 min');
+
+    fireEvent.click(screen.getByRole('radio', { name: /Well done/ }));
+    expect(readout('Off at')).toBe('65 °C');
+
+    // Only a 4 cm steak asks which way round; it sears first unless told to reverse.
+    expect(screen.queryByRole('group', { name: 'Which way round?' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: /^4 cm/ }));
+    expect(screen.getByRole('group', { name: 'Which way round?' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Finish on the cool side/ })).toBeInTheDocument();
+
+    // 5 cm is always Weber's reverse sear: off the cool side 10 °C under the 68 °C it ends at.
+    fireEvent.click(screen.getByRole('radio', { name: /^5 cm/ }));
+    expect(screen.queryByRole('group', { name: 'Which way round?' })).not.toBeInTheDocument();
+    expect(readout('Off the cool side at')).toBe('58 °C');
+    expect(screen.getByRole('button', { name: /Light two-thirds of a basket/ })).toBeInTheDocument();
+  });
+
+  it('prints the run sheet back from when you eat', () => {
+    render(<CookPage cook="steak" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Set a time' }));
+    fireEvent.change(screen.getByLabelText('Eat at'), { target: { value: '18:30' } });
+
+    // 55 minutes from lighting the chimney to eating.
+    expect(readout('Light up at')).toBe('5:35 pm');
+    const sheet = screen.getByRole('region', { name: 'Run sheet' });
+    expect(within(sheet).getByRole('button', { name: /Light a full chimney/ })).toHaveTextContent('5:35 pm');
+    expect(within(sheet).getAllByRole('listitem').at(-1)).toHaveTextContent('6:30 pmEat');
+  });
+
+  it('opens cook mode, steps through it, and comes back to the same step', () => {
     const { unmount } = render(<CookPage cook="steak" />);
-    expect(screen.getByText('Step 1 of 6')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Start cooking/ }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
-    expect(screen.getByText('Step 2 of 6')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Spread over one half' })).toBeInTheDocument();
-
+    const mode = screen.getByRole('dialog', { name: 'Cooking: Steak' });
+    expect(within(mode).getByRole('heading', { level: 2 })).toHaveTextContent('Light a full chimney');
+    fireEvent.click(within(mode).getByRole('button', { name: 'Next step' }));
     fireEvent.keyDown(document, { key: 'ArrowRight' });
     fireEvent.keyDown(document, { key: 'ArrowRight' });
-    expect(screen.getByRole('heading', { level: 2, name: 'Sear over the coals' })).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Kettle settings' })).toHaveTextContent('Lid on');
-
-    fireEvent.keyDown(document, { key: 'ArrowLeft' });
-    expect(screen.getByText('Step 3 of 6')).toBeInTheDocument();
+    expect(within(mode).getByRole('heading', { level: 2 })).toHaveTextContent('Sear the first side');
+    expect(within(mode).getByRole('list', { name: 'Kettle settings' })).toHaveTextContent('Lid on');
+    expect(within(mode).getByText('Step 4 of 7')).toBeInTheDocument();
     unmount();
 
+    // A reload lands back in cook mode on the same step.
     render(<CookPage cook="steak" />);
-    expect(screen.getByText('Step 3 of 6')).toBeInTheDocument();
+    const again = screen.getByRole('dialog', { name: 'Cooking: Steak' });
+    expect(within(again).getByText('Step 4 of 7')).toBeInTheDocument();
+    fireEvent.click(within(again).getByRole('button', { name: 'Leave cook mode' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('opens a step from the list and offers the next lesson on the last', () => {
-    render(<CookPage cook="steak" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Step 6: Rest, then shut down' }));
-
-    const open = screen.getByRole('heading', { level: 2, name: 'Rest, then shut down' });
-    expect(open.closest('li')).toHaveAttribute('aria-current', 'step');
-    // The other steps stay one line each, and the one just left is a button again.
-    expect(screen.getByRole('button', { name: 'Step 1: Light a full chimney' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Next: Wings/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled();
-  });
-
-  it('scrubs: the slider settles on a step, and its arrows and ticks move by whole steps', () => {
-    render(<CookPage cook="wings" />);
-    const slider = screen.getByRole('slider', { name: 'Step' });
-
-    fireEvent.change(slider, { target: { value: '2.4' } });
-    fireEvent.pointerUp(slider);
-    expect(screen.getByText('Step 3 of 7')).toBeInTheDocument();
-    expect(slider).toHaveAttribute('aria-valuetext', 'Step 3 of 7: Grate on, lid on, preheat');
-
-    fireEvent.keyDown(slider, { key: 'ArrowRight' });
-    expect(screen.getByText('Step 4 of 7')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Jump to 7' }));
-    expect(screen.getByRole('heading', { level: 2, name: 'Check, sauce, shut down' })).toBeInTheDocument();
-  });
-
-  it("starts the step's timer", () => {
+  it("starts the step's timer in cook mode, not the corner", () => {
     render(
       <>
         <CookPage cook="light" />
         <TimerPill />
       </>
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Step 5: Wait for grey' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Start 30-minute timer' }));
+    fireEvent.click(screen.getByRole('button', { name: /Wait for grey/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cook from this step' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Timer · 30 min.*Start$/ }));
 
-    const pill = screen.getByRole('status');
-    expect(pill).toHaveTextContent('30:00');
-    expect(pill).toHaveTextContent('Chimney');
+    expect(screen.getByRole('button', { name: /^Chimney.*30:00.*Stop$/ })).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Leave cook mode' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Chimney');
   });
 
   it('shows the short ribs’ day', () => {
