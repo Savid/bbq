@@ -1,4 +1,15 @@
-/** The steak doneness slider's scale. */
+/** Steak doneness: Weber's numbers, the steak cook's choices and the doneness slider's scale. */
+
+export type Doneness = 'rare' | 'medium-rare' | 'medium' | 'medium-well' | 'well';
+
+/** Weber's take-off and after-rest centre temperatures (°C) for steak or lamb. */
+export const STEAK_DONENESS: readonly { key: Doneness; name: string; off: number; aim: number }[] = [
+  { key: 'rare', name: 'Rare', off: 46, aim: 49 },
+  { key: 'medium-rare', name: 'Medium-rare', off: 51, aim: 54 },
+  { key: 'medium', name: 'Medium', off: 57, aim: 60 },
+  { key: 'medium-well', name: 'Medium-well', off: 63, aim: 66 },
+  { key: 'well', name: 'Well done', off: 65, aim: 68 },
+];
 
 export const DONENESS_MIN = 44;
 export const DONENESS_MAX = 72;

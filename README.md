@@ -1,14 +1,16 @@
 # bbq
 
 A field guide to the 57 cm Weber Master-Touch charcoal kettle, written for
-Australia (Heat Beads, °C, en-AU). It steps through lighting a chimney, steak,
-chicken wings, a whole roast chicken and cherry-smoked beef short ribs, with
-side-cutaway and top-down drawings of the kettle that change at every step,
-one-tap timers, and arrow-key and swipe stepping. Beside the cooks: a parts
-diagram, a drip tray guide, heat control by Heat Beads weight or Weber
-briquette count, a doneness slider and temperature cheat sheet, a smoking wood
-guide, troubleshooting, a cook planner that works back from dinner, and
-shutdown and fire-ban rules.
+Australia (Heat Beads, °C, en-AU). Each cook (lighting a chimney, steak,
+chicken wings, a whole roast chicken, cherry-smoked beef short ribs) starts as
+a docket: a few questions, such as how thick the steak is, how done you like
+it, the fuel and when you eat. The answers make the run sheet: every step with
+its clock time worked back from dinner, its timer and the number to take the
+meat off at, drawn side-cutaway and top-down on the kettle and stepped by
+button, arrow key or swipe. Beside the cooks: a parts diagram, a drip tray
+guide, heat control by setup, Heat Beads weight or Weber briquette count, a
+"what's my number?" temperature picker with a doneness slider, a smoking wood
+guide by meat, troubleshooting by symptom, and shutdown and fire-ban rules.
 
 It is built on [savid/skeleton](https://github.com/savid/skeleton): a Go
 daemon (`bbqd`) serving a spec-first HTTP API and the embedded React UI from
@@ -19,8 +21,10 @@ one static binary. Rules and layout: [AGENTS.md](AGENTS.md),
 
 - **Content.** Every cook, part, temperature, wood and fix is data under
   `web/src/lib/guide/`, with its sources listed in `reference.ts` and shown at
-  the foot of every page. A cook is a list of steps, each a change to the
-  kettle's state (`kettle.ts`); the drawings render that state.
+  the foot of every page. A cook asks its docket questions and builds its
+  steps from the answers (`cooks.ts`); each step is a change to the kettle's
+  state (`kettle.ts`), which the drawings render, and an expected length,
+  from which `schedule.ts` works out the clock times.
 - **Drawings.** `web/src/components/Graphics/KettleStage/`: the 57 cm
   Master-Touch side-on and from above, as line drawings after ISO 128, drawn
   as a list of layers so a position between two steps tweens them
@@ -31,11 +35,12 @@ one static binary. Rules and layout: [AGENTS.md](AGENTS.md),
   slider or the drawing itself, press play, or step with the buttons and
   arrow keys (`web/src/pages/cook/hooks/useScrubber.ts`).
 - **Pages.** One route per lesson under `web/src/routes/`; the steppers share
-  `web/src/pages/cook/`. Where you were in each cook and the planner's choice
-  are kept in `localStorage`.
+  `web/src/pages/cook/`. Each cook's docket and the step you're on are kept
+  in `localStorage`, so a cook under way survives a reload.
 - **Look.** A dense technical manual: one warm-grey scale, hairline borders,
-  Geist Sans and Mono on a 14 px base, a sidebar with every page, and spec
-  tables over prose (`web/src/styles/tokens.css`).
+  Geist Sans and Mono on a 14 px base, a sidebar with every page (a menu on a
+  phone), and spec tables over prose (`web/src/styles/tokens.css`). On a
+  phone a cook keeps Back, Next and the running timer in a bar at the thumb.
 
 ## Quick start
 

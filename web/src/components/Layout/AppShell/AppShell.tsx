@@ -1,4 +1,4 @@
-import { useEffect, useRef, type JSX } from 'react';
+import { useState, type JSX } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
 import { ServerStatus } from '@/components/Feedback/ServerStatus';
 import { TimerPill } from '@/components/Feedback/TimerPill';
@@ -54,43 +54,52 @@ function NavLink({ lessonKey }: { lessonKey: LessonKey }): JSX.Element {
   );
 }
 
-/** The phone's lesson strip: every page in one scrolling row, the current one kept in view. */
-function LessonStrip({ current }: { current: LessonKey | undefined }): JSX.Element {
-  const stripRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    stripRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
-  }, [current]);
+/** The phone's menu: every page by group, in a panel under the header; it closes when you go somewhere. */
+function MobileMenu({ pathname }: { pathname: string }): JSX.Element {
+  // Open for the page it was opened on, so following a link closes it.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
 
   return (
-    <nav
-      ref={stripRef}
-      aria-label="Lessons"
-      className="flex gap-1 overflow-x-auto border-t border-border px-3 py-1.5 lg:hidden"
-    >
-      {GROUPS.map((g, gi) => (
-        <div key={g.key} className="flex shrink-0 items-center gap-1">
-          {gi > 0 && <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />}
-          {g.lessons.map(key => (
-            <Link
-              key={key}
-              to={lesson(key).path}
-              className="flex h-7 shrink-0 items-center rounded-md px-2 text-secondary whitespace-nowrap"
-              activeProps={{ className: 'bg-foreground font-medium text-background' }}
-              inactiveProps={{ className: 'text-muted' }}
-            >
-              {lesson(key).name}
-            </Link>
+    <div className="ml-auto lg:hidden">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="mobile-menu"
+        onClick={() => setOpenOn(open ? null : pathname)}
+        className="flex h-9 items-center gap-1.5 rounded-md px-2.5 text-secondary font-medium hover:bg-sunken"
+      >
+        <Icon name={open ? 'x' : 'menu'} className="size-5" />
+        Menu
+      </button>
+      {open && (
+        <nav
+          id="mobile-menu"
+          aria-label="Lessons"
+          className="absolute inset-x-0 top-full grid grid-cols-2 gap-4 border-b border-border bg-background p-4 shadow-float motion-safe:animate-fade-in sm:grid-cols-3"
+        >
+          {GROUPS.map(g => (
+            <div key={g.key}>
+              <p className="mb-1 text-caption font-medium text-muted">{g.name}</p>
+              <ul>
+                {g.lessons.map(key => (
+                  <li key={key}>
+                    <NavLink lessonKey={key} />
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </div>
-      ))}
-    </nav>
+        </nav>
+      )}
+    </div>
   );
 }
 
 /**
  * The frame round every page: a slim header with the mark and where you are,
- * every lesson in the sidebar (a scrolling strip on a phone), the kitchen
- * timer, and the sources and server status at the foot.
+ * every lesson in the sidebar (a menu on a phone), the kitchen timer, and
+ * the sources and server status at the foot.
  */
 export function AppShell({ connection, children }: AppShellProps): JSX.Element {
   const { pathname } = useLocation();
@@ -98,7 +107,7 @@ export function AppShell({ connection, children }: AppShellProps): JSX.Element {
   const group = current ? groupOf(current.key) : undefined;
 
   return (
-    <div className="min-h-screen">
+    <div className="group/shell min-h-screen">
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-accent px-3 py-1.5 text-accent-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
@@ -119,8 +128,8 @@ export function AppShell({ connection, children }: AppShellProps): JSX.Element {
               <span className="truncate font-medium">{current.name}</span>
             </p>
           )}
+          <MobileMenu pathname={pathname} />
         </div>
-        <LessonStrip current={current?.key} />
       </header>
 
       <div className="mx-auto flex max-w-wide">

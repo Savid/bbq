@@ -78,12 +78,14 @@ function Figure({
   hidden,
   viewBox,
   ratio,
+  compact,
   children,
 }: {
   label: string;
   hidden: boolean;
   viewBox: readonly number[];
   ratio: 'side' | 'top';
+  compact: boolean;
   children: ReactNode;
 }): JSX.Element {
   return (
@@ -94,10 +96,19 @@ function Figure({
         hidden && 'hidden'
       )}
     >
-      <svg viewBox={viewBox.join(' ')} role="group" aria-label={label} className="block h-auto w-full">
+      <svg
+        viewBox={viewBox.join(' ')}
+        role="group"
+        aria-label={label}
+        className={clsx('block w-full', compact ? 'h-auto max-sm:h-52' : 'h-auto')}
+      >
         {children}
       </svg>
-      <figcaption className="border-t border-border px-3 py-1 text-caption text-muted">{label}</figcaption>
+      <figcaption
+        className={clsx('border-t border-border px-3 py-1 text-caption text-muted', compact && 'max-sm:hidden')}
+      >
+        {label}
+      </figcaption>
     </figure>
   );
 }
@@ -114,6 +125,7 @@ export function KettleStage({
   notes = true,
   parts,
   only,
+  compact = false,
   onSwipe,
 }: KettleStageProps): JSX.Element {
   const prefix = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -205,6 +217,7 @@ export function KettleStage({
           hidden={only ? only !== 'side' : single && view !== 'side'}
           viewBox={sideBox}
           ratio="side"
+          compact={compact}
         >
           <Defs prefix={prefix} />
           <SideView state={state} next={next} mix={mix} paint={paint} />
@@ -216,6 +229,7 @@ export function KettleStage({
           hidden={only ? only !== 'top' : single && view !== 'top'}
           viewBox={TOP_BOX}
           ratio="top"
+          compact={compact}
         >
           <TopView state={state} next={next} mix={mix} />
           {notesFor('top', topNotes(labelled))}

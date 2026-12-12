@@ -1,5 +1,8 @@
 /** The look-up content: fuel, temperatures, woods, fixes, drip trays and the shutdown. */
 
+import { STEAK_DONENESS } from './doneness';
+import type { KettleState } from './kettle';
+
 interface FuelRow {
   level: string;
   /** Weber briquettes, a count range. */
@@ -67,6 +70,55 @@ export const HEAT_BEADS_FUEL: readonly { title: string; rows: readonly HeatBeads
   },
 ];
 
+/** The four ways to lay the fire, each with its heat and how much to light, from the tables above and the cooks. */
+export const HEAT_SETUPS: readonly {
+  key: 'direct' | 'one' | 'two' | 'snake';
+  name: string;
+  usedFor: string;
+  heat: string;
+  heatBeads: string;
+  weber: string;
+  /** The fire as the drawing shows it, over the base kettle. */
+  state: Partial<KettleState>;
+}[] = [
+  {
+    key: 'direct',
+    name: 'Direct, one side',
+    usedFor: 'Steak, burgers, sausages',
+    heat: '250–290 °C',
+    heatBeads: '3 kg, a full chimney',
+    weber: '45–50 briquettes',
+    state: { coals: 'bank', grate: true },
+  },
+  {
+    key: 'one',
+    name: 'One basket',
+    usedFor: 'Wings: hot indirect, food over a drip tray',
+    heat: '190–220 °C',
+    heatBeads: 'one Char-Basket, heaped',
+    weber: '22–24 briquettes',
+    state: { coals: 'b1', pan: 'dripR', grate: true },
+  },
+  {
+    key: 'two',
+    name: 'Two baskets',
+    usedFor: 'Whole chicken, roasts: tray between',
+    heat: '190–230 °C',
+    heatBeads: '3 kg, both baskets level',
+    weber: '18–20 a basket',
+    state: { coals: 'b2', pan: 'dripC', grate: true, vent: 'c' },
+  },
+  {
+    key: 'snake',
+    name: 'Snake',
+    usedFor: 'Short ribs, brisket: low and slow',
+    heat: '110–135 °C',
+    heatBeads: 'about 6 lit on the head',
+    weber: '8–10 lit on the head',
+    state: { coals: 'snake', burn: 0.07, chunks: true, pan: 'water', grate: true },
+  },
+];
+
 export const HEAT_RULES: readonly { title: string; text: string }[] = [
   {
     title: 'Bottom vents feed the fire',
@@ -94,35 +146,96 @@ export const HEAT_RULES: readonly { title: string; text: string }[] = [
   },
 ];
 
+export type MeatGroup = 'Steak or lamb' | 'Pork' | 'Chicken' | 'Mince' | 'Low and slow';
+
 export interface MeatTemp {
+  group: MeatGroup;
   food: string;
+  /** The row's name inside its group, such as "Medium-rare". */
+  short: string;
   off: string;
   target: string;
   note: string;
 }
 
 export const MEAT_TEMPS: readonly MeatTemp[] = [
-  { food: 'Steak or lamb, rare', off: '46 °C', target: '49 °C', note: 'Rest 5 minutes' },
-  { food: 'Steak or lamb, medium-rare', off: '51 °C', target: '54 °C', note: 'Rest 5 minutes' },
-  { food: 'Steak or lamb, medium', off: '57 °C', target: '60 °C', note: 'Rest 5 minutes' },
-  { food: 'Steak or lamb, medium-well', off: '63 °C', target: '66 °C', note: 'Rest 5 minutes' },
-  { food: 'Steak or lamb, well done', off: '65 °C', target: '68 °C+', note: 'Rest 5 minutes' },
+  ...STEAK_DONENESS.map(d => ({
+    group: 'Steak or lamb' as const,
+    food: `Steak or lamb, ${d.name.toLowerCase()}`,
+    short: d.name,
+    off: `${d.off} °C`,
+    target: d.key === 'well' ? `${d.aim} °C+` : `${d.aim} °C`,
+    note: 'Rest 5 minutes',
+  })),
   {
+    group: 'Steak or lamb',
     food: 'Marinated or tenderised steak',
+    short: 'Marinated',
     off: '75 °C',
     target: '75 °C',
     note: 'Needle-tenderised or moisture-enhanced meat too',
   },
-  { food: 'Pork, medium-rare', off: '63 °C', target: '63 °C', note: 'Rest 3 minutes (Australian Pork)' },
-  { food: 'Pork, medium', off: '71 °C', target: '71 °C', note: 'Australian Pork' },
-  { food: 'Pork belly, or pork well done', off: '77 °C', target: '77 °C', note: 'Australian Pork’s minimum for belly' },
-  { food: 'Burgers, sausages, mince', off: '75 °C', target: '75 °C', note: 'Cooked right through' },
-  { food: 'Chicken, whole or pieces', off: '75 °C', target: '75 °C', note: 'Thickest part of the thigh, off the bone' },
-  { food: 'Chicken wings', off: '77–80 °C', target: '77–80 °C', note: '75 °C is safe; hotter is more tender' },
-  { food: 'Pork shoulder, pulled', off: '93–95 °C', target: 'Probe-tender', note: 'Weber AU’s range' },
-  { food: 'Beef short ribs', off: '94–97 °C', target: 'Probe-tender', note: 'Rest wrapped 30–60 minutes' },
   {
+    group: 'Pork',
+    food: 'Pork, medium-rare',
+    short: 'Medium-rare',
+    off: '63 °C',
+    target: '63 °C',
+    note: 'Rest 3 minutes (Australian Pork)',
+  },
+  { group: 'Pork', food: 'Pork, medium', short: 'Medium', off: '71 °C', target: '71 °C', note: 'Australian Pork' },
+  {
+    group: 'Pork',
+    food: 'Pork belly, or pork well done',
+    short: 'Belly, well done',
+    off: '77 °C',
+    target: '77 °C',
+    note: 'Australian Pork’s minimum for belly',
+  },
+  {
+    group: 'Mince',
+    food: 'Burgers, sausages, mince',
+    short: 'Burgers, sausages',
+    off: '75 °C',
+    target: '75 °C',
+    note: 'Cooked right through',
+  },
+  {
+    group: 'Chicken',
+    food: 'Chicken, whole or pieces',
+    short: 'Whole or pieces',
+    off: '75 °C',
+    target: '75 °C',
+    note: 'Thickest part of the thigh, off the bone',
+  },
+  {
+    group: 'Chicken',
+    food: 'Chicken wings',
+    short: 'Wings',
+    off: '77–80 °C',
+    target: '77–80 °C',
+    note: '75 °C is safe; hotter is more tender',
+  },
+  {
+    group: 'Low and slow',
+    food: 'Pork shoulder, pulled',
+    short: 'Pulled pork',
+    off: '93–95 °C',
+    target: 'Probe-tender',
+    note: 'Weber AU’s range',
+  },
+  {
+    group: 'Low and slow',
+    food: 'Beef short ribs',
+    short: 'Short ribs',
+    off: '94–97 °C',
+    target: 'Probe-tender',
+    note: 'Rest wrapped 30–60 minutes',
+  },
+  {
+    group: 'Low and slow',
     food: 'Brisket',
+    short: 'Brisket',
     off: '94–96 °C',
     target: 'Probe-tender',
     note: 'The flat; the point runs 98–99 °C. Rest in a dry esky 2–4 hours',
@@ -302,7 +415,10 @@ export const WOOD_NEVER: readonly string[] = [
   'Green, wet or mouldy wood, and offcuts you can’t identify.',
 ];
 
+export type FixArea = 'The fire' | 'Smoke and gauges' | 'The food';
+
 export interface Fix {
+  area: FixArea;
   problem: string;
   why: string;
   fixes: readonly string[];
@@ -310,6 +426,7 @@ export interface Fix {
 
 export const FIXES: readonly Fix[] = [
   {
+    area: 'The fire',
     problem: 'Too hot on a low and slow',
     why: 'Too many lit beads at the start, or too much air.',
     fixes: [
@@ -319,6 +436,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'The fire',
     problem: 'Too cold, or the fire’s fading',
     why: 'Not enough air, ash blocking the vents, or the snake has burnt out.',
     fixes: [
@@ -328,6 +446,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'The fire',
     problem: 'Flare-ups',
     why: 'Fat dripping onto hot coals, with plenty of air.',
     fixes: [
@@ -337,6 +456,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'Smoke and gauges',
     problem: 'Food tastes bitter',
     why: 'Thick white smoke from too much wood, wet wood, or choked vents.',
     fixes: [
@@ -346,6 +466,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'Smoke and gauges',
     problem: 'Temp jumped when the wood caught',
     why: 'A chunk catching fire gives a short spike.',
     fixes: [
@@ -354,6 +475,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'Smoke and gauges',
     problem: 'Dome gauge and probe disagree',
     why: 'The lid gauge reads air high in the dome, not at the food.',
     fixes: [
@@ -363,6 +485,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'The fire',
     problem: 'Chimney won’t get going',
     why: 'Firelighters blown out, damp beads, or closed vents.',
     fixes: [
@@ -372,6 +495,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'The food',
     problem: 'Steak’s grey, no crust',
     why: 'Not hot enough, or the steak was wet.',
     fixes: [
@@ -380,6 +504,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'The food',
     problem: 'Wing skin is rubbery',
     why: 'Too much moisture, or the kettle ran too cool.',
     fixes: [
@@ -388,6 +513,7 @@ export const FIXES: readonly Fix[] = [
     ],
   },
   {
+    area: 'The food',
     problem: 'Ribs done early, or way behind',
     why: 'Every rack is different; the stall can last hours.',
     fixes: [

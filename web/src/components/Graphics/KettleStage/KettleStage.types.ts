@@ -18,6 +18,8 @@ export interface KettleStageProps {
   };
   /** Draw only this view, on every screen. */
   only?: View;
+  /** On a phone, draw shorter and drop the caption, to leave room for the step under it. */
+  compact?: boolean;
   /** A sideways swipe on the drawings: 1 for next, -1 for back. */
   onSwipe?: (direction: 1 | -1) => void;
 }

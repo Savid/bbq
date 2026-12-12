@@ -1,4 +1,4 @@
-/** The guide's pages, in reading order, and the four groups the navigation shows. */
+/** The guide's pages, in reading order, and the three groups the navigation shows. */
 
 export type LessonKey =
   | 'kettle'
@@ -12,7 +12,6 @@ export type LessonKey =
   | 'temps'
   | 'wood'
   | 'fix'
-  | 'plan'
   | 'finish';
 
 export type IconName =
@@ -32,6 +31,7 @@ export type IconName =
   | 'flame'
   | 'book'
   | 'x'
+  | 'menu'
   | 'arrow'
   | 'back'
   | 'sun'
@@ -50,7 +50,6 @@ type LessonPath =
   | '/temps'
   | '/wood'
   | '/fix'
-  | '/plan'
   | '/finish';
 
 export interface Lesson {
@@ -73,11 +72,10 @@ const LESSONS: readonly Lesson[] = [
   { key: 'temps', name: 'Temps', icon: 'temps', path: '/temps' },
   { key: 'wood', name: 'Wood', icon: 'wood', path: '/wood' },
   { key: 'fix', name: 'Fix it', icon: 'fix', path: '/fix' },
-  { key: 'plan', name: 'Planner', icon: 'plan', path: '/plan' },
   { key: 'finish', name: 'Shut down', icon: 'finish', path: '/finish' },
 ];
 
-type GroupKey = 'basics' | 'cook' | 'look' | 'plan';
+type GroupKey = 'basics' | 'cook' | 'look';
 
 export interface Group {
   key: GroupKey;
@@ -87,10 +85,9 @@ export interface Group {
 }
 
 export const GROUPS: readonly Group[] = [
-  { key: 'basics', name: 'Basics', icon: 'kettle', lessons: ['kettle', 'light', 'drip-tray', 'heat', 'finish'] },
   { key: 'cook', name: 'Cook', icon: 'flame', lessons: ['steak', 'wings', 'chicken', 'short-ribs'] },
+  { key: 'basics', name: 'Basics', icon: 'kettle', lessons: ['light', 'kettle', 'drip-tray', 'heat', 'finish'] },
   { key: 'look', name: 'Look up', icon: 'book', lessons: ['temps', 'wood', 'fix'] },
-  { key: 'plan', name: 'Plan', icon: 'plan', lessons: ['plan'] },
 ];
 
 export function lesson(key: LessonKey): Lesson {

@@ -2,14 +2,9 @@ import { useEffect, useState, type JSX } from 'react';
 import clsx from 'clsx';
 import { Icon } from '@/components/Graphics/Icon';
 import { useTimer, type RunningTimer } from '@/hooks/useTimer';
+import { formatClock } from '@/lib/format';
 
 const RING = 2 * Math.PI * 13;
-
-function clock(left: number): string {
-  const mm = String(Math.floor((left % 3600) / 60)).padStart(2, '0');
-  const ss = String(left % 60).padStart(2, '0');
-  return left >= 3600 ? `${Math.floor(left / 3600)}:${mm}:${ss}` : `${mm}:${ss}`;
-}
 
 function secondsLeft(timer: RunningTimer, now: number): number {
   return Math.max(0, Math.ceil((timer.endsAt - now) / 1000));
@@ -43,7 +38,7 @@ export function TimerPill(): JSX.Element | null {
       role="status"
       aria-live="polite"
       className={clsx(
-        'fixed right-3 bottom-3 z-50 flex items-center gap-2.5 rounded-lg border bg-surface py-1.5 pr-1.5 pl-2 shadow-float motion-safe:animate-fade-in',
+        'fixed right-3 bottom-3 z-50 flex items-center gap-2.5 rounded-lg border bg-surface py-1.5 pr-1.5 pl-2 shadow-float motion-safe:animate-fade-in group-has-data-cookbar/shell:max-lg:hidden',
         done ? 'border-accent' : 'border-border'
       )}
     >
@@ -61,7 +56,7 @@ export function TimerPill(): JSX.Element | null {
         />
       </svg>
       <div className="min-w-0">
-        <p className={clsx('font-mono text-title font-medium', done && 'text-accent')}>{clock(left)}</p>
+        <p className={clsx('font-mono text-title font-medium', done && 'text-accent')}>{formatClock(left)}</p>
         <p className="max-w-40 truncate text-caption text-muted">{done ? `Time: ${timer.label}` : timer.label}</p>
       </div>
       <button

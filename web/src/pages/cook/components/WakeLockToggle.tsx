@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type JSX } from 'react';
  * Keeps the screen awake while you cook, where the browser allows it. The
  * browser drops the lock when the tab is hidden; it comes back on return.
  */
-export function WakeLockToggle(): JSX.Element | null {
-  const [on, setOn] = useState(false);
+export function WakeLockToggle({ initial = false }: { initial?: boolean }): JSX.Element | null {
+  const [on, setOn] = useState(initial);
   const lockRef = useRef<WakeLockSentinel | null>(null);
   const supported = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
 

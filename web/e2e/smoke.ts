@@ -88,8 +88,10 @@ async function check(url: string): Promise<string[]> {
     await page.getByText('live', { exact: true }).waitFor({ timeout: TIMEOUT_MS });
     await page.getByText('Last answer').waitFor({ timeout: TIMEOUT_MS });
 
-    // A cook steps under the policy: the drawings repaint and the timer starts.
+    // A cook starts and steps under the policy: the drawings repaint and the timer starts.
     await page.goto(`${url}/steak`);
+    await page.getByText('3 cm', { exact: true }).click();
+    await page.getByRole('button', { name: 'Start the cook' }).click();
     await page.getByRole('group', { name: 'Side cutaway' }).waitFor({ timeout: TIMEOUT_MS });
     await page.getByRole('button', { name: 'Next step' }).click();
     await page.getByText('Step 2 of 6').waitFor({ timeout: TIMEOUT_MS });

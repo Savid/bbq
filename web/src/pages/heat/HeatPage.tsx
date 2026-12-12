@@ -2,7 +2,9 @@ import { useState, type JSX } from 'react';
 import clsx from 'clsx';
 import { NextLesson } from '@/components/Layout/NextLesson';
 import { PageHeader } from '@/components/Layout/PageHeader';
-import { HEAT_BEADS_FUEL, HEAT_RULES, WEBER_FUEL } from '@/lib/guide/reference';
+import { KettleStage } from '@/components/Graphics/KettleStage';
+import { BASE } from '@/lib/guide/kettle';
+import { HEAT_BEADS_FUEL, HEAT_RULES, HEAT_SETUPS, WEBER_FUEL } from '@/lib/guide/reference';
 
 type Fuel = 'heat-beads' | 'weber';
 
@@ -49,6 +51,61 @@ function FuelTable({ title, rows }: { title: string; rows: readonly Row[] }): JS
   );
 }
 
+/** What are you setting up? Pick the fire and see it from above, with its heat and how much to light. */
+function Setups(): JSX.Element {
+  const [key, setKey] = useState<(typeof HEAT_SETUPS)[number]['key']>('direct');
+  const setup = HEAT_SETUPS.find(s => s.key === key) ?? HEAT_SETUPS[0];
+  if (!setup) throw new Error('no heat setups');
+  return (
+    <section aria-labelledby="setups" className="mt-4 rounded-lg border border-border bg-surface p-4">
+      <h2 id="setups" className="text-caption text-muted">
+        What are you setting up?
+      </h2>
+      <div role="group" aria-label="Setup" className="mt-1 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+        {HEAT_SETUPS.map(s => (
+          <button
+            key={s.key}
+            type="button"
+            aria-pressed={s.key === key}
+            onClick={() => setKey(s.key)}
+            className={clsx(
+              'h-10 rounded-md border px-3 text-secondary font-medium',
+              s.key === key
+                ? 'border-foreground bg-foreground text-background'
+                : 'border-border bg-surface hover:border-border-strong'
+            )}
+          >
+            {s.name}
+          </button>
+        ))}
+      </div>
+      <div className="mt-4 grid items-center gap-4 sm:grid-cols-12">
+        <div className="sm:col-span-5 [&_figcaption]:hidden">
+          <KettleStage state={{ ...BASE, ...setup.state }} only="top" />
+        </div>
+        <dl aria-live="polite" className="grid grid-cols-2 gap-x-4 gap-y-3 sm:col-span-7">
+          <div className="col-span-2">
+            <dt className="text-caption text-muted">For</dt>
+            <dd className="text-secondary font-medium">{setup.usedFor}</dd>
+          </div>
+          <div className="col-span-2">
+            <dt className="text-caption text-muted">At the grate</dt>
+            <dd className="font-mono text-display font-medium text-accent">{setup.heat}</dd>
+          </div>
+          <div>
+            <dt className="text-caption text-muted">Heat Beads</dt>
+            <dd className="text-secondary font-medium">{setup.heatBeads}</dd>
+          </div>
+          <div>
+            <dt className="text-caption text-muted">Weber briquettes</dt>
+            <dd className="text-secondary font-medium">{setup.weber}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  );
+}
+
 /** How much fuel for how much heat, and what the vents and lid do. */
 export function HeatPage(): JSX.Element {
   const [fuel, setFuel] = useState<Fuel>('heat-beads');
@@ -77,7 +134,8 @@ export function HeatPage(): JSX.Element {
   return (
     <div>
       <PageHeader title="Heat control" summary="The amount of fuel sets the heat. The vents only fine-tune it." />
-      <div className="mt-4 grid gap-8 xl:grid-cols-12">
+      <Setups />
+      <div className="mt-8 grid gap-8 xl:grid-cols-12">
         <section aria-label="Fuel" className="xl:col-span-7">
           <div role="group" aria-label="Fuel" className="inline-flex gap-px rounded-md border border-border bg-border">
             {(

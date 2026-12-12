@@ -17,7 +17,6 @@ import { Route as FixRouteImport } from './routes/fix'
 import { Route as HeatRouteImport } from './routes/heat'
 import { Route as KettleRouteImport } from './routes/kettle'
 import { Route as LightRouteImport } from './routes/light'
-import { Route as PlanRouteImport } from './routes/plan'
 import { Route as ShortRibsRouteImport } from './routes/short-ribs'
 import { Route as SteakRouteImport } from './routes/steak'
 import { Route as TempsRouteImport } from './routes/temps'
@@ -64,11 +63,6 @@ const LightRoute = LightRouteImport.update({
   path: '/light',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PlanRoute = PlanRouteImport.update({
-  id: '/plan',
-  path: '/plan',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ShortRibsRoute = ShortRibsRouteImport.update({
   id: '/short-ribs',
   path: '/short-ribs',
@@ -104,7 +98,6 @@ export interface FileRoutesByFullPath {
   '/heat': typeof HeatRoute
   '/kettle': typeof KettleRoute
   '/light': typeof LightRoute
-  '/plan': typeof PlanRoute
   '/short-ribs': typeof ShortRibsRoute
   '/steak': typeof SteakRoute
   '/temps': typeof TempsRoute
@@ -120,7 +113,6 @@ export interface FileRoutesByTo {
   '/heat': typeof HeatRoute
   '/kettle': typeof KettleRoute
   '/light': typeof LightRoute
-  '/plan': typeof PlanRoute
   '/short-ribs': typeof ShortRibsRoute
   '/steak': typeof SteakRoute
   '/temps': typeof TempsRoute
@@ -137,7 +129,6 @@ export interface FileRoutesById {
   '/heat': typeof HeatRoute
   '/kettle': typeof KettleRoute
   '/light': typeof LightRoute
-  '/plan': typeof PlanRoute
   '/short-ribs': typeof ShortRibsRoute
   '/steak': typeof SteakRoute
   '/temps': typeof TempsRoute
@@ -155,7 +146,6 @@ export interface FileRouteTypes {
     | '/heat'
     | '/kettle'
     | '/light'
-    | '/plan'
     | '/short-ribs'
     | '/steak'
     | '/temps'
@@ -171,7 +161,6 @@ export interface FileRouteTypes {
     | '/heat'
     | '/kettle'
     | '/light'
-    | '/plan'
     | '/short-ribs'
     | '/steak'
     | '/temps'
@@ -187,7 +176,6 @@ export interface FileRouteTypes {
     | '/heat'
     | '/kettle'
     | '/light'
-    | '/plan'
     | '/short-ribs'
     | '/steak'
     | '/temps'
@@ -204,7 +192,6 @@ export interface RootRouteChildren {
   HeatRoute: typeof HeatRoute
   KettleRoute: typeof KettleRoute
   LightRoute: typeof LightRoute
-  PlanRoute: typeof PlanRoute
   ShortRibsRoute: typeof ShortRibsRoute
   SteakRoute: typeof SteakRoute
   TempsRoute: typeof TempsRoute
@@ -270,13 +257,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LightRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/plan': {
-      id: '/plan'
-      path: '/plan'
-      fullPath: '/plan'
-      preLoaderRoute: typeof PlanRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/short-ribs': {
       id: '/short-ribs'
       path: '/short-ribs'
@@ -324,7 +304,6 @@ const rootRouteChildren: RootRouteChildren = {
   HeatRoute: HeatRoute,
   KettleRoute: KettleRoute,
   LightRoute: LightRoute,
-  PlanRoute: PlanRoute,
   ShortRibsRoute: ShortRibsRoute,
   SteakRoute: SteakRoute,
   TempsRoute: TempsRoute,

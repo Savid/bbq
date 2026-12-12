@@ -106,7 +106,8 @@
 
   /* Content widths and the columns of the layout. */
   --container-nav: 13rem;
-  --container-steps: 22rem;
+  /* The step card and run sheet beside a cook's drawing. */
+  --container-steps: 26rem;
   --container-narrow: 42rem;
   --container-page: 64rem;
   --container-wide: 90rem;

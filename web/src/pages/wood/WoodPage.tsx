@@ -1,18 +1,52 @@
-import type { JSX } from 'react';
+import { useState, type JSX } from 'react';
 import clsx from 'clsx';
 import { NextLesson } from '@/components/Layout/NextLesson';
 import { PageHeader } from '@/components/Layout/PageHeader';
 import { WOOD_HOW_TO, WOOD_NEVER, WOODS } from '@/lib/guide/reference';
 
-/** Smoking woods as one spec table, strength on a five-step meter. */
+const MEATS = ['Beef', 'Pork', 'Lamb', 'Chicken', 'Seafood'] as const;
+type Meat = (typeof MEATS)[number] | 'Any';
+
+/** What are you smoking? Pick the meat and the table keeps only the woods for it, mildest first. */
 export function WoodPage(): JSX.Element {
+  const [meat, setMeat] = useState<Meat>('Any');
+  const woods =
+    meat === 'Any'
+      ? WOODS
+      : WOODS.filter(w => w.bestWith.toLowerCase().includes(meat.toLowerCase())).toSorted((a, b) => a.level - b.level);
   return (
     <div>
       <PageHeader
         title="Smoking wood guide"
         summary="Match the wood’s strength to the meat. Cherry is the safe all-rounder; strong woods go in one or two chunks at a time."
       />
-      <table className="mt-4 w-full border-collapse text-left text-secondary">
+      <div role="group" aria-label="What are you smoking?" className="mt-4">
+        <p className="text-caption text-muted">What are you smoking?</p>
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          {(['Any', ...MEATS] as const).map(m => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={meat === m}
+              onClick={() => setMeat(m)}
+              className={clsx(
+                'h-9 rounded-md border px-3 text-secondary font-medium',
+                meat === m
+                  ? 'border-foreground bg-foreground text-background'
+                  : 'border-border bg-surface hover:border-border-strong'
+              )}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+        <p aria-live="polite" className="mt-2 text-caption text-muted">
+          {meat === 'Any'
+            ? `All ${WOODS.length} woods.`
+            : `${woods.length} woods for ${meat.toLowerCase()}, mildest first.`}
+        </p>
+      </div>
+      <table className="mt-2 w-full border-collapse text-left text-secondary">
         <thead>
           <tr className="border-b border-border text-caption text-muted">
             <th className="py-1.5 pr-3 font-medium">Wood</th>
@@ -22,7 +56,7 @@ export function WoodPage(): JSX.Element {
           </tr>
         </thead>
         <tbody>
-          {WOODS.map(w => (
+          {woods.map(w => (
             <tr key={w.name} className="border-b border-border align-top">
               <td className="py-1.5 pr-3">
                 <span className="font-medium">{w.name}</span>

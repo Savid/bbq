@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clockAt, parseTime, PLANS } from './planner';
+import { planFor } from './cooks';
+import { clockAt, duration, offsets, parseTime } from './schedule';
 
 describe('parseTime', () => {
   it('reads a 24-hour time and rejects anything else', () => {
@@ -17,12 +18,24 @@ describe('clockAt', () => {
   });
 
   it('crosses midnight into the day before', () => {
-    // Lunch at 12:30 for short ribs means lighting up 12 h 40 min earlier.
-    const first = PLANS['short-ribs'].items[0]?.offset ?? 0;
-    expect(clockAt(12 * 60 + 30, first)).toEqual({ label: '11:50 pm', daysBefore: 1 });
+    // Lunch at 12:30 for short ribs means lighting up the night before.
+    const { total } = offsets(planFor('short-ribs').steps);
+    expect(clockAt(12 * 60 + 30, -total)).toEqual({ label: '11:30 pm', daysBefore: 1 });
   });
 
   it('keeps an exact midnight on the meal day', () => {
     expect(clockAt(60, -60)).toEqual({ label: '12:00 am', daysBefore: 0 });
+  });
+});
+
+describe('offsets', () => {
+  it('starts each step when the ones before it are done', () => {
+    expect(offsets([{ minutes: 30 }, { minutes: 2 }, { minutes: 8 }])).toEqual({ starts: [0, 30, 32], total: 40 });
+  });
+});
+
+describe('duration', () => {
+  it('reads minutes, then hours and minutes', () => {
+    expect([45, 60, 65, 780].map(duration)).toEqual(['45 min', '1 h', '1 h 05 min', '13 h']);
   });
 });
