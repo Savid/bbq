@@ -8,6 +8,7 @@ import {
   settle,
   stepMarks,
   type Answers,
+  type Cook,
   type CookKey,
 } from './cooks';
 
@@ -118,6 +119,27 @@ describe('cooks', () => {
       'fire: Off, and fire it up',
       'food: Sear hard',
     ]);
+  });
+
+  it('times lamb by Weber’s chart and takes it off 3 °C under Australian Lamb’s doneness', () => {
+    const lamb = (answers: Answers): Cook => cookFor('lamb-chops', answers);
+    // Australian Lamb: medium-rare 60–65 °C, well done 75 °C.
+    expect(lamb({ doneness: 'medium-rare' }).readouts[0]).toMatchObject({ value: '60 °C', note: 'rests to 63 °C' });
+    expect(lamb({ doneness: 'well' }).readouts[0]?.value).toBe('72 °C');
+    // Weber: a 2 cm chop 4–6 minutes, turning once; loin chops start at 2.5 cm, cutlets at 2.
+    expect(lamb({ cut: 'cutlet' }).order).toBe('Cutlets · 2 cm · Medium-rare');
+    expect(lamb({ cut: 'cutlet' }).steps.find(s => s.title === 'Sear the first side')?.timer?.minutes).toBe(2);
+    expect(lamb({}).order).toBe('Loin chops · 2.5 cm · Medium-rare');
+    // Forequarter isn't served pink: a stored rare falls back to medium-well.
+    expect(lamb({ cut: 'forequarter', doneness: 'rare' }).order).toBe('Forequarter chops · 2 cm · Medium-well');
+    // Loin and forequarter render the fat first; cutlets go straight on.
+    expect(lamb({}).steps.some(s => s.title === 'Fat edge down first')).toBe(true);
+    expect(lamb({ cut: 'cutlet' }).steps.some(s => s.title === 'Fat edge down first')).toBe(false);
+    // A 4 cm chop finishes on the cool side, and the drawings show the chop picked.
+    const thick = lamb({ cut: 'cutlet', thickness: '4' });
+    const states = cookStates(thick);
+    const finish = thick.steps.findIndex(s => s.title === 'Finish on the cool side');
+    expect(states[finish]).toMatchObject({ food: 'chopsR', chop: 'cutlet' });
   });
 
   it('times the steak by Weber’s thickness chart', () => {

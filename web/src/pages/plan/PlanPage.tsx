@@ -11,7 +11,7 @@ import { parseTime, schedule } from '@/lib/guide/planner';
 import { editSession, readSession } from '@/lib/guide/session';
 
 type PlanKey = Exclude<CookKey, 'light'>;
-const PLAN_KEYS: readonly PlanKey[] = ['steak', 'wings', 'chicken', 'short-ribs'];
+const PLAN_KEYS: readonly PlanKey[] = ['steak', 'lamb-chops', 'wings', 'chicken', 'short-ribs'];
 
 interface Choice {
   cook: PlanKey;

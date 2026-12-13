@@ -19,7 +19,7 @@ export const WEBER_FUEL: readonly FuelGroup[] = [
     rows: [
       { level: 'High', count: [45, 50], usedFor: 'steak' },
       { level: 'Medium-high', count: [35, 40] },
-      { level: 'Medium', count: [30, 35] },
+      { level: 'Medium', count: [30, 35], usedFor: 'lamb chops' },
     ],
   },
   {
@@ -53,7 +53,7 @@ export const HEAT_BEADS_FUEL: readonly { title: string; rows: readonly HeatBeads
     title: 'Direct: food over the coals',
     rows: [
       { level: 'High', kg: 3, how: 'chimney full', usedFor: 'steak' },
-      { level: 'Medium', kg: 2.5 },
+      { level: 'Medium', kg: 2.5, usedFor: 'lamb chops' },
       { level: 'Low', kg: 2 },
     ],
   },
@@ -628,6 +628,31 @@ export const SOURCES: readonly { name: string; href: string }[] = [
   { name: 'BBQ Revolt: mustard or oil binder', href: 'https://bbqrevolt.com/guides/mustard-vs-oil-binder-for-ribs' },
   { name: 'Brisket & Bark: binders', href: 'https://brisketandbark.com/brisket-binder' },
   { name: 'MeatLogic: binder and dry-brine timing', href: 'https://meatlogic.co/articles/best-binder-for-brisket' },
+  {
+    name: 'Australian Lamb: how to tell when your lamb is done',
+    href: 'https://www.australianlamb.com.au/cooking/essential-techniques/how-to-tell-when-your-lamb-is-done',
+  },
+  {
+    name: 'Weber AU Smokey Joe handbook: lamb cutlets, fatty chops',
+    href: 'https://www.weber.com/cms-remote-assets/Smokey-Joe-HB-Rev-B-0325-1-W.pdf',
+  },
+  {
+    name: 'Weber AU curried lamb chops (4 cm loin chops)',
+    href: 'https://anz.weber.com/en-au/blogs/recipes/curried-lamb-chops-with-yoghurt-sauce',
+  },
+  {
+    name: 'Gourmet Traveller: forequarter and loin chops',
+    href: 'https://www.gourmettraveller.com.au/explainers/richard-gunners-tips-for-spring-lamb-2074',
+  },
+  {
+    name: 'Your Farmer BBQ forequarter chops',
+    href: 'https://yourfarmer.com.au/blogs/recipes/marinated-bbq-lamb-forequarter-chops',
+  },
+  { name: 'Amelia Park lamb forequarter chops', href: 'https://ameliapark.com.au/product/lamb-forequarter-chops' },
+  {
+    name: 'America’s Test Kitchen charcoal-grilled lamb chops',
+    href: 'https://www.americastestkitchen.com/recipes/5700-charcoal-grilled-loin-or-rib-lamb-chops',
+  },
   { name: 'AmazingRibs wings', href: 'https://amazingribs.com/dry-brined-grilled-chicken-wings/' },
   {
     name: 'Australian Beef doneness',

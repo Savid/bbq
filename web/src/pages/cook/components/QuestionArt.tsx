@@ -486,3 +486,39 @@ export function CoalPlan({ layout, lit }: { layout: string; lit: boolean }): JSX
     </svg>
   );
 }
+
+/** One lamb chop from above, raw (48 × 24): its meat, fat and bone, as the butcher cuts it. */
+export function ChopArt({ chop }: { chop: string }): JSX.Element {
+  const meat = 'fill-doneness-rare stroke-art-ink';
+  const fat = 'fill-art-food stroke-art-ink';
+  const bone = 'fill-art-fill stroke-art-ink';
+  return (
+    <svg viewBox="0 0 48 24" aria-hidden="true" className="h-6 w-12 overflow-visible">
+      {chop === 'cutlet' ? (
+        // The eye of the rack in its fat, and the Frenched bone.
+        <>
+          <rect x={22} y={10} width={23} height={4.4} rx={2.2} {...ink} className={bone} />
+          <ellipse cx={14} cy={12} rx={11} ry={9} {...ink} className={fat} />
+          <ellipse cx={13.4} cy={12.4} rx={7.6} ry={6} {...ink} className={meat} />
+        </>
+      ) : chop === 'forequarter' ? (
+        // Shoulder cut across: one big chop, a round bone and seams of fat.
+        <>
+          <path d="M4 13C4 5 13 2 23 2.6s19 4 19 10.4-7 9.6-19 9.6S4 20 4 13z" {...ink} className={fat} />
+          <path d="M7.4 13c0-6 7.6-8 15.6-7.6s15.6 3 15.6 7.6-6 7-15.6 7S7.4 18 7.4 13z" {...ink} className={meat} />
+          <path d="M11 15c5-3 9-3 13 0M26 8.4c3 2 6 2.4 9 1.6" {...ink} className="fill-none stroke-art-food" />
+          <circle cx={27} cy={13} r={3.4} {...ink} className={bone} />
+        </>
+      ) : (
+        // A loin chop: the T-bone between the eye and the fillet, and the fat tail.
+        <>
+          <path d="M30 14c5 0 11 2 14 7.4-6 1-11-1-15-4z" {...ink} className={fat} />
+          <rect x={3} y={3} width={30} height={17} rx={6.4} {...ink} className={fat} />
+          <rect x={5.6} y={5.6} width={14} height={12} rx={4.6} {...ink} className={meat} />
+          <rect x={23.4} y={5.6} width={7} height={12} rx={3} {...ink} className={meat} />
+          <path d="M20.4 5.6h2.4V19h-2.4zM16 3.4h11.2v2.4H16z" {...ink} className={bone} />
+        </>
+      )}
+    </svg>
+  );
+}

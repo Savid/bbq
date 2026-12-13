@@ -99,6 +99,8 @@ export const SIDE_FOOD_X: Record<Food, number> = {
   steakR: 410,
   wingsR: 410,
   wingsL: 230,
+  chopsL: 232,
+  chopsR: 410,
   ribs: 318,
   ribsCut: 318,
   chicken: 320,

@@ -4,7 +4,7 @@ import { SteakSection } from '@/components/Graphics/SteakSection';
 import { fireStep, pick, type Answers, type Cook, type Option, type Question } from '@/lib/guide/cooks';
 import { parseTime, type Schedule, type When } from '@/lib/guide/planner';
 import { STEAK_DONENESS } from '@/lib/guide/steak';
-import { ClockArt, CoalPlan, QuestionArt } from './QuestionArt';
+import { ChopArt, ClockArt, CoalPlan, QuestionArt } from './QuestionArt';
 import { Ticker } from './Ticker';
 
 interface DocketProps {
@@ -145,6 +145,7 @@ function Picture({
     return d ? <SteakSection celsius={d.final} className="w-full max-w-16" /> : null;
   }
   if (question.look === 'fire') return <CoalPlan layout={option.value} lit={picked} />;
+  if (question.look === 'chop') return <ChopArt chop={option.value} />;
   return null;
 }
 

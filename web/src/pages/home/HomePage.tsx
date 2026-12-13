@@ -9,7 +9,7 @@ import type { KettleState } from '@/lib/guide/kettle';
 import { lesson, type LessonKey } from '@/lib/guide/lessons';
 import { readSession } from '@/lib/guide/session';
 
-const COOK_TILES: readonly CookKey[] = ['steak', 'wings', 'chicken', 'short-ribs'];
+const COOK_TILES: readonly CookKey[] = ['steak', 'lamb-chops', 'wings', 'chicken', 'short-ribs'];
 
 const LOOK_UP: readonly { key: LessonKey; blurb: string }[] = [
   { key: 'temps', blurb: 'Doneness and safe temperatures' },
@@ -88,7 +88,7 @@ export function HomePage(): JSX.Element {
         you.
       </p>
 
-      <ul aria-label="Cooks" className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <ul aria-label="Cooks" className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {COOK_TILES.map(key => (
           <CookTile key={key} cookKey={key} />
         ))}

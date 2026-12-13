@@ -19,6 +19,8 @@ export interface KettleState {
   chunks: boolean;
   pan: null | 'water' | 'dripR' | 'dripC';
   food: null | Food;
+  /** Which lamb chops are on: the drawings show their shape. */
+  chop: 'loin' | 'cutlet' | 'forequarter';
   /** The food is wrapped in butcher paper. */
   wrapped: boolean;
   chim: null | 'ground' | 'groundLit' | 'on' | 'onLit' | 'pour';
@@ -27,8 +29,8 @@ export interface KettleState {
   noVentMark?: boolean;
 }
 
-/** `ribs` is a whole rack; `ribsCut` the same rack cut into single ribs. */
-export type Food = 'steakL' | 'steakR' | 'wingsR' | 'wingsL' | 'ribs' | 'ribsCut' | 'chicken';
+/** `ribs` is a whole rack; `ribsCut` the same rack cut into single ribs. `chops` are lamb chops, shaped by `chop`. */
+export type Food = 'steakL' | 'steakR' | 'wingsR' | 'wingsL' | 'chopsL' | 'chopsR' | 'ribs' | 'ribsCut' | 'chicken';
 
 export const BASE: KettleState = {
   lid: 'off',
@@ -44,6 +46,7 @@ export const BASE: KettleState = {
   chunks: false,
   pan: null,
   food: null,
+  chop: 'loin',
   wrapped: false,
   chim: null,
   cubes: false,

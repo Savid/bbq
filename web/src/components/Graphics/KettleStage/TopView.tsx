@@ -52,6 +52,8 @@ const TOP_FOOD_AT: Partial<Record<Food, [number, number]>> = {
   steakR: [292, 215],
   wingsL: [100, 210],
   wingsR: [292, 228],
+  chopsL: [104, 200],
+  chopsR: [292, 232],
 };
 
 function SteakTop({ x, y }: { x: number; y: number }): JSX.Element {
@@ -77,6 +79,68 @@ function WingsTop({ at }: { at: [number, number][] }): JSX.Element {
       ))}
     </g>
   );
+}
+
+/** Six lamb chops in two columns, drawn as the chop they are, each turned a little. */
+function ChopsTop({ x, y, chop }: { x: number; y: number; chop: KettleState['chop'] }): JSX.Element {
+  return (
+    <g>
+      {[-58, 0, 58].flatMap(dy =>
+        [-34, 34].map((dx, i) => (
+          <g key={`${dx},${dy}`} transform={`translate(${x + dx} ${y + dy}) rotate(${i ? 8 : -8}) scale(1.2)`}>
+            <Chop chop={chop} />
+          </g>
+        ))
+      )}
+    </g>
+  );
+}
+
+/** One chop from above, about 44 units across before it's scaled to the grate. */
+function Chop({ chop }: { chop: KettleState['chop'] }): JSX.Element {
+  switch (chop) {
+    case 'loin':
+      // The T-bone splits the eye of loin from the fillet; the fat tail curls off one side.
+      return (
+        <g>
+          <path d="M12 4c8 0 15 3 18 9-7 1-15-1-20-5z" strokeWidth={THIN} className={FOOD} />
+          <rect x="-22" y="-14" width="38" height="26" rx="10" strokeWidth={THICK} className={FOOD} />
+          <path d="M5-14v24M-1-14h12" fill="none" strokeWidth={THIN} className="stroke-art-ink" />
+        </g>
+      );
+    case 'cutlet':
+      // The eye of the rack, and its Frenched bone.
+      return (
+        <g>
+          <rect x="2" y="-3" width="28" height="6" rx="3" strokeWidth={THIN} className="fill-surface stroke-art-ink" />
+          <ellipse cx="-8" cy="0" rx="14" ry="11" strokeWidth={THICK} className={FOOD} />
+          <ellipse
+            cx="-9"
+            cy="0"
+            rx="8"
+            ry="6"
+            fill="none"
+            strokeWidth={THIN}
+            strokeDasharray={HIDDEN}
+            className="stroke-art-ink-soft"
+          />
+        </g>
+      );
+    case 'forequarter':
+      // Shoulder, cut across: a round bone and seams of fat.
+      return (
+        <g>
+          <path d="M-24-4c1-11 15-15 27-14s20 7 19 16-9 16-22 16-25-5-24-18z" strokeWidth={THICK} className={FOOD} />
+          <circle cx="7" cy="-3" r="5" strokeWidth={THIN} className="fill-surface stroke-art-ink" />
+          <path
+            d="M-17 6c6-4 12-4 18 1M-12-9c4 3 9 4 13 3"
+            fill="none"
+            strokeWidth={THIN}
+            className="stroke-art-ink-soft"
+          />
+        </g>
+      );
+  }
 }
 
 /** A rib bone poking out of the meat's right side. */
@@ -115,8 +179,12 @@ function Parcel({ x, y, w, h }: { x: number; y: number; w: number; h: number }):
   );
 }
 
-function FoodTop({ food, wrapped }: { food: Food; wrapped: boolean }): JSX.Element {
+function FoodTop({ food, wrapped, chop }: { food: Food; wrapped: boolean; chop: KettleState['chop'] }): JSX.Element {
   switch (food) {
+    case 'chopsL':
+      return <ChopsTop x={104} y={200} chop={chop} />;
+    case 'chopsR':
+      return <ChopsTop x={292} y={232} chop={chop} />;
     case 'steakL':
       return <SteakTop x={118} y={178} />;
     case 'steakR':
@@ -453,7 +521,7 @@ function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): L
       key: s.food ? `food:${s.food.slice(0, 4)}${s.wrapped ? ':paper' : ''}` : '',
       node: s.food && (
         <g transform={shift[0] || shift[1] ? `translate(${shift[0].toFixed(1)} ${shift[1].toFixed(1)})` : undefined}>
-          <FoodTop food={s.food} wrapped={s.wrapped} />
+          <FoodTop food={s.food} wrapped={s.wrapped} chop={s.chop} />
         </g>
       ),
     },

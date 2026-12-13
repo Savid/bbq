@@ -105,6 +105,12 @@ async function check(url: string): Promise<string[]> {
     await page.getByRole('button', { name: 'Leave cook mode' }).click();
     await page.getByRole('status').filter({ hasText: 'Preheat' }).waitFor({ timeout: TIMEOUT_MS });
 
+    // Another cook's drawings: lamb cutlets, scrubbed to the step they go on.
+    await page.goto(`${url}/lamb-chops`);
+    await page.getByRole('radio', { name: /^Cutlets/ }).check({ force: true });
+    await page.getByRole('button', { name: /Sear the first side/ }).click();
+    await page.getByRole('group', { name: 'Top down' }).getByText('Sear here').waitFor({ timeout: TIMEOUT_MS });
+
     // A client route falls back to the page, and the router renders its not-found page.
     await page.goto(`${url}/no/such/page`);
     await page.getByRole('heading', { name: 'Not found' }).waitFor({ timeout: TIMEOUT_MS });

@@ -1,8 +1,9 @@
 import { accumulate, type KettleState } from './kettle';
+import { lambCook, LAMB_QUESTIONS } from './lamb';
 import { duration } from './planner';
 import { steakCook, STEAK_QUESTIONS } from './steak';
 
-export type CookKey = 'light' | 'steak' | 'wings' | 'chicken' | 'short-ribs';
+export type CookKey = 'light' | 'steak' | 'lamb-chops' | 'wings' | 'chicken' | 'short-ribs';
 
 export interface Step {
   title: string;
@@ -34,8 +35,8 @@ export interface Question {
   key: string;
   label: string;
   options: readonly Option[];
-  /** Draw the options as a picture: steak cross-sections, slabs to scale, or where the coals go. */
-  look?: 'doneness' | 'thickness' | 'fire';
+  /** Draw the options as a picture: steak cross-sections, slabs to scale, where the coals go, or each lamb chop. */
+  look?: 'doneness' | 'thickness' | 'fire' | 'chop';
   /** A drawing beside the question that shows the picked answer. */
   art?: QuestionArt;
   /** The answer until one is picked, if not the first option. */
@@ -881,9 +882,21 @@ const steak: CookDef = {
   build: steakCook,
 };
 
+/* ---------- Lamb chops ---------- */
+
+const lambChops: CookDef = {
+  key: 'lamb-chops',
+  title: 'Lamb chops',
+  summary: 'Two-zone, hot and quick, with the empty side for when the fat flares. Pick the chop; it times the rest.',
+  finish: 'Eat',
+  questions: LAMB_QUESTIONS,
+  build: lambCook,
+};
+
 export const COOKS: Record<CookKey, CookDef> = {
   light,
   steak,
+  'lamb-chops': lambChops,
   wings,
   chicken,
   'short-ribs': shortRibs,

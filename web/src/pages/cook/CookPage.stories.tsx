@@ -33,6 +33,16 @@ export const Cooking: Story = {
   },
 };
 
+/** Forequarter chops: only medium and past it, since the shoulder is chewy pink. */
+export const LambChops: Story = {
+  args: { cook: 'lamb-chops' },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('radio', { name: /^Forequarter/ }));
+    await expect(canvas.queryByRole('radio', { name: /^Rare/ })).not.toBeInTheDocument();
+    await expect(canvas.getByRole('radio', { name: /^Medium-well/ })).toBeChecked();
+  },
+};
+
 export const Wings: Story = { args: { cook: 'wings' } };
 
 export const Chicken: Story = { args: { cook: 'chicken' } };

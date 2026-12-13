@@ -19,7 +19,10 @@ import { compose, contBetween, type Cont, type Layer } from './tween';
 
 const FOOD = `fill-art-food stroke-art-ink`;
 
-function FoodShape({ food, wrapped }: { food: Food; wrapped: boolean }): JSX.Element {
+/** Lamb chops lie flat, three in a row side on: cutlets are the smallest, forequarter the biggest. */
+const CHOP_WIDTH: Record<KettleState['chop'], number> = { cutlet: 30, loin: 36, forequarter: 40 };
+
+function FoodShape({ food, wrapped, chop }: { food: Food; wrapped: boolean; chop: KettleState['chop'] }): JSX.Element {
   const x = SIDE_FOOD_X[food];
   // Single ribs stand one behind the other, so side on they look like the rack. In paper, the meat is hidden.
   if ((food === 'ribs' || food === 'ribsCut') && wrapped) {
@@ -62,6 +65,17 @@ function FoodShape({ food, wrapped }: { food: Food; wrapped: boolean }): JSX.Ele
           ))}
         </g>
       );
+    case 'chopsL':
+    case 'chopsR': {
+      const w = CHOP_WIDTH[chop];
+      return (
+        <g strokeWidth={THICK} className={FOOD}>
+          {[-44, 0, 44].map(d => (
+            <rect key={d} x={x + d - w / 2} y="265" width={w} height="14" rx="5" />
+          ))}
+        </g>
+      );
+    }
     case 'ribs':
     case 'ribsCut':
       return (
@@ -313,7 +327,7 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
       travel: 30,
       node: s.food && (
         <g transform={foodDx ? `translate(${foodDx.toFixed(1)} 0)` : undefined}>
-          <FoodShape food={s.food} wrapped={s.wrapped} />
+          <FoodShape food={s.food} wrapped={s.wrapped} chop={s.chop} />
         </g>
       ),
     },
