@@ -20,6 +20,7 @@ describe('HomePage', () => {
       '/wings',
       '/chicken',
       '/short-ribs',
+      '/corn',
     ]);
     expect(tiles[0]).toHaveTextContent('4 cm · Rare · sear first');
     expect(tiles[0]).toHaveTextContent('46 °C');

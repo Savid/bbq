@@ -2,8 +2,8 @@
 
 A field guide to the 57 cm Weber Master-Touch charcoal kettle, written for
 Australia (Heat Beads, °C, en-AU). It steps through lighting a chimney, steak,
-lamb chops, chicken wings, a whole roast chicken and cherry-smoked beef short ribs,
-tailored to your answers (a steak's thickness and doneness, say) and timed to
+lamb chops, chicken wings, a whole roast chicken, cherry-smoked beef short ribs
+and corn on the cob, tailored to your answers (a steak's thickness and doneness, say) and timed to
 the clock, with side-cutaway and top-down drawings of the kettle that change
 at every step, one-tap timers, and arrow-key and swipe stepping. Beside the cooks: a parts
 diagram, a drip tray guide, heat control by Heat Beads weight or Weber

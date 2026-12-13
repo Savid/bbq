@@ -64,3 +64,15 @@ export const ShortRibsQuick: Story = {
     await expect(canvas.getByRole('img', { name: /Over about 7 hours/ })).toBeInTheDocument();
   },
 };
+
+/** Corn in the husk asks where on the grate and whether to soak; husked, it doesn't. */
+export const Corn: Story = {
+  args: { cook: 'corn' },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole('group', { name: 'Soak the husks?' })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('radio', { name: /^In the husk/ }));
+    await userEvent.click(canvas.getByRole('radio', { name: /^Beside them/ }));
+    await expect(canvas.getByRole('group', { name: 'Soak the husks?' })).toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: /Corn on the cool side/ })).toBeInTheDocument();
+  },
+};

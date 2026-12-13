@@ -23,14 +23,32 @@ export interface KettleState {
   chop: 'loin' | 'cutlet' | 'forequarter';
   /** The food is wrapped in butcher paper. */
   wrapped: boolean;
+  /** How browned the food is, 0 to 1: char on bare corn, a blackened husk. */
+  char: number;
   chim: null | 'ground' | 'groundLit' | 'on' | 'onLit' | 'pour';
   cubes: boolean;
   /** Hide the lid vent marker (the parts diagram numbers it instead). */
   noVentMark?: boolean;
 }
 
-/** `ribs` is a whole rack; `ribsCut` the same rack cut into single ribs. `chops` are lamb chops, shaped by `chop`. */
-export type Food = 'steakL' | 'steakR' | 'wingsR' | 'wingsL' | 'chopsL' | 'chopsR' | 'ribs' | 'ribsCut' | 'chicken';
+/**
+ * `ribs` is a whole rack; `ribsCut` the same rack cut into single ribs. `chops`
+ * are lamb chops, shaped by `chop`. `corn` is husked cobs, `husk` cobs in their
+ * husks. L is over the coals, R the cool side.
+ */
+export type Food =
+  | 'steakL'
+  | 'steakR'
+  | 'wingsR'
+  | 'wingsL'
+  | 'chopsL'
+  | 'chopsR'
+  | 'ribs'
+  | 'ribsCut'
+  | 'chicken'
+  | 'cornL'
+  | 'huskL'
+  | 'huskR';
 
 export const BASE: KettleState = {
   lid: 'off',
@@ -48,6 +66,7 @@ export const BASE: KettleState = {
   food: null,
   chop: 'loin',
   wrapped: false,
+  char: 0,
   chim: null,
   cubes: false,
 };

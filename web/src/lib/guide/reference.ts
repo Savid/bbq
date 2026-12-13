@@ -19,7 +19,7 @@ export const WEBER_FUEL: readonly FuelGroup[] = [
     rows: [
       { level: 'High', count: [45, 50], usedFor: 'steak' },
       { level: 'Medium-high', count: [35, 40] },
-      { level: 'Medium', count: [30, 35], usedFor: 'lamb chops' },
+      { level: 'Medium', count: [30, 35], usedFor: 'lamb chops, corn' },
     ],
   },
   {
@@ -53,7 +53,7 @@ export const HEAT_BEADS_FUEL: readonly { title: string; rows: readonly HeatBeads
     title: 'Direct: food over the coals',
     rows: [
       { level: 'High', kg: 3, how: 'chimney full', usedFor: 'steak' },
-      { level: 'Medium', kg: 2.5, usedFor: 'lamb chops' },
+      { level: 'Medium', kg: 2.5, usedFor: 'lamb chops, corn' },
       { level: 'Low', kg: 2 },
     ],
   },
@@ -654,6 +654,37 @@ export const SOURCES: readonly { name: string; href: string }[] = [
     href: 'https://www.americastestkitchen.com/recipes/5700-charcoal-grilled-loin-or-rib-lamb-chops',
   },
   { name: 'AmazingRibs wings', href: 'https://amazingribs.com/dry-brined-grilled-chicken-wings/' },
+  { name: 'Weber AU sweet corn in husks', href: 'https://anz.weber.com/en-au/blogs/recipes/sweet-corn-in-husks' },
+  { name: 'Weber AU Mexican corn cobs', href: 'https://anz.weber.com/en-au/blogs/recipes/mexican-corn-cobs' },
+  {
+    name: 'Weber AU Mexican street corn salad',
+    href: 'https://anz.weber.com/en-au/blogs/recipes/mexican-street-corn-salad',
+  },
+  {
+    name: 'Weber corn on the cob three ways',
+    href: 'https://www.weber.com/IN/en/recipes/veggies/corn-on-the-cob-three-different-ways/weber-8091.html',
+  },
+  {
+    name: 'Weber corn with basil-parmesan butter',
+    href: 'https://www.weber.com/CA/en/recipes/veggies/corn-on-the-cob/weber-10402.html',
+  },
+  {
+    name: 'Weber grill masters: grilled corn tips',
+    href: 'https://amer.weber.com/en-ca/blogs/grilling-inspiration/flavour-bomb-your-grilled-corn',
+  },
+  {
+    name: 'The Kitchn: 8 ways to grill corn',
+    href: 'https://www.thekitchn.com/best-way-to-grill-corn-on-cob-23550851',
+  },
+  {
+    name: 'Epicurious: the best way to grill corn',
+    href: 'https://www.epicurious.com/expert-advice/the-best-way-to-grill-corn-on-the-cob-article',
+  },
+  {
+    name: 'Food Network: how to grill corn',
+    href: 'https://www.foodnetwork.com/grilling/grilling-central-how-tos/how-to-grill-corn',
+  },
+  { name: 'Serious Eats grilled corn', href: 'https://www.seriouseats.com/best-basic-grilled-corn-food-lab-recipe' },
   {
     name: 'Australian Beef doneness',
     href: 'https://www.australianbeef.com.au/cooking/cooking-techniques/how-to-tell-when-your-beef-is-done',

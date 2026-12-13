@@ -26,6 +26,8 @@ export interface Cont {
   lv: number;
   /** The chimney tipping over to pour: 0 upright, 1 poured. */
   tip: number;
+  /** How browned the food is. */
+  char: number;
 }
 
 const VENTS = { open: 0, smoke: 1, closed: 2 } as const;
@@ -43,6 +45,7 @@ export function contBetween(a: KettleState, b: KettleState | undefined, mix: num
     lv: lerp(LV[a.lv], LV[to.lv], mix),
     // Only a chimney on the grate in both steps swings; one coming or going keeps its own angle.
     tip: tips(a) && tips(to) ? lerp(tipOf(a), tipOf(to), mix) : tips(a) ? tipOf(a) : tipOf(to),
+    char: lerp(a.char, to.char, mix),
   };
 }
 

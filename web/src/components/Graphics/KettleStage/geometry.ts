@@ -104,6 +104,9 @@ export const SIDE_FOOD_X: Record<Food, number> = {
   ribs: 318,
   ribsCut: 318,
   chicken: 320,
+  cornL: 240,
+  huskL: 240,
+  huskR: 410,
 };
 
 /** The top view's centre. */

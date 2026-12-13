@@ -42,6 +42,9 @@ export function sideNotes(s: KettleState): NoteSpec[] {
           ribs: 'Short ribs over the water',
           ribsCut: 'Single ribs over the water',
           chicken: 'Whole chicken',
+          cornL: 'Corn over the coals',
+          huskL: 'In the husk, over the coals',
+          huskR: 'In the husk, cool side',
         }[s.food];
     notes.push({ text, x: SIDE_FOOD_X[s.food], y: 206, to: [SIDE_FOOD_X[s.food], 250] });
   }
@@ -82,6 +85,7 @@ export function topNotes(s: KettleState): NoteSpec[] {
     wingsR: at('Wings, cool side', [292, 322]),
     chopsL: at('Sear here', [104, 100]),
     chopsR: at('Cool side', [292, 338]),
+    huskR: at('Cool side', [308, 306]),
   };
   if (s.food && food[s.food]) notes.push(food[s.food] as NoteSpec);
   if (s.lid === 'on' && !s.noVentMark) {

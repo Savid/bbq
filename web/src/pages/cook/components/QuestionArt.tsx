@@ -380,6 +380,149 @@ function Beads({ t }: { t: number }): JSX.Element {
   );
 }
 
+/** A cob from the side, stalk on the left, `x0` to `x1`, with two rows of kernels. */
+function Cob({ x0, x1, y }: { x0: number; x1: number; y: number }): JSX.Element {
+  return (
+    <>
+      <path
+        d={`M${x0} ${y - 3.5}Q${x0} ${y - 5} ${x0 + 2} ${y - 5}H${x1 - 10}C${x1 - 4} ${y - 5} ${x1} ${y - 2.5} ${x1} ${y}S${x1 - 4} ${y + 5} ${x1 - 10} ${y + 5}H${x0 + 2}Q${x0} ${y + 5} ${x0} ${y + 3.5}Z`}
+        {...ink}
+        className="fill-art-corn stroke-art-ink"
+      />
+      <path
+        d={`M${x0 + 3} ${y - 2}H${x1 - 5}M${x0 + 3} ${y + 2}H${x1 - 5}`}
+        strokeDasharray="2 1.2"
+        {...ink}
+        className="stroke-art-ink-soft"
+      />
+    </>
+  );
+}
+
+/** Half a husk, as a lens from its stalk end (0, 0) to the tip: the top half, or flipped for the bottom. */
+const HUSK_LEAF = 'M0 0C8 -8.5 32 -9 47 0Z';
+
+/** Husk off: the leaves fold back past the stalk. In the husk: they close over the cob to its tip. */
+function Husk({ t }: { t: number }): JSX.Element {
+  const fold = lerp(-0.32, 1, t);
+  return (
+    <>
+      <rect x={8} y={10} width={7} height={4} rx={1} {...ink} className="fill-art-husk stroke-art-ink" />
+      <Cob x0={15} x1={58} y={12} />
+      {[1, -1].map(side => (
+        <path
+          key={side}
+          d={HUSK_LEAF}
+          transform={`translate(14 12) rotate(${n(side * lerp(28, 0, t))}) scale(${n(fold)} ${side})`}
+          {...ink}
+          className="fill-art-husk stroke-art-ink"
+        />
+      ))}
+    </>
+  );
+}
+
+/** A cob in its husk, `len` long, centred on (x, y), charred as far as `char`. */
+function HuskedCob({ x, y, len, char }: { x: number; y: number; len: number; char: number }): JSX.Element {
+  const h = len / 2;
+  const d = `M${n(x - h)} ${y}C${n(x - h / 2)} ${y - 4.6} ${n(x + h / 2)} ${y - 4.6} ${n(x + h)} ${y}C${n(x + h / 2)} ${y + 4.6} ${n(x - h / 2)} ${y + 4.6} ${n(x - h)} ${y}Z`;
+  return (
+    <>
+      <path d={`M${n(x - h - 3)} ${y}h3`} strokeWidth={2} strokeLinecap="round" className="stroke-art-ink" />
+      <path d={d} {...ink} className="fill-art-husk stroke-art-ink" />
+      <path d={d} opacity={n(char)} className="fill-doneness-crust" />
+    </>
+  );
+}
+
+/** The coals on the left half: over them the husk chars; beside them it stays green. */
+function Zone({ t }: { t: number }): JSX.Element {
+  return (
+    <>
+      <path d="M4 17h56" {...ink} className="stroke-art-ink" />
+      <path d="M32 14v8" strokeDasharray="1.5 1.5" {...ink} className="stroke-art-ink-soft" />
+      {[8, 12.5, 17, 21.5, 26].map(x => (
+        <circle key={x} cx={x} cy={20} r={1.7} {...ink} className="fill-art-hot stroke-art-ink" />
+      ))}
+      <HuskedCob x={lerp(18, 46, t)} y={12.2} len={22} char={lerp(0.55, 0, t)} />
+    </>
+  );
+}
+
+/** Straight on, the cob sits in a dry tub; soaked, the water rises over it and bubbles. */
+function Soak({ t }: { t: number }): JSX.Element {
+  return (
+    <>
+      <HuskedCob x={33} y={16} len={38} char={0} />
+      <rect
+        x={7.6}
+        y={8.5}
+        width={48.8}
+        height={13.5}
+        opacity={0.75}
+        transform={scaleAbout(32, 22, 1, Math.max(t, 0))}
+        className="fill-art-water"
+      />
+      {[
+        [22, 6],
+        [40, 4.5],
+      ].map(([x, y]) => (
+        <circle
+          key={x}
+          cx={x}
+          cy={n((y ?? 0) + 3 * (1 - t))}
+          r={1.2}
+          opacity={n(cue(t, 0.6, 1))}
+          {...ink}
+          className="fill-none stroke-art-ink-soft"
+        />
+      ))}
+      <path d="M5 8l3.5 14h47L59 8" {...ink} className="fill-none stroke-art-ink" />
+    </>
+  );
+}
+
+const CHILLI = [
+  [25, 9],
+  [30, 7.8],
+  [16, 12],
+  [38, 12.6],
+  [46, 11.6],
+] as const;
+
+/** A pat of butter on the cob, salt beside it; chilli-lime, red flecks through it and a lime wedge alongside. */
+function Butter({ t }: { t: number }): JSX.Element {
+  const flecks = cue(t, 0.3, 0.8);
+  const lime = cue(t, 0.2, 0.7);
+  return (
+    <>
+      <Cob x0={6} x1={48} y={15} />
+      <path
+        d="M20 10.5h12l-1 1.6c-.4 1.6-1.4 1.6-1.8 0-.4 1.6-1.4 1.6-1.8 0H20z"
+        {...ink}
+        className="fill-art-fill stroke-art-ink"
+      />
+      <rect x={21} y={6.5} width={10} height={4} rx={1} {...ink} className="fill-art-fill stroke-art-ink" />
+      {SPECKS.slice(1, 6).map(x => (
+        <g
+          key={x}
+          opacity={n(1 - cue(t, 0, 0.5))}
+          transform={`translate(${x + 12} ${n(lerp(7.5, 4, cue(t, 0, 0.5)))})`}
+        >
+          <Speck pepper={false} />
+        </g>
+      ))}
+      {CHILLI.map(([x, y]) => (
+        <circle key={x} cx={x} cy={y} r={0.9} opacity={n(flecks)} className="fill-art-hot" />
+      ))}
+      <g opacity={n(lime)} transform={`translate(${n(lerp(64, 54, lime))} 10)`}>
+        <path d="M-5 0a5 5 0 0 0 10 0z" {...ink} className="fill-art-husk stroke-art-ink" />
+        <path d="M0 0v4.2M0 0l-3 3M0 0l3 3" {...ink} className="stroke-art-ink-soft" />
+      </g>
+    </>
+  );
+}
+
 const DRAWINGS: Record<Art, (props: { t: number }) => JSX.Element> = {
   rack: Rack,
   cut: Cut,
@@ -392,6 +535,10 @@ const DRAWINGS: Record<Art, (props: { t: number }) => JSX.Element> = {
   marinade: Marinade,
   sear: Sear,
   beads: Beads,
+  husk: Husk,
+  zone: Zone,
+  soak: Soak,
+  butter: Butter,
 };
 
 /** The drawing for a two-answer question: `picked` is the answer's place, 0 or 1. */

@@ -63,6 +63,9 @@
   --color-art-food: light-dark(#eadfd6, #3b312b);
   /* The yellow-mustard binder under a rub. */
   --color-art-mustard: light-dark(#e0a81c, #d39d1a);
+  /* Corn: the kernels, and the green husk round them. */
+  --color-art-corn: light-dark(#f3d266, #b89530);
+  --color-art-husk: light-dark(#a9c47a, #56703c);
 
   /* A steak's centre from rare to well done, for the doneness slider. */
   --color-doneness-blue: light-dark(#8f1530, #8f1530);

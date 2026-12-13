@@ -19,10 +19,56 @@ import { compose, contBetween, type Cont, type Layer } from './tween';
 
 const FOOD = `fill-art-food stroke-art-ink`;
 
+/** The kernels' rows, end on: spokes from the cob's core out to its skin. */
+const KERNELS = Array.from({ length: 12 }, (_, i) => (i * Math.PI) / 6)
+  .map(
+    a =>
+      `M${(Math.cos(a) * 6).toFixed(1)} ${(Math.sin(a) * 6).toFixed(1)}L${(Math.cos(a) * 13).toFixed(1)} ${(Math.sin(a) * 13).toFixed(1)}`
+  )
+  .join('');
+
+/** A cob end on, cut through: kernels round the core, char browning in, and the husk round it when it's on. */
+function CobEnd({ x, husk, char }: { x: number; husk: boolean; char: number }): JSX.Element {
+  const cy = husk ? 261 : 265;
+  return (
+    <g transform={`translate(${x} ${cy})`}>
+      {husk && (
+        <>
+          <circle r="18" strokeWidth={THICK} className="fill-art-husk stroke-art-ink" />
+          <circle r="18" opacity={(char * 0.75).toFixed(2)} className="fill-doneness-crust" />
+        </>
+      )}
+      <circle r="14" strokeWidth={husk ? THIN : THICK} className="fill-art-corn stroke-art-ink" />
+      <path d={KERNELS} strokeWidth={THIN} className="stroke-art-ink-soft" />
+      <circle r="5.5" strokeWidth={THIN} className="fill-art-food stroke-art-ink-soft" />
+      {!husk && (
+        <circle
+          r="12.5"
+          fill="none"
+          strokeWidth={3}
+          strokeDasharray="3 5"
+          opacity={char.toFixed(2)}
+          className="stroke-doneness-crust"
+        />
+      )}
+    </g>
+  );
+}
+
 /** Lamb chops lie flat, three in a row side on: cutlets are the smallest, forequarter the biggest. */
 const CHOP_WIDTH: Record<KettleState['chop'], number> = { cutlet: 30, loin: 36, forequarter: 40 };
 
-function FoodShape({ food, wrapped, chop }: { food: Food; wrapped: boolean; chop: KettleState['chop'] }): JSX.Element {
+function FoodShape({
+  food,
+  wrapped,
+  chop,
+  char,
+}: {
+  food: Food;
+  wrapped: boolean;
+  chop: KettleState['chop'];
+  char: number;
+}): JSX.Element {
   const x = SIDE_FOOD_X[food];
   // Single ribs stand one behind the other, so side on they look like the rack. In paper, the meat is hidden.
   if ((food === 'ribs' || food === 'ribsCut') && wrapped) {
@@ -106,6 +152,17 @@ function FoodShape({ food, wrapped, chop }: { food: Food; wrapped: boolean; chop
         <g strokeWidth={THICK} className={FOOD}>
           <ellipse cx="320" cy="252" rx="56" ry="27" />
           <ellipse cx="268" cy="268" rx="17" ry="8" />
+        </g>
+      );
+    case 'cornL':
+    case 'huskL':
+    case 'huskR':
+      // Cobs lie across the bars, so the cut shows them end on.
+      return (
+        <g>
+          {[-38, 0, 38].map(d => (
+            <CobEnd key={d} x={x + d} husk={food !== 'cornL'} char={char} />
+          ))}
         </g>
       );
   }
@@ -327,7 +384,7 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
       travel: 30,
       node: s.food && (
         <g transform={foodDx ? `translate(${foodDx.toFixed(1)} 0)` : undefined}>
-          <FoodShape food={s.food} wrapped={s.wrapped} chop={s.chop} />
+          <FoodShape food={s.food} wrapped={s.wrapped} chop={s.chop} char={c.char} />
         </g>
       ),
     },

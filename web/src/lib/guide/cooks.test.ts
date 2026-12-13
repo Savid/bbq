@@ -142,6 +142,36 @@ describe('cooks', () => {
     expect(states[finish]).toMatchObject({ food: 'chopsR', chop: 'cutlet' });
   });
 
+  it('times the corn by Weber, and asks about the husk only when it stays on', () => {
+    const keys = (answers: Answers): string[] => COOKS.corn.questions(answers).map(q => q.key);
+    expect(keys({})).toEqual(['husk', 'butter']);
+    expect(keys({ husk: 'on' })).toEqual(['husk', 'zone', 'soak', 'butter']);
+
+    // From the corn going on to the butter: Weber's 10–15 minutes husked, about 25 in the husk over the coals, and
+    // 35–40 beside them. The food goes where the lid vent is.
+    const cases = [
+      { answers: { husk: 'off' }, food: 'cornL', vent: 'l', on: '10–15 min', within: [10, 15] },
+      { answers: { husk: 'on' }, food: 'huskL', vent: 'l', on: '25–30 min', within: [24, 28] },
+      { answers: { husk: 'on', zone: 'indirect' }, food: 'huskR', vent: 'r', on: '35–40 min', within: [35, 40] },
+    ] as const;
+    for (const { answers, food, vent, on, within } of cases) {
+      const corn = cookFor('corn', answers);
+      const states = cookStates(corn);
+      const at = states.findIndex(s => s.food);
+      expect(states[at]).toMatchObject({ food, vent, coals: 'bank' });
+      expect(corn.readouts[0]?.value).toBe(on);
+      const grilling = corn.steps.slice(at, -1).reduce((sum, s) => sum + s.minutes, 0);
+      expect(grilling).toBeGreaterThanOrEqual(within[0]);
+      expect(grilling).toBeLessThanOrEqual(within[1]);
+    }
+
+    // Soaked husks get Weber's hour in the water before they go on.
+    const soaked = cookFor('corn', { husk: 'on', soak: 'yes' });
+    const soak = soaked.steps.findIndex(s => s.title === 'Trim and soak the cobs');
+    const corn = cookStates(soaked).findIndex(s => s.food);
+    expect(soaked.steps.slice(soak, corn).reduce((sum, s) => sum + s.minutes, 0)).toBeGreaterThanOrEqual(60);
+  });
+
   it('times the steak by Weber’s thickness chart', () => {
     const sear = (thickness: string): string | undefined =>
       cookFor('steak', { thickness }).steps.find(s => s.title === 'Sear the first side')?.text;

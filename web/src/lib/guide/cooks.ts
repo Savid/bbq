@@ -1,9 +1,10 @@
+import { cornCook, CORN_QUESTIONS } from './corn';
 import { accumulate, type KettleState } from './kettle';
 import { lambCook, LAMB_QUESTIONS } from './lamb';
 import { duration } from './planner';
 import { steakCook, STEAK_QUESTIONS } from './steak';
 
-export type CookKey = 'light' | 'steak' | 'lamb-chops' | 'wings' | 'chicken' | 'short-ribs';
+export type CookKey = 'light' | 'steak' | 'lamb-chops' | 'wings' | 'chicken' | 'short-ribs' | 'corn';
 
 export interface Step {
   title: string;
@@ -48,7 +49,21 @@ export interface Question {
  * section, the sun or moon over the day, the grill's dial, and so on.
  */
 export type QuestionArt =
-  'rack' | 'cut' | 'season' | 'mustard' | 'heat' | 'wrap' | 'probe' | 'bird' | 'marinade' | 'sear' | 'beads';
+  | 'rack'
+  | 'cut'
+  | 'season'
+  | 'mustard'
+  | 'heat'
+  | 'wrap'
+  | 'probe'
+  | 'bird'
+  | 'marinade'
+  | 'sear'
+  | 'beads'
+  | 'husk'
+  | 'zone'
+  | 'soak'
+  | 'butter';
 
 /** The answers to a cook's questions, by question key. */
 export type Answers = Readonly<Record<string, string>>;
@@ -893,6 +908,17 @@ const lambChops: CookDef = {
   build: lambCook,
 };
 
+/* ---------- Corn ---------- */
+
+const corn: CookDef = {
+  key: 'corn',
+  title: 'Corn on the cob',
+  summary: 'Medium coals on one half. Husk off for char, or in the husk to steam it; butter goes on after.',
+  finish: 'Eat',
+  questions: CORN_QUESTIONS,
+  build: cornCook,
+};
+
 export const COOKS: Record<CookKey, CookDef> = {
   light,
   steak,
@@ -900,6 +926,7 @@ export const COOKS: Record<CookKey, CookDef> = {
   wings,
   chicken,
   'short-ribs': shortRibs,
+  corn,
 };
 
 export const COOK_KEYS = Object.keys(COOKS) as CookKey[];

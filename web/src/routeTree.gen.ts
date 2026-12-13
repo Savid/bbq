@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ChickenRouteImport } from './routes/chicken'
+import { Route as CornRouteImport } from './routes/corn'
 import { Route as DripTrayRouteImport } from './routes/drip-tray'
 import { Route as FinishRouteImport } from './routes/finish'
 import { Route as FixRouteImport } from './routes/fix'
@@ -33,6 +34,11 @@ const IndexRoute = IndexRouteImport.update({
 const ChickenRoute = ChickenRouteImport.update({
   id: '/chicken',
   path: '/chicken',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CornRoute = CornRouteImport.update({
+  id: '/corn',
+  path: '/corn',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DripTrayRoute = DripTrayRouteImport.update({
@@ -104,6 +110,7 @@ const WoodRoute = WoodRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/chicken': typeof ChickenRoute
+  '/corn': typeof CornRoute
   '/drip-tray': typeof DripTrayRoute
   '/finish': typeof FinishRoute
   '/fix': typeof FixRoute
@@ -121,6 +128,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/chicken': typeof ChickenRoute
+  '/corn': typeof CornRoute
   '/drip-tray': typeof DripTrayRoute
   '/finish': typeof FinishRoute
   '/fix': typeof FixRoute
@@ -139,6 +147,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/chicken': typeof ChickenRoute
+  '/corn': typeof CornRoute
   '/drip-tray': typeof DripTrayRoute
   '/finish': typeof FinishRoute
   '/fix': typeof FixRoute
@@ -158,6 +167,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/chicken'
+    | '/corn'
     | '/drip-tray'
     | '/finish'
     | '/fix'
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/chicken'
+    | '/corn'
     | '/drip-tray'
     | '/finish'
     | '/fix'
@@ -192,6 +203,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/chicken'
+    | '/corn'
     | '/drip-tray'
     | '/finish'
     | '/fix'
@@ -210,6 +222,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ChickenRoute: typeof ChickenRoute
+  CornRoute: typeof CornRoute
   DripTrayRoute: typeof DripTrayRoute
   FinishRoute: typeof FinishRoute
   FixRoute: typeof FixRoute
@@ -239,6 +252,13 @@ declare module '@tanstack/react-router' {
       path: '/chicken'
       fullPath: '/chicken'
       preLoaderRoute: typeof ChickenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/corn': {
+      id: '/corn'
+      path: '/corn'
+      fullPath: '/corn'
+      preLoaderRoute: typeof CornRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/drip-tray': {
@@ -338,6 +358,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ChickenRoute: ChickenRoute,
+  CornRoute: CornRoute,
   DripTrayRoute: DripTrayRoute,
   FinishRoute: FinishRoute,
   FixRoute: FixRoute,

@@ -179,7 +179,77 @@ function Parcel({ x, y, w, h }: { x: number; y: number; w: number; h: number }):
   );
 }
 
-function FoodTop({ food, wrapped, chop }: { food: Food; wrapped: boolean; chop: KettleState['chop'] }): JSX.Element {
+/** Where the cobs lie, across the bars, and their char spots: the same spread on each, shifted along it. */
+const COB_YS = [156, 192, 228, 264];
+const CHAR_SPOTS: readonly (readonly [number, number])[] = [
+  [-40, -5],
+  [-24, 6],
+  [-8, -4],
+  [8, 7],
+  [22, -6],
+  [34, 3],
+];
+
+/** A cob from above: kernel rows and char spots, or the husk wrapped over it, blackening as it cooks. */
+function Cob({ x, y, i, husk, char }: { x: number; y: number; i: number; husk: boolean; char: number }): JSX.Element {
+  if (husk) {
+    const leaf = `M${x - 58} ${y - 13}C${x - 10} ${y - 19} ${x + 40} ${y - 14} ${x + 68} ${y}C${x + 40} ${y + 14} ${x - 10} ${y + 19} ${x - 58} ${y + 13}Z`;
+    return (
+      <g>
+        <rect
+          x={x - 68}
+          y={y - 4}
+          width="12"
+          height="8"
+          rx="2"
+          strokeWidth={THIN}
+          className="fill-art-husk stroke-art-ink"
+        />
+        <path d={leaf} strokeWidth={THICK} className="fill-art-husk stroke-art-ink" />
+        <path d={leaf} opacity={(char * 0.75).toFixed(2)} className="fill-doneness-crust" />
+        <path
+          d={`M${x - 50} ${y - 6}C${x} ${y - 10} ${x + 36} ${y - 7} ${x + 62} ${y}M${x - 50} ${y + 6}C${x} ${y + 10} ${x + 36} ${y + 7} ${x + 62} ${y}`}
+          fill="none"
+          strokeWidth={THIN}
+          className="stroke-art-ink-soft"
+        />
+      </g>
+    );
+  }
+  const shift = ((i * 11) % 18) - 9;
+  return (
+    <g>
+      <path
+        d={`M${x - 54} ${y - 10}Q${x - 54} ${y - 13} ${x - 48} ${y - 13}H${x + 30}C${x + 46} ${y - 13} ${x + 56} ${y - 6} ${x + 56} ${y}C${x + 56} ${y + 6} ${x + 46} ${y + 13} ${x + 30} ${y + 13}H${x - 48}Q${x - 54} ${y + 13} ${x - 54} ${y + 10}Z`}
+        strokeWidth={THICK}
+        className="fill-art-corn stroke-art-ink"
+      />
+      <path
+        d={`M${x - 48} ${y - 6.5}H${x + 38}M${x - 48} ${y}H${x + 44}M${x - 48} ${y + 6.5}H${x + 38}`}
+        strokeWidth={THIN}
+        strokeDasharray="4 2"
+        className="stroke-art-ink-soft"
+      />
+      <g opacity={char.toFixed(2)} className="fill-doneness-crust">
+        {CHAR_SPOTS.map(([dx, dy]) => (
+          <ellipse key={dx} cx={x + dx + shift} cy={y + dy} rx="4.5" ry="2.8" />
+        ))}
+      </g>
+    </g>
+  );
+}
+
+function FoodTop({
+  food,
+  wrapped,
+  chop,
+  char,
+}: {
+  food: Food;
+  wrapped: boolean;
+  chop: KettleState['chop'];
+  char: number;
+}): JSX.Element {
   switch (food) {
     case 'chopsL':
       return <ChopsTop x={104} y={200} chop={chop} />;
@@ -262,6 +332,16 @@ function FoodTop({ food, wrapped, chop }: { food: Food; wrapped: boolean; chop: 
           <ellipse cx="160" cy="228" rx="19" ry="9" strokeWidth={THIN} />
           <ellipse cx="216" cy="210" rx="50" ry="38" strokeWidth={THICK} />
           <path d="M196 196c10 8 30 8 40 0" strokeWidth={THIN} fill="none" />
+        </g>
+      );
+    case 'cornL':
+    case 'huskL':
+    case 'huskR':
+      return (
+        <g>
+          {COB_YS.map((y, i) => (
+            <Cob key={y} x={food === 'huskR' ? 312 : 106} y={y} i={i} husk={food !== 'cornL'} char={char} />
+          ))}
         </g>
       );
   }
@@ -521,7 +601,7 @@ function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): L
       key: s.food ? `food:${s.food.slice(0, 4)}${s.wrapped ? ':paper' : ''}` : '',
       node: s.food && (
         <g transform={shift[0] || shift[1] ? `translate(${shift[0].toFixed(1)} ${shift[1].toFixed(1)})` : undefined}>
-          <FoodTop food={s.food} wrapped={s.wrapped} chop={s.chop} />
+          <FoodTop food={s.food} wrapped={s.wrapped} chop={s.chop} char={c.char} />
         </g>
       ),
     },
