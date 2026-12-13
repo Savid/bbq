@@ -25,6 +25,7 @@ export const ART_COLORS = [
   'art-wood',
   'art-water',
   'art-food',
+  'art-mustard',
 ] as const;
 /** A steak's centre, rare to well done, and its crust. */
 export const DONENESS_COLORS = [
@@ -98,7 +99,7 @@ export const CONTRAST_EXEMPT: Readonly<Partial<Record<ColorToken, string>>> = {
   border: 'separates; it identifies nothing you act on',
   shadow: 'lifts the timer off the page; it identifies nothing',
   ...Object.fromEntries(
-    (['art-fill', 'art-fill-strong', 'art-wood', 'art-water', 'art-food'] as const).map(token => [
+    (['art-fill', 'art-fill-strong', 'art-wood', 'art-water', 'art-food', 'art-mustard'] as const).map(token => [
       token,
       'fills a shape the ink outlines and a label names',
     ])

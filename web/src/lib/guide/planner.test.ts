@@ -14,16 +14,16 @@ describe('parseTime', () => {
 
 describe('clockAt', () => {
   it('counts back from the meal on the same day', () => {
-    expect(clockAt(18 * 60 + 30, -55)).toEqual({ label: '5:35 pm', day: 0 });
+    expect(clockAt(18 * 60 + 30, -55)).toEqual({ label: '5:35 pm', day: 0, minute: 1055 });
   });
 
   it('crosses midnight both ways', () => {
-    expect(clockAt(12 * 60 + 30, -760)).toEqual({ label: '11:50 pm', day: -1 });
-    expect(clockAt(22 * 60, 150)).toEqual({ label: '12:30 am', day: 1 });
+    expect(clockAt(12 * 60 + 30, -760)).toEqual({ label: '11:50 pm', day: -1, minute: 1430 });
+    expect(clockAt(22 * 60, 150)).toEqual({ label: '12:30 am', day: 1, minute: 30 });
   });
 
   it('keeps an exact midnight on the meal day', () => {
-    expect(clockAt(60, -60)).toEqual({ label: '12:00 am', day: 0 });
+    expect(clockAt(60, -60)).toEqual({ label: '12:00 am', day: 0, minute: 0 });
   });
 });
 
@@ -48,7 +48,7 @@ describe('schedule', () => {
       0
     );
     expect(plan.steps[0]?.day).toBe(-1);
-    expect(plan.finish).toEqual({ label: '12:30 pm', day: 0 });
+    expect(plan.finish).toEqual({ label: '12:30 pm', day: 0, minute: 750 });
   });
 });
 

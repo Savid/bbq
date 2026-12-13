@@ -5,8 +5,13 @@ import { CookPage } from './CookPage';
 
 afterEach(() => window.localStorage.clear());
 
-const readout = (label: string): string | null | undefined =>
-  within(screen.getByLabelText('The numbers')).getByText(label).nextElementSibling?.textContent;
+/** A readout's value as a screen reader reads it, without the rolling copy drawn for the eye. */
+function readout(label: string): string | null | undefined {
+  const value = within(screen.getByLabelText('The numbers')).getByText(label).nextElementSibling?.cloneNode(true);
+  if (!(value instanceof Element)) return undefined;
+  for (const hidden of value.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
+  return value.textContent;
+}
 
 describe('CookPage', () => {
   it('tailors the steak to its thickness and doneness', () => {

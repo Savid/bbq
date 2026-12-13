@@ -53,6 +53,7 @@ const DONE: Question = {
 const KIND: Question = {
   key: 'kind',
   label: 'What kind of steak?',
+  art: 'marinade',
   options: [
     { value: 'plain', label: 'Plain', note: 'salt and pepper' },
     { value: 'marinated', label: 'Marinated or tenderised', note: 'cook to 75 °C' },
@@ -62,6 +63,7 @@ const KIND: Question = {
 const METHOD: Question = {
   key: 'method',
   label: 'Which way round?',
+  art: 'sear',
   options: [
     { value: 'sear', label: 'Sear first', note: 'then the cool side' },
     { value: 'reverse', label: 'Reverse sear', note: 'cool side, then sear' },

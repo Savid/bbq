@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { COOK_KEYS, COOKS, cookFor, cookStates, fireStep, settle, type Answers, type CookKey } from './cooks';
+import {
+  COOK_KEYS,
+  COOKS,
+  cookFor,
+  cookStates,
+  fireStep,
+  settle,
+  stepMarks,
+  type Answers,
+  type CookKey,
+} from './cooks';
 
 /** Every set of answers a cook can be given, following questions that depend on earlier answers. */
 function everyAnswer(key: CookKey): Answers[] {
@@ -80,6 +90,34 @@ describe('cooks', () => {
       expect(states[on]?.food).toBe(answers.cut === 'single' ? 'ribsCut' : 'ribs');
       expect(states.some(s => s.wrapped)).toBe(answers.wrap === 'paper');
     }
+  });
+
+  it('marks each step by what it does at the kettle', () => {
+    const marks = (key: CookKey, answers: Answers): string[] => {
+      const cook = cookFor(key, answers);
+      return stepMarks(cook).map((mark, i) => `${mark}: ${cook.steps[i]?.title}`);
+    };
+    expect(marks('short-ribs', {})).toEqual([
+      'prep: Trim the rack',
+      'coals: Build the snake',
+      'wood: Cherry chunks at the front',
+      'pan: Water pan in the middle',
+      'chimney: Light about 6 beads',
+      'prep: Salt and pepper',
+      'fire: Lit beads onto the head',
+      'lid: Let it settle',
+      'food: Ribs on',
+      'wait: Hands off, then top up',
+      'wrap: Wait for the bark, then wrap',
+      'probe: Probe for tender',
+      'shut: Rest, then shut down',
+    ]);
+    // A reverse sear takes the steak off to fire up, then puts it back on to sear.
+    expect(marks('steak', { thickness: '5' }).slice(4, 7)).toEqual([
+      'food: Steak on the cool side',
+      'fire: Off, and fire it up',
+      'food: Sear hard',
+    ]);
   });
 
   it('times the steak by Weber’s thickness chart', () => {

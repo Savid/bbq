@@ -1,9 +1,11 @@
-import { useId, type JSX } from 'react';
+import { useId, type JSX, type ReactNode } from 'react';
 import clsx from 'clsx';
 import { SteakSection } from '@/components/Graphics/SteakSection';
 import { fireStep, pick, type Answers, type Cook, type Option, type Question } from '@/lib/guide/cooks';
 import { parseTime, type Schedule, type When } from '@/lib/guide/planner';
 import { STEAK_DONENESS } from '@/lib/guide/steak';
+import { ClockArt, CoalPlan, QuestionArt } from './QuestionArt';
+import { Ticker } from './Ticker';
 
 interface DocketProps {
   cook: Cook;
@@ -15,13 +17,104 @@ interface DocketProps {
   plan: Schedule;
 }
 
-/** One answer in a segmented control: the radio is hidden, the whole segment is the target, and the picked one is filled. */
-const segmentClasses =
-  'group flex min-h-11 cursor-pointer flex-col items-center justify-center gap-px border-l border-border px-1.5 py-1 text-center first:border-l-0 hover:bg-sunken has-checked:bg-foreground has-checked:text-background has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-focus';
+/** What a segment shows: its answer, and what that answer gives. Laid out the same under the thumb and over it. */
+const faceClasses =
+  'flex min-h-11 flex-col items-center justify-center gap-px border-l px-1.5 py-1 text-center first:border-l-0';
+
+/** One answer in a segmented control: the radio is hidden and the whole segment is the target. */
+const segmentClasses = clsx(faceClasses, 'cursor-pointer border-border font-medium hover:bg-sunken');
 
 /** The button version, for the start-now or set-a-time switch. */
-const switchClasses =
-  'flex h-11 items-center justify-center border-l border-border px-1 text-caption whitespace-nowrap first:border-l-0 aria-pressed:bg-foreground aria-pressed:font-semibold aria-pressed:text-background not-aria-pressed:font-medium not-aria-pressed:hover:bg-sunken';
+const switchFaceClasses =
+  'flex h-11 items-center justify-center border-l px-1 text-caption whitespace-nowrap first:border-l-0';
+const switchClasses = clsx(switchFaceClasses, 'border-border font-medium hover:bg-sunken');
+
+/*
+ * The thumb is a window onto a filled copy of the answers, as wide as one
+ * answer and set at the picked one's place; the copy inside is set back by as
+ * many answers, so it lines up with the row under it. Picking another answer
+ * slides both, and the text turns over exactly where the thumb is.
+ */
+const windowClasses: Readonly<Record<number, readonly string[]>> = {
+  2: ['left-0', 'left-1/2'],
+  3: ['left-0', 'left-1/3', 'left-2/3'],
+  4: ['left-0', 'left-1/4', 'left-1/2', 'left-3/4'],
+  5: ['left-0', 'left-1/5', 'left-2/5', 'left-3/5', 'left-4/5'],
+};
+const windowWidthClasses: Readonly<Record<number, string>> = { 2: 'w-1/2', 3: 'w-1/3', 4: 'w-1/4', 5: 'w-1/5' };
+const copyLeftClasses = ['left-0', '-left-full', '-left-2/1', '-left-3/1', '-left-4/1'];
+const copyWidthClasses: Readonly<Record<number, string>> = { 2: 'w-2/1', 3: 'w-3/1', 4: 'w-4/1', 5: 'w-5/1' };
+const slideClasses = 'motion-safe:transition-all motion-safe:duration-500 motion-safe:ease-spring';
+
+/** A segmented control: its answers in a row, and the thumb over the picked one. */
+function Track({
+  label,
+  index,
+  count,
+  grid,
+  className,
+  faces,
+  children,
+}: {
+  /** Names the control as a group, when nothing round it does. */
+  label?: string;
+  index: number;
+  count: number;
+  /** How the answers sit in the row. */
+  grid: string;
+  className: string;
+  /** The answers again, as they look picked. */
+  faces: ReactNode;
+  children: ReactNode;
+}): JSX.Element {
+  const at = Math.max(index, 0);
+  return (
+    <div
+      role={label ? 'group' : undefined}
+      aria-label={label}
+      className={clsx(
+        'relative grid overflow-hidden rounded-md border border-border-strong bg-surface has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus',
+        grid,
+        className
+      )}
+    >
+      {children}
+      <div
+        aria-hidden="true"
+        className={clsx(
+          'pointer-events-none absolute inset-y-0 overflow-hidden rounded-md border-2 border-transparent',
+          windowClasses[count]?.[at],
+          windowWidthClasses[count],
+          slideClasses
+        )}
+      >
+        <div
+          className={clsx(
+            'absolute -inset-y-0.5 grid bg-foreground text-background',
+            copyLeftClasses[at],
+            copyWidthClasses[count],
+            slideClasses,
+            grid
+          )}
+        >
+          {faces}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A question's label, with the drawing of its answer under it. */
+function Label({ id, children, art }: { id?: string; children: ReactNode; art?: ReactNode }): JSX.Element {
+  return (
+    <span className="flex w-24 shrink-0 flex-col gap-1">
+      <span id={id} className="text-caption font-medium text-muted">
+        {children}
+      </span>
+      {art}
+    </span>
+  );
+}
 
 /** A slab of steak drawn to scale, side on and seared, measured off on the right: 1 cm is 4.4 units. */
 function Slab({ cm }: { cm: number }): JSX.Element {
@@ -37,13 +130,35 @@ function Slab({ cm }: { cm: number }): JSX.Element {
   );
 }
 
-function Picture({ question, option }: { question: Question; option: Option }): JSX.Element | null {
+function Picture({
+  question,
+  option,
+  picked,
+}: {
+  question: Question;
+  option: Option;
+  picked: boolean;
+}): JSX.Element | null {
   if (question.look === 'thickness') return <Slab cm={Number(option.value)} />;
   if (question.look === 'doneness') {
     const d = STEAK_DONENESS.find(s => s.value === option.value);
     return d ? <SteakSection celsius={d.final} className="w-full max-w-16" /> : null;
   }
+  if (question.look === 'fire') return <CoalPlan layout={option.value} lit={picked} />;
   return null;
+}
+
+/** An answer's picture, label and note. */
+function Face({ question, option, picked }: { question: Question; option: Option; picked: boolean }): JSX.Element {
+  return (
+    <>
+      <Picture question={question} option={option} picked={picked} />
+      <span className="text-caption">{option.label}</span>
+      {option.note && (
+        <span className={clsx('font-mono text-micro', picked ? 'text-background' : 'text-muted')}>{option.note}</span>
+      )}
+    </>
+  );
 }
 
 /** A question that needs the whole width under its label: more than two answers, or answers drawn as pictures. */
@@ -68,12 +183,27 @@ function Ask({
     <div
       role="group"
       aria-labelledby={`${nameId}-label`}
-      className={clsx('flex gap-x-3 gap-y-1', wide ? 'flex-col' : 'items-center')}
+      className={clsx('flex gap-x-3 gap-y-1 motion-safe:animate-settle', wide ? 'flex-col' : 'items-center')}
     >
-      <span id={`${nameId}-label`} className="w-24 shrink-0 text-caption font-medium text-muted">
+      <Label
+        id={`${nameId}-label`}
+        art={
+          question.art && <QuestionArt art={question.art} picked={question.options.findIndex(o => o.value === value)} />
+        }
+      >
         {question.label}
-      </span>
-      <div className="grid min-w-0 flex-1 auto-cols-fr grid-flow-col overflow-hidden rounded-md border border-border-strong bg-surface">
+      </Label>
+      <Track
+        index={question.options.findIndex(o => o.value === value)}
+        count={question.options.length}
+        grid="auto-cols-fr grid-flow-col"
+        className="min-w-0 flex-1"
+        faces={question.options.map(option => (
+          <span key={option.value} className={clsx(faceClasses, 'border-transparent font-semibold')}>
+            <Face question={question} option={option} picked />
+          </span>
+        ))}
+      >
         {question.options.map(option => (
           <label key={option.value} className={segmentClasses}>
             <input
@@ -84,32 +214,44 @@ function Ask({
               onChange={() => onAnswer(option.value)}
               className="sr-only"
             />
-            <Picture question={question} option={option} />
-            <span className={clsx('text-caption', value === option.value ? 'font-semibold' : 'font-medium')}>
-              {option.label}
-            </span>
-            {option.note && (
-              <span className="font-mono text-micro text-muted group-has-checked:text-background">{option.note}</span>
-            )}
+            <Face question={question} option={option} picked={false} />
           </label>
         ))}
-      </div>
+      </Track>
     </div>
   );
 }
 
 /** Start now, or eat at a time: the run sheet's clock follows. */
-function WhenRow({ when, onWhen, finish }: { when: When; onWhen: (w: When) => void; finish: string }): JSX.Element {
+function WhenRow({
+  when,
+  onWhen,
+  finish,
+  minute,
+}: {
+  when: When;
+  onWhen: (w: When) => void;
+  finish: string;
+  /** When the food's ready, minutes after midnight, for the clock. */
+  minute: number;
+}): JSX.Element {
   const id = useId();
   const time = when.mode === 'at' ? when.time : '18:30';
   return (
-    <div className="flex items-center gap-x-3">
-      <span className="w-24 shrink-0 text-caption font-medium text-muted">When?</span>
+    <div className="flex items-center gap-x-3 motion-safe:animate-settle">
+      <Label art={<ClockArt minute={minute} />}>When?</Label>
       <div className="flex min-w-0 flex-1 flex-wrap gap-2">
-        <div
-          role="group"
-          aria-label="When"
-          className="grid min-w-36 flex-1 grid-cols-2 overflow-hidden rounded-md border border-border-strong bg-surface"
+        <Track
+          label="When"
+          index={when.mode === 'now' ? 0 : 1}
+          count={2}
+          grid="grid-cols-2"
+          className="min-w-36 flex-1"
+          faces={['Start now', 'Set a time'].map(face => (
+            <span key={face} className={clsx(switchFaceClasses, 'border-transparent font-semibold')}>
+              {face}
+            </span>
+          ))}
         >
           <button
             type="button"
@@ -127,9 +269,9 @@ function WhenRow({ when, onWhen, finish }: { when: When; onWhen: (w: When) => vo
           >
             Set a time
           </button>
-        </div>
+        </Track>
         {when.mode === 'at' && (
-          <div className="flex w-28 shrink-0 items-center max-sm:flex-1">
+          <div className="flex w-28 shrink-0 items-center motion-safe:animate-settle max-sm:flex-1">
             <label htmlFor={id} className="sr-only">
               {finish} at
             </label>
@@ -168,7 +310,7 @@ export function Docket({ cook, questions, answers, onAnswer, when, onWhen, plan 
         {questions.map(q => (
           <Ask key={q.key} question={q} value={pick(q, answers)} onAnswer={v => onAnswer(q.key, v)} />
         ))}
-        <WhenRow when={when} onWhen={onWhen} finish={cook.finish} />
+        <WhenRow when={when} onWhen={onWhen} finish={cook.finish} minute={plan.finish.minute} />
       </div>
       <dl
         aria-label="The numbers"
@@ -187,7 +329,7 @@ export function Docket({ cook, questions, answers, onAnswer, when, onWhen, plan 
                 r.target ? 'text-display text-target' : 'text-heading'
               )}
             >
-              {r.value}
+              <Ticker text={r.value} />
             </dd>
             {r.note && <dd className="text-caption text-muted">{r.note}</dd>}
           </div>
@@ -200,7 +342,7 @@ export function Docket({ cook, questions, answers, onAnswer, when, onWhen, plan 
         >
           <dt className="text-caption text-muted">{timeReadout.label}</dt>
           <dd className="font-mono text-heading font-medium">
-            {timeReadout.value}
+            <Ticker text={timeReadout.value} />
             {timeReadout.day !== 0 && (
               <span className="block font-sans text-caption font-normal text-warn">
                 {timeReadout.day < 0 ? 'the day before' : 'tomorrow'}
@@ -209,7 +351,10 @@ export function Docket({ cook, questions, answers, onAnswer, when, onWhen, plan 
           </dd>
           {prep && when.mode === 'at' && (
             <dd className="text-caption text-muted">
-              Prep from <span className="font-mono text-foreground">{prep.label}</span>
+              Prep from{' '}
+              <span className="font-mono text-foreground">
+                <Ticker text={prep.label} />
+              </span>
               {prep.day < 0 && <span className="text-warn"> the day before</span>}
               {prep.day > 0 && <span className="text-warn"> tomorrow</span>}
             </dd>

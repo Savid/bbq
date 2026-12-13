@@ -61,6 +61,8 @@
   --color-art-wood: light-dark(#8c6a4e, #a3825f);
   --color-art-water: light-dark(#d9e3ea, #1f2a32);
   --color-art-food: light-dark(#eadfd6, #3b312b);
+  /* The yellow-mustard binder under a rub. */
+  --color-art-mustard: light-dark(#e0a81c, #d39d1a);
 
   /* A steak's centre from rare to well done, for the doneness slider. */
   --color-doneness-blue: light-dark(#8f1530, #8f1530);
@@ -119,7 +121,15 @@
   --breakpoint-xl: 80rem;
 
   /* Motion, each used with motion-safe:. Step changes are tweened in script. */
+  /* Overshoots a little and settles, for a part that moves to a new answer. */
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  /* Fast out, slow in, for things that slide or draw into place. */
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-fade-in: fade-in 0.15s ease-out both;
+  /* A row or question that has just appeared settles in from a little below. */
+  --animate-settle: settle 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* A character of a number that has just changed rolls up into place. */
+  --animate-tick: tick 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
   /* Ambient motion in the drawings: air flowing, embers flickering, smoke rising. */
   --animate-air: air 1.2s linear infinite;
   --animate-ember-1: ember 1.7s ease-in-out infinite alternate;
@@ -128,4 +138,14 @@
   --animate-rise-1: rise 2.6s ease-out infinite;
   --animate-rise-2: rise 2.6s ease-out -0.9s infinite;
   --animate-rise-3: rise 2.6s ease-out -1.7s infinite;
+  /* The open step's glyph: a flame licking, a probe reading climbing, a clock hand sweeping, a knife chopping. */
+  --animate-lick: lick 0.9s ease-in-out infinite alternate;
+  --animate-climb: climb 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  --animate-sweep: sweep 3s linear infinite;
+  --animate-chop: chop 0.7s ease-in-out infinite;
+  --animate-drop-1: drop 1.2s ease-in infinite;
+  --animate-drop-2: drop 1.2s ease-in -0.5s infinite;
+  --animate-waft-1: waft 1.8s ease-out infinite;
+  --animate-waft-2: waft 1.8s ease-out -0.6s infinite;
+  --animate-waft-3: waft 1.8s ease-out -1.2s infinite;
 }

@@ -17,6 +17,8 @@ export interface ClockTime {
   label: string;
   /** Which day, from the base time's: -1 the day before, 1 the day after. */
   day: number;
+  /** Minutes after midnight, for a clock face. */
+  minute: number;
 }
 
 const formatter = new Intl.DateTimeFormat('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
@@ -25,7 +27,7 @@ const formatter = new Intl.DateTimeFormat('en-AU', { hour: 'numeric', minute: '2
 export function clockAt(base: number, offset: number): ClockTime {
   const at = base + offset;
   const inDay = ((at % DAY) + DAY) % DAY;
-  return { label: formatter.format(new Date(inDay * 60_000)), day: Math.floor(at / DAY) };
+  return { label: formatter.format(new Date(inDay * 60_000)), day: Math.floor(at / DAY), minute: inDay };
 }
 
 /** When a cook is for: starting now, or eating at a time. */

@@ -34,11 +34,20 @@ export interface Question {
   key: string;
   label: string;
   options: readonly Option[];
-  /** Draw the options as a picture: steak cross-sections or slabs to scale. */
-  look?: 'doneness' | 'thickness';
+  /** Draw the options as a picture: steak cross-sections, slabs to scale, or where the coals go. */
+  look?: 'doneness' | 'thickness' | 'fire';
+  /** A drawing beside the question that shows the picked answer. */
+  art?: QuestionArt;
   /** The answer until one is picked, if not the first option. */
   initial?: string;
 }
+
+/**
+ * The drawings beside a question, each showing its picked answer: the rack in
+ * section, the sun or moon over the day, the grill's dial, and so on.
+ */
+export type QuestionArt =
+  'rack' | 'cut' | 'season' | 'mustard' | 'heat' | 'wrap' | 'probe' | 'bird' | 'marinade' | 'sear' | 'beads';
 
 /** The answers to a cook's questions, by question key. */
 export type Answers = Readonly<Record<string, string>>;
@@ -80,6 +89,7 @@ const OVERNIGHT = 12 * 60;
 const SEASON: Question = {
   key: 'season',
   label: 'Season when?',
+  art: 'season',
   options: [
     { value: 'night', label: 'Night before', note: 'overnight' },
     { value: 'day', label: 'On the day', note: 'just before' },
@@ -102,6 +112,7 @@ const label = (question: Question, value: string): string =>
 const LIGHT_FOR: Question = {
   key: 'for',
   label: 'What’s it for?',
+  look: 'fire',
   options: [
     { value: 'direct', label: 'Steak', note: 'full chimney' },
     { value: 'one', label: 'Wings', note: 'one basket' },
@@ -113,6 +124,7 @@ const LIGHT_FOR: Question = {
 const LIGHT_BEADS: Question = {
   key: 'beads',
   label: 'Which Heat Beads?',
+  art: 'beads',
   options: [
     { value: 'classic', label: 'Classic', note: 'red bag, 25–30 min' },
     { value: 'competition', label: 'Competition', note: 'black bag, about 40 min' },
@@ -234,6 +246,7 @@ const light: CookDef = {
 const WINGS_DONE: Question = {
   key: 'done',
   label: 'How do you like them?',
+  art: 'probe',
   options: [
     { value: 'tender', label: 'Tender', note: '77–80 °C' },
     { value: 'safe', label: 'Just done', note: '75 °C' },
@@ -344,6 +357,7 @@ const wings: CookDef = {
 const CHICKEN_SIZE: Question = {
   key: 'size',
   label: 'How big is the bird?',
+  art: 'bird',
   options: [
     { value: 'small', label: '1.8–2 kg', note: 'about 1–1½ h' },
     { value: 'large', label: '2–2.5 kg', note: '1¼–1½ h' },
@@ -455,6 +469,7 @@ const chicken: CookDef = {
 const RIBS_RACK: Question = {
   key: 'rack',
   label: 'Which rack?',
+  art: 'rack',
   options: [
     { value: 'plate', label: '3-bone plate' },
     { value: 'chuck', label: '4-bone chuck' },
@@ -464,6 +479,7 @@ const RIBS_RACK: Question = {
 const RIBS_CUT: Question = {
   key: 'cut',
   label: 'Whole or cut?',
+  art: 'cut',
   options: [
     { value: 'whole', label: 'Whole rack' },
     { value: 'single', label: 'Single ribs' },
@@ -473,6 +489,7 @@ const RIBS_CUT: Question = {
 const RIBS_HEAT: Question = {
   key: 'heat',
   label: 'How hot?',
+  art: 'heat',
   options: [
     { value: 'low', label: '110–135 °C' },
     { value: 'hot', label: '135–150 °C' },
@@ -482,6 +499,7 @@ const RIBS_HEAT: Question = {
 const RIBS_WRAP: Question = {
   key: 'wrap',
   label: 'At the stall?',
+  art: 'wrap',
   options: [
     { value: 'paper', label: 'Wrap in paper' },
     { value: 'none', label: 'Ride it out' },
@@ -491,6 +509,7 @@ const RIBS_WRAP: Question = {
 const RIBS_MUSTARD: Question = {
   key: 'mustard',
   label: 'Mustard binder?',
+  art: 'mustard',
   options: [
     { value: 'none', label: 'Just the rub', note: 'salt + pepper' },
     { value: 'yes', label: 'Mustard first', note: 'holds the rub' },
@@ -918,6 +937,48 @@ export function prepLead(cook: Cook, index: number): string | undefined {
   return lead > 180
     ? `on the grill in about ${duration(Math.round(lead / 60) * 60)}`
     : `on the grill in ${duration(Math.round(lead / 5) * 5)}`;
+}
+
+/** What a step is, for the glyph beside it on the run sheet. */
+export type StepMark =
+  | 'prep'
+  | 'kettle'
+  | 'chimney'
+  | 'coals'
+  | 'wood'
+  | 'pan'
+  | 'lid'
+  | 'fire'
+  | 'food'
+  | 'wait'
+  | 'wrap'
+  | 'probe'
+  | 'shut';
+
+/**
+ * Each step's mark, from what it does to the kettle: the first match of prep,
+ * shutting down, wrapping, food going on, probing, firelighters, the chimney,
+ * coals, wood, a pan, the lid, the fire catching, then a timer to wait on.
+ */
+export function stepMarks(cook: Cook): StepMark[] {
+  const states = cookStates(cook);
+  return cook.steps.map((step, i): StepMark => {
+    const c = step.change;
+    const before = states[i - 1];
+    if (step.prep) return 'prep';
+    if (c.vents === 'closed') return 'shut';
+    if (c.wrapped) return 'wrap';
+    if (c.food && !before?.food) return 'food';
+    if (step.target) return 'probe';
+    if (c.cubes) return 'fire';
+    if (c.chim) return 'chimney';
+    if (c.coals) return 'coals';
+    if (c.chunks) return 'wood';
+    if (c.pan) return 'pan';
+    if (c.lid === 'on') return 'lid';
+    if ((c.burn !== undefined && !before?.burn) || c.food === null) return 'fire';
+    return step.timer ? 'wait' : 'kettle';
+  });
 }
 
 /** Minutes from lighting up to eating. */

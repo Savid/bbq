@@ -1,0 +1,488 @@
+import type { JSX } from 'react';
+import clsx from 'clsx';
+import type { QuestionArt as Art } from '@/lib/guide/cooks';
+import { useSpring } from '@/pages/cook/hooks/useSpring';
+
+/*
+ * The small drawings beside a docket question, each 64 × 24 and drawn like the
+ * kettle: ink outlines over art fills. Each is a function of `t`, which runs
+ * from the question's first answer (0) to its second (1) and springs between
+ * them when the answer changes, so the parts move rather than swap.
+ */
+
+const ink = { strokeWidth: 1.1, vectorEffect: 'non-scaling-stroke' } as const;
+
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+/** How far through the stretch of the move from `a` to `b` it is, 0 to 1: for a part that fades on its own cue. */
+const cue = (t: number, a: number, b: number): number => Math.min(1, Math.max(0, (t - a) / (b - a)));
+const n = (v: number): string => v.toFixed(2);
+/** Scale about a point, as an SVG transform. */
+const scaleAbout = (x: number, y: number, sx: number, sy = sx): string =>
+  `translate(${n(x)} ${n(y)}) scale(${n(sx)} ${n(sy)}) translate(${n(-x)} ${n(-y)})`;
+
+/** Meat seen from above, as raw as it goes on. */
+function Meat({ x, y, w, h }: { x: number; y: number; w: number; h: number }): JSX.Element {
+  return <rect x={x} y={y} width={w} height={h} rx={2.6} {...ink} className="fill-doneness-rare stroke-art-ink" />;
+}
+
+/**
+ * One rib bone from above, at the meat's bottom edge: dashed where it runs
+ * under the meat (a hidden line), solid where it sticks out.
+ */
+function Bone({ under }: { under: number }): JSX.Element {
+  return (
+    <>
+      <path d={`M0 ${-under + 1.5}V0`} strokeDasharray="1.6 1.4" {...ink} className="stroke-art-fill" />
+      <path d="M-2.2 -.6V5.4a2.2 2.2 0 0 0 4.4 0V-.6" {...ink} className="fill-art-fill stroke-art-ink" />
+    </>
+  );
+}
+
+const PLATE_BONES = [14, 32, 50, 50];
+const CHUCK_BONES = [11, 25, 39, 53];
+
+/** Plate ribs: three long bones in a deep rack. Chuck: four shorter ones, closer together. */
+function Rack({ t }: { t: number }): JSX.Element {
+  const depth = lerp(1, 0.72, t);
+  return (
+    <>
+      <g transform={scaleAbout(32, 2, 1, depth)}>
+        <Meat x={4} y={2} w={56} h={14} />
+      </g>
+      {CHUCK_BONES.map((chuck, i) => (
+        <g
+          key={chuck}
+          opacity={i === 3 ? n(cue(t, 0.2, 0.8)) : undefined}
+          transform={`translate(${n(lerp(PLATE_BONES[i] ?? chuck, chuck, t))} ${n(2 + 14 * depth)}) scale(${n(lerp(1, 0.85, t))} ${n(depth)})`}
+        >
+          <Bone under={14} />
+        </g>
+      ))}
+    </>
+  );
+}
+
+/** The rack in one piece, or cut between the bones into single ribs, pulled apart. */
+function Cut({ t }: { t: number }): JSX.Element {
+  const apart = cue(t, 0, 0.5);
+  return (
+    <>
+      <g opacity={n(1 - apart)}>
+        <Meat x={4} y={2} w={56} h={14} />
+      </g>
+      {[14, 32, 50].map((x, i) => (
+        <g key={x} transform={`translate(${n((i - 1) * 4 * t)} 0)`}>
+          <g opacity={n(apart)}>
+            <Meat x={x - 8.5} y={2} w={17} h={14} />
+          </g>
+          <g transform={`translate(${x} 16)`}>
+            <Bone under={14} />
+          </g>
+        </g>
+      ))}
+      <path
+        d="M21 0v18M43 0v18"
+        strokeDasharray="1.5 1.5"
+        opacity={n(cue(t, 0.5, 1))}
+        {...ink}
+        className="stroke-art-ink-soft"
+      />
+    </>
+  );
+}
+
+const RAYS = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4)
+  .map(a => `M${n(Math.cos(a) * 5.4)} ${n(Math.sin(a) * 5.4)}L${n(Math.cos(a) * 7.4)} ${n(Math.sin(a) * 7.4)}`)
+  .join('');
+const STARS = [
+  { x: 40, y: 5 },
+  { x: 49, y: 9 },
+  { x: 57, y: 4 },
+];
+
+/** The night before: the moon on the left, stars out. On the day: the sun swings over to the right. */
+function Season({ t }: { t: number }): JSX.Element {
+  const day = cue(t, 0.3, 0.7);
+  return (
+    <>
+      {STARS.map(({ x, y }, i) => {
+        const out = 1 - cue(t, i * 0.1, 0.4 + i * 0.1);
+        return (
+          <path
+            key={x}
+            d={`M${x} ${y - 1.4}v2.8M${x - 1.4} ${y}h2.8`}
+            opacity={n(out)}
+            transform={scaleAbout(x, y, out)}
+            {...ink}
+            className="stroke-art-ink-soft"
+          />
+        );
+      })}
+      <g transform={`rotate(${n(lerp(-40, 40, t))} 32 34) translate(32 6)`}>
+        <path
+          d="M2-5.4A5.6 5.6 0 1 0 2 5.4 4.4 4.4 0 0 1 2-5.4z"
+          opacity={n(1 - day)}
+          {...ink}
+          className="fill-art-fill-strong stroke-art-ink"
+        />
+        <g opacity={n(day)} transform={`rotate(${n(lerp(-90, 0, t))})`}>
+          <circle r={3.8} {...ink} className="fill-art-hot stroke-art-ink" />
+          <path d={RAYS} {...ink} className="stroke-art-hot" />
+        </g>
+      </g>
+      <path d="M4 20.5h56" {...ink} className="stroke-art-ink" />
+    </>
+  );
+}
+
+const SPECKS = [9.5, 14, 19, 23.5, 28.5, 33, 38, 42.5, 47.5, 52.5];
+
+/** Salt (square, light) or pepper (round, dark), alternating along a top. */
+function Speck({ pepper }: { pepper: boolean }): JSX.Element {
+  return pepper ? (
+    <circle r={0.8} className="fill-art-ink" />
+  ) : (
+    <rect x={-0.8} y={-0.8} width={1.6} height={1.6} strokeWidth={0.5} className="fill-art-fill stroke-art-ink-soft" />
+  );
+}
+
+/** The rub on a rib's top; with mustard, a yellow coat draws on under it first and the rub rides up on it. */
+function Mustard({ t }: { t: number }): JSX.Element {
+  return (
+    <>
+      <rect x={6} y={12} width={52} height={9} rx={2.5} {...ink} className="fill-doneness-rare stroke-art-ink" />
+      <path d="M8.5 14.4h47" {...ink} className="stroke-art-fill" />
+      <path
+        d="M7 11h50"
+        pathLength={1}
+        strokeWidth={2.4}
+        strokeLinecap="round"
+        strokeDasharray="1 2"
+        strokeDashoffset={n(1 - cue(t, 0, 0.7))}
+        className="stroke-art-mustard"
+      />
+      {SPECKS.map((x, i) => (
+        <g key={x} transform={`translate(${x} ${n(lerp(10.2, 8.4, cue(t, 0.3 + i * 0.03, 0.75 + i * 0.03)))})`}>
+          <Speck pepper={i % 2 === 1} />
+        </g>
+      ))}
+    </>
+  );
+}
+
+/** 80 °C to 180 °C across the dial's half turn, in degrees from straight up. */
+const dial = (celsius: number): number => -90 + (celsius - 80) * 1.8;
+const arcPoint = (deg: number, r: number): string => {
+  const a = (deg * Math.PI) / 180;
+  return `${n(32 + r * Math.sin(a))} ${n(22 - r * Math.cos(a))}`;
+};
+const arc = (from: number, to: number, r: number): string =>
+  `M${arcPoint(dial(from), r)}A${r} ${r} 0 0 1 ${arcPoint(dial(to), r)}`;
+const DIAL_TICKS = Array.from({ length: 11 }, (_, i) => 80 + i * 10)
+  .map(c => `M${arcPoint(dial(c), c % 50 === 0 ? 14.6 : 16.2)}L${arcPoint(dial(c), 18)}`)
+  .join('');
+
+/** The lid thermometer: the band to hold lit up, the needle swinging into it, and a bigger flame when hot. */
+function Heat({ t }: { t: number }): JSX.Element {
+  const hot = cue(t, 0.2, 0.8);
+  return (
+    <>
+      <path d={arc(80, 180, 18)} {...ink} className="fill-none stroke-art-ink" />
+      <path d={DIAL_TICKS} {...ink} className="stroke-art-ink-soft" />
+      <path d={arc(110, 150, 15.4)} strokeWidth={2.6} className="fill-none stroke-art-fill-strong" />
+      <path d={arc(110, 135, 15.4)} strokeWidth={2.6} opacity={n(1 - hot)} className="fill-none stroke-art-hot" />
+      <path d={arc(135, 150, 15.4)} strokeWidth={2.6} opacity={n(hot)} className="fill-none stroke-art-hot" />
+      <path
+        d="M32 22V8.5"
+        transform={`rotate(${n(dial(lerp(122.5, 142.5, t)))} 32 22)`}
+        strokeWidth={1.4}
+        strokeLinecap="round"
+        className="stroke-art-ink"
+      />
+      <circle cx={32} cy={22} r={1.9} className="fill-art-ink" />
+      <path
+        d="M56 10c2.6 2.6 4 5 4 7.5a4 4 0 0 1-8 0c0-1.4.7-2.6 2-3.4 0 1.3.6 2 1.4 2 0-2.1 0-3.6.6-6.1z"
+        transform={scaleAbout(56, 22, lerp(0.6, 1, t))}
+        {...ink}
+        className="fill-art-fill stroke-art-hot"
+      />
+    </>
+  );
+}
+
+/** The rack in butcher paper, its two ends folded in over the bark; unwrapped, the bark steams. */
+function Wrap({ t }: { t: number }): JSX.Element {
+  const steam = cue(t, 0.5, 1);
+  return (
+    <>
+      <rect x={12} y={10} width={40} height={10} rx={3} {...ink} className="fill-doneness-crust stroke-art-ink" />
+      <path
+        d="M22 8c-1.4-1.2 1.4-2.3 0-3.5s1.4-2.3 0-3.5M32 8c-1.4-1.2 1.4-2.3 0-3.5s1.4-2.3 0-3.5M42 8c-1.4-1.2 1.4-2.3 0-3.5s1.4-2.3 0-3.5"
+        opacity={n(steam)}
+        transform={`translate(0 ${n(3 * (1 - steam))})`}
+        {...ink}
+        className="fill-none stroke-art-ink-soft"
+      />
+      <g opacity={n(1 - cue(t, 0.6, 1))} transform={scaleAbout(8, 14, Math.max(1 - cue(t, 0, 0.8), 0), 1)}>
+        <path d="M8 6h25v16H8z" {...ink} className="fill-art-food stroke-art-ink-soft" />
+        <path d="M8 6l9 8-9 8" {...ink} className="fill-none stroke-art-ink-soft" />
+      </g>
+      <g opacity={n(1 - cue(t, 0.4, 0.8))} transform={scaleAbout(56, 14, Math.max(1 - cue(t, 0, 0.6), 0), 1)}>
+        <path d="M31 6h25v16H31z" {...ink} className="fill-art-food stroke-art-ink-soft" />
+        <path d="M56 6l-9 8 9 8M31 14h16" {...ink} className="fill-none stroke-art-ink-soft" />
+      </g>
+    </>
+  );
+}
+
+/** 60 °C to 85 °C along the probe's scale. */
+const probeX = (celsius: number): number => 11 + (celsius - 60) * 1.84;
+
+/** A thermometer filling to the take-off temperature, with the target marked over it: 77–80 °C, or 75 °C. */
+function Probe({ t }: { t: number }): JSX.Element {
+  const lo = lerp(77, 75, t);
+  const hi = lerp(80, 75, t);
+  return (
+    <>
+      <rect x={10} y={11} width={50} height={4} rx={2} {...ink} className="fill-art-fill stroke-art-ink" />
+      <rect x={8} y={12} width={n(probeX((lo + hi) / 2) - 8)} height={2} className="fill-art-hot" />
+      <circle cx={8} cy={13} r={3.6} {...ink} className="fill-art-hot stroke-art-ink" />
+      <path
+        d={[60, 65, 70, 75, 80, 85].map(c => `M${n(probeX(c))} 17v${c % 10 === 0 ? 3 : 2}`).join('')}
+        {...ink}
+        className="stroke-art-ink-soft"
+      />
+      <path
+        d={`M${n(probeX(lo) - 0.4)} 9.5V6.5H${n(probeX(hi) + 0.4)}v3`}
+        {...ink}
+        className="fill-none stroke-target"
+      />
+    </>
+  );
+}
+
+/** A roast chicken on the kitchen scale, sized to the bird; the scale's needle reads its weight. */
+function Bird({ t }: { t: number }): JSX.Element {
+  return (
+    <>
+      <g transform={scaleAbout(30, 19, lerp(0.8, 1, t))}>
+        <path
+          d="M17 18.5c-1-6 4-11 12-11s15 3.6 15 8.4c0 1.8-1 2.6-3 2.6H19.5c-1.4 0-2.4-.1-2.5 0z"
+          {...ink}
+          className="fill-art-food stroke-art-ink"
+        />
+        <path d="M37 11c2-2.6 6-3.6 7.6-1.8s-1.4 4.2-4.6 4.2" {...ink} className="fill-art-food stroke-art-ink" />
+        <path d="M44 8.6l2.4-2.2" strokeWidth={1.4} strokeLinecap="round" className="stroke-art-ink" />
+        <path d="M22 12.5c3-1.6 7-2 10-1.2" {...ink} className="fill-none stroke-art-ink-soft" />
+      </g>
+      <path d="M12 19h40" strokeWidth={1.4} strokeLinecap="round" className="stroke-art-ink" />
+      <path d="M16 19.5l-2 4h36l-2-4" {...ink} className="fill-art-fill-strong stroke-art-ink" />
+      <path
+        d="M32 23.5v-2.8"
+        transform={`rotate(${n(lerp(-20, 40, t))} 32 23.5)`}
+        strokeWidth={1}
+        strokeLinecap="round"
+        className="stroke-art-ink"
+      />
+    </>
+  );
+}
+
+/** A steak in its dish: plain, salted on top; marinated, the marinade rises round it. */
+function Marinade({ t }: { t: number }): JSX.Element {
+  const salt = 1 - cue(t, 0, 0.4);
+  return (
+    <>
+      <rect x={14} y={12} width={36} height={7} rx={2.2} {...ink} className="fill-doneness-rare stroke-art-ink" />
+      {SPECKS.slice(2, 8).map((x, i) => (
+        <g key={x} opacity={n(salt)} transform={`translate(${x} ${n(lerp(10.6, 8, 1 - salt))})`}>
+          <Speck pepper={i % 2 === 1} />
+        </g>
+      ))}
+      <rect
+        x={8}
+        y={11.5}
+        width={48}
+        height={10}
+        opacity={0.6}
+        transform={scaleAbout(32, 21.5, 1, Math.max(t, 0))}
+        className="fill-art-wood"
+      />
+      <path d="M5 10l3.5 12h47L59 10" {...ink} className="fill-none stroke-art-ink" />
+    </>
+  );
+}
+
+/** The hot side and the cool side: the steak starts on one and the arrow says where it goes next. */
+function Sear({ t }: { t: number }): JSX.Element {
+  return (
+    <>
+      <path d="M4 18.5h56" {...ink} className="stroke-art-ink" />
+      <path d="M32 15v8" strokeDasharray="1.5 1.5" {...ink} className="stroke-art-ink-soft" />
+      {[8, 12.5, 17, 21.5, 26].map(x => (
+        <circle key={x} cx={x} cy={21.4} r={1.7} {...ink} className="fill-art-hot stroke-art-ink" />
+      ))}
+      <rect
+        x={n(lerp(11, 39, t))}
+        y={13.5}
+        width={14}
+        height={4.5}
+        rx={1.6}
+        {...ink}
+        className="fill-doneness-crust stroke-art-ink"
+      />
+      <g transform={scaleAbout(32, 0, lerp(1, -1, t), 1)}>
+        <path d="M18 10C23 3 41 3 46 10" {...ink} className="fill-none stroke-art-ink" />
+        <path d="M42.8 9.6 46 10l.4-3.2" {...ink} className="fill-none stroke-art-ink" />
+      </g>
+    </>
+  );
+}
+
+const DIAL_12 = (cx: number, cy: number): string =>
+  Array.from({ length: 12 }, (_, i) => (i * Math.PI) / 6)
+    .map(
+      a =>
+        `M${n(cx + Math.sin(a) * 7.4)} ${n(cy - Math.cos(a) * 7.4)}L${n(cx + Math.sin(a) * 9)} ${n(cy - Math.cos(a) * 9)}`
+    )
+    .join('');
+const STOPWATCH_TICKS = DIAL_12(32, 13.5);
+const CLOCK_TICKS = DIAL_12(12, 12);
+
+/** A stopwatch swept round to how long the beads take to light: half an hour, or forty minutes. */
+function Beads({ t }: { t: number }): JSX.Element {
+  const share = lerp(30, 40, t) / 60;
+  return (
+    <>
+      <circle
+        cx={32}
+        cy={13.5}
+        r={3.6}
+        pathLength={1}
+        strokeWidth={7.2}
+        strokeDasharray="1 1"
+        strokeDashoffset={n(1 - share)}
+        transform="rotate(-90 32 13.5)"
+        className="fill-none stroke-art-hot"
+      />
+      <circle cx={32} cy={13.5} r={9} {...ink} className="fill-none stroke-art-ink" />
+      <path d={STOPWATCH_TICKS} {...ink} className="stroke-art-ink-soft" />
+      <path d="M30 2h4M32 2v2.5M39.5 5.5l1.4-1.4" strokeWidth={1.2} strokeLinecap="round" className="stroke-art-ink" />
+      <path
+        d="M32 13.5V6.4"
+        transform={`rotate(${n(share * 360)} 32 13.5)`}
+        strokeWidth={1.3}
+        strokeLinecap="round"
+        className="stroke-art-ink"
+      />
+      <circle cx={32} cy={13.5} r={1.3} className="fill-art-ink" />
+    </>
+  );
+}
+
+const DRAWINGS: Record<Art, (props: { t: number }) => JSX.Element> = {
+  rack: Rack,
+  cut: Cut,
+  season: Season,
+  mustard: Mustard,
+  heat: Heat,
+  wrap: Wrap,
+  probe: Probe,
+  bird: Bird,
+  marinade: Marinade,
+  sear: Sear,
+  beads: Beads,
+};
+
+/** The drawing for a two-answer question: `picked` is the answer's place, 0 or 1. */
+export function QuestionArt({ art, picked }: { art: Art; picked: number }): JSX.Element {
+  const Drawing = DRAWINGS[art];
+  const t = useSpring(picked);
+  return (
+    <svg viewBox="0 0 64 24" aria-hidden="true" className="h-6 w-16 overflow-visible">
+      <Drawing t={t} />
+    </svg>
+  );
+}
+
+/** A clock face at a time of day, minutes after midnight; its hands sweep round the short way when it changes. */
+export function ClockArt({ minute }: { minute: number }): JSX.Element {
+  const m = useSpring(minute, 24 * 60);
+  return (
+    <svg viewBox="0 0 64 24" aria-hidden="true" className="h-6 w-16 overflow-visible">
+      <circle cx={12} cy={12} r={10.5} {...ink} className="fill-art-fill stroke-art-ink" />
+      <path d={CLOCK_TICKS} {...ink} className="stroke-art-ink-soft" />
+      <path
+        d="M12 12V6.8"
+        transform={`rotate(${n(m / 2)} 12 12)`}
+        strokeWidth={1.6}
+        strokeLinecap="round"
+        className="stroke-art-ink"
+      />
+      <path
+        d="M12 12V3.8"
+        transform={`rotate(${n(m * 6)} 12 12)`}
+        strokeWidth={1.1}
+        strokeLinecap="round"
+        className="stroke-art-hot"
+      />
+      <circle cx={12} cy={12} r={1.2} className="fill-art-ink" />
+    </svg>
+  );
+}
+
+/** Where the coals go, on the charcoal grate seen from above (24 × 24, the grate's centre at 12, 12). */
+const COAL_PLANS: Record<string, readonly (readonly [number, number])[]> = (() => {
+  const inside = ([x, y]: readonly [number, number]): boolean => Math.hypot(x - 12, y - 12) <= 8.6;
+  const bank: [number, number][] = [];
+  for (let x = 4.4; x < 12; x += 2.5) for (let y = 4.4; y <= 20; y += 2.5) bank.push([x, y]);
+  // A Char-Basket against the wall: two columns of beads down its length.
+  const basket = (left: boolean): [number, number][] =>
+    [8.4, 10.6, 12.8, 15].flatMap(y => [left ? 4.6 : 19.4, left ? 6.9 : 17.1].map(x => [x, y] as [number, number]));
+  const snake: [number, number][] = [];
+  for (let deg = 200; deg <= 390; deg += 15)
+    for (const r of [8.2, 6.2]) {
+      const a = (deg * Math.PI) / 180;
+      snake.push([12 + r * Math.cos(a), 12 + r * Math.sin(a)]);
+    }
+  return {
+    direct: bank.filter(inside),
+    one: basket(true),
+    two: [...basket(true), ...basket(false)],
+    snake,
+  };
+})();
+
+/** One answer to what the fire is for: the grate from above with the coals where they go, lit when picked. */
+export function CoalPlan({ layout, lit }: { layout: string; lit: boolean }): JSX.Element {
+  const coals = COAL_PLANS[layout] ?? [];
+  const baskets = layout === 'one' ? [3.2] : layout === 'two' ? [3.2, 15.7] : [];
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7">
+      <circle cx={12} cy={12} r={10.6} strokeWidth={1.2} className="fill-none stroke-current" />
+      <path d="M3.5 12h17M12 3.5v17" strokeWidth={0.5} strokeDasharray="1 1" className="stroke-current" />
+      {baskets.map(x => (
+        <rect
+          key={x}
+          x={x}
+          y={6.8}
+          width={5.1}
+          height={10.4}
+          rx={1.6}
+          strokeWidth={0.8}
+          className="fill-none stroke-current"
+        />
+      ))}
+      {coals.map(([x, y]) => (
+        <circle
+          key={`${x.toFixed(1)},${y.toFixed(1)}`}
+          cx={x}
+          cy={y}
+          r={1.05}
+          strokeWidth={0.45}
+          className={clsx('stroke-current', lit ? 'fill-art-hot' : 'fill-art-fill-strong')}
+        />
+      ))}
+    </svg>
+  );
+}
