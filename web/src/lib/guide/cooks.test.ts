@@ -5,24 +5,26 @@ import {
   cookFor,
   cookStates,
   fireStep,
+  ribsDay,
   settle,
   stepMarks,
   type Answers,
   type Cook,
   type CookKey,
 } from './cooks';
+import { FUEL_KEYS, FUELS, type FuelKey } from './fuel';
 
 /** Every set of answers a cook can be given, following questions that depend on earlier answers. */
-function everyAnswer(key: CookKey): Answers[] {
+function everyAnswer(key: CookKey, fuel: FuelKey = 'classic'): Answers[] {
   const unique = (list: Answers[]): Answers[] => [
-    ...new Map(list.map(a => [JSON.stringify(settle(key, a)), settle(key, a)])).values(),
+    ...new Map(list.map(a => [JSON.stringify(settle(key, a, fuel)), settle(key, a, fuel)])).values(),
   ];
   let all: Answers[] = [{}];
   for (let round = 0; round < 3; round++) {
     all = unique(
       all.flatMap(a =>
         COOKS[key]
-          .questions(a)
+          .questions(a, FUELS[fuel])
           .reduce<Answers[]>((acc, q) => acc.flatMap(x => q.options.map(o => ({ ...x, [q.key]: o.value }))), [a])
       )
     );
@@ -31,12 +33,32 @@ function everyAnswer(key: CookKey): Answers[] {
 }
 
 describe('cooks', () => {
-  it.each(COOK_KEYS)('%s: every answer gives distinct steps, each with time on the clock', key => {
-    for (const answers of everyAnswer(key)) {
-      const cook = cookFor(key, answers);
-      const titles = cook.steps.map(s => s.title);
-      expect(new Set(titles).size).toBe(titles.length);
-      for (const step of cook.steps) expect(step.minutes).toBeGreaterThan(0);
+  it.each(COOK_KEYS)('%s: every answer and fuel gives distinct steps, each with time on the clock', key => {
+    for (const fuel of FUEL_KEYS) {
+      for (const answers of everyAnswer(key, fuel)) {
+        const cook = cookFor(key, answers, fuel);
+        const titles = cook.steps.map(s => s.title);
+        expect(new Set(titles).size).toBe(titles.length);
+        for (const step of cook.steps) expect(step.minutes).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it.each(COOK_KEYS)('%s: lights only the fuel picked, with its firelighters and its time', key => {
+    for (const fuel of FUEL_KEYS) {
+      const others = FUEL_KEYS.filter(k => k !== fuel).map(k => FUELS[k].name);
+      for (const answers of everyAnswer(key, fuel)) {
+        const cook = cookFor(key, answers, fuel);
+        const text = cook.steps.map(s => `${s.title} ${s.text}`).join(' ');
+        for (const name of others) expect(text).not.toContain(name);
+        // The step that lights the chimney says how many firelighters, and times this fuel.
+        const lighting = cook.steps.filter(s => s.change.chim === 'onLit' || s.change.chim === 'groundLit');
+        expect(lighting.length).toBeGreaterThan(0);
+        expect(cook.steps.some(s => /\b[23] firelighters\b/.test(s.text))).toBe(true);
+        for (const step of lighting) {
+          if (step.timer) expect(step.timer.minutes).toBe(FUELS[fuel].wait);
+        }
+      }
     }
   });
 
@@ -53,7 +75,7 @@ describe('cooks', () => {
   it('puts the mustard on just before the rub, while the beads light', () => {
     const titles = (answers: Answers): string[] => cookFor('short-ribs', answers).steps.map(s => s.title);
     const mustard = titles({ mustard: 'yes' });
-    expect(mustard.indexOf('Mustard, then the rub')).toBe(mustard.indexOf('Light about 6 beads') + 1);
+    expect(mustard.indexOf('Mustard, then the rub')).toBe(mustard.indexOf('Light about 15 beads') + 1);
     expect(mustard.indexOf('Mustard, then the rub')).toBe(mustard.indexOf('Lit beads onto the head') - 1);
     // Salted the night before, only the pepper goes on with the mustard.
     expect(titles({ mustard: 'yes', season: 'night' })).toContain('Mustard, then the pepper');
@@ -78,7 +100,8 @@ describe('cooks', () => {
       expect(`${cooking / 60} h`).toBe(ribs.readouts[1]?.value.replace(/^\d+–/, ''));
 
       const states = cookStates(ribs);
-      expect(states.some(s => s.hotSnake)).toBe(answers.heat === 'hot');
+      // Two wide, with a row on top, or two for 135–150 °C.
+      expect(Math.max(...states.map(s => (s.coals === 'snake' ? s.snakeTop : 0)))).toBe(answers.heat === 'hot' ? 2 : 1);
       expect(states[on]?.lv).toBe(answers.heat === 'hot' ? 'open' : 'half');
       // The bark needs at least 3 hours before it's wrapped.
       const wrapAt = ribs.steps
@@ -93,6 +116,48 @@ describe('cooks', () => {
     }
   });
 
+  it('builds each fuel its own snake, lit by its own count', () => {
+    const top = (fuel: FuelKey, heat: string): number =>
+      Math.max(...cookStates(cookFor('short-ribs', { heat }, fuel)).map(s => (s.coals === 'snake' ? s.snakeTop : 0)));
+    // Weber's own snake is two rows with nothing on top; Heat Beads put one on top, and one more bead across is
+    // about 25 °C hotter.
+    expect([top('weber', 'low'), top('weber', 'hot')]).toEqual([0, 1]);
+    expect([top('competition', 'low'), top('competition', 'hot')]).toEqual([1, 2]);
+    // A handful won't catch in a chimney: about 15 are lit on the charcoal grate, clear of the snake, and only the
+    // makers' count goes on the head.
+    const weber = cookFor('short-ribs', {}, 'weber');
+    const lighting = weber.steps.find(s => s.title === 'Light about 15 briquettes');
+    expect(lighting?.text).toContain('2 firelighters');
+    expect(lighting?.text).toContain('middle of the charcoal grate');
+    expect(lighting?.timer?.minutes).toBe(25);
+    expect(weber.steps.find(s => s.title === 'Lit briquettes onto the end')?.text).toContain('Put 8–10 of them');
+    const states = cookStates(weber);
+    const lit = weber.steps.indexOf(lighting as (typeof weber.steps)[number]);
+    expect(states[lit]).toMatchObject({ chim: 'onLit', mid: true, pan: null });
+    // The run sheet lights up the fuel's ash-over time, and 10 minutes for a small batch, ahead of the hour's settle.
+    expect(ribsDay({}, 'competition').rows[0]?.at).toBe('−1:50');
+    expect(ribsDay({}, 'classic').rows[0]?.at).toBe('−1:40');
+    // The bigger briquettes are drawn bigger.
+    expect(cookStates(cookFor('steak', {}, 'competition'))[0]?.big).toBe(true);
+    expect(cookStates(cookFor('steak', {}, 'wood'))[0]?.big).toBe(false);
+  });
+
+  it('lights a full chimney with 3 firelighters and a basket with 2, by weight or by count', () => {
+    const light = (answers: Answers, fuel: FuelKey): Cook => cookFor('light', answers, fuel);
+    expect(light({ for: 'direct' }, 'classic').readouts).toEqual([
+      { label: 'Wait', value: '25–30 min' },
+      { label: 'Firelighters', value: '3' },
+    ]);
+    expect(light({ for: 'one' }, 'weber').readouts[1]?.value).toBe('2');
+    expect(light({ for: 'direct' }, 'wood').steps[1]?.text).toContain(
+      '3 kg of Heat Beads Wood Charcoal, the whole bag'
+    );
+    expect(light({ for: 'direct' }, 'weber').steps[1]?.text).toContain('45–50 Weber briquettes');
+    expect(light({ for: 'snake' }, 'competition').steps.find(s => s.timer?.label === 'Chimney')?.timer?.minutes).toBe(
+      40
+    );
+  });
+
   it('marks each step by what it does at the kettle', () => {
     const marks = (key: CookKey, answers: Answers): string[] => {
       const cook = cookFor(key, answers);
@@ -102,10 +167,10 @@ describe('cooks', () => {
       'prep: Trim the rack',
       'coals: Build the snake',
       'wood: Cherry chunks on the top row',
-      'pan: Water pan in the middle',
-      'chimney: Light about 6 beads',
+      'chimney: Light about 15 beads',
       'prep: Salt and pepper',
       'fire: Lit beads onto the head',
+      'pan: Water pan in the middle',
       'lid: Let it settle',
       'food: Ribs on',
       'wait: Hands off, then top up',
@@ -143,7 +208,7 @@ describe('cooks', () => {
   });
 
   it('times the corn by Weber, and asks about the husk only when it stays on', () => {
-    const keys = (answers: Answers): string[] => COOKS.corn.questions(answers).map(q => q.key);
+    const keys = (answers: Answers): string[] => COOKS.corn.questions(answers, FUELS.classic).map(q => q.key);
     expect(keys({})).toEqual(['husk', 'butter']);
     expect(keys({ husk: 'on' })).toEqual(['husk', 'zone', 'soak', 'butter']);
 

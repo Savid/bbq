@@ -12,8 +12,10 @@ export interface KettleState {
   lit: boolean;
   /** How far round the snake has burnt, 0 to 1. */
   burn: number;
-  /** The snake for 135–150 °C: two on top instead of one. */
-  hotSnake: boolean;
+  /** Rows on top of the snake's two-wide base: none for Weber's own snake, two for 135–150 °C. */
+  snakeTop: 0 | 1 | 2;
+  /** Bigger briquettes than Heat Beads Classic: Heat Beads Competition and Weber's. */
+  big: boolean;
   /** How far round the snake runs, in degrees. */
   sweep: number;
   chunks: boolean;
@@ -26,7 +28,10 @@ export interface KettleState {
   /** How browned the food is, 0 to 1: char on bare corn, a blackened husk. */
   char: number;
   chim: null | 'ground' | 'groundLit' | 'on' | 'onLit' | 'pour';
-  cubes: boolean;
+  /** Firelighters burning on the charcoal grate. */
+  cubes: number;
+  /** The chimney and its firelighters stand in the middle of the charcoal grate, clear of a snake round the edge. */
+  mid: boolean;
   /** Hide the lid vent marker (the parts diagram numbers it instead). */
   noVentMark?: boolean;
 }
@@ -59,7 +64,8 @@ export const BASE: KettleState = {
   coals: null,
   lit: true,
   burn: 0,
-  hotSnake: false,
+  snakeTop: 1,
+  big: false,
   sweep: 190,
   chunks: false,
   pan: null,
@@ -68,7 +74,8 @@ export const BASE: KettleState = {
   wrapped: false,
   char: 0,
   chim: null,
-  cubes: false,
+  cubes: 0,
+  mid: false,
 };
 
 /** Whether the fire gives off heat. */
@@ -106,7 +113,7 @@ export function settings(s: KettleState): string[] {
 }
 
 /** Each step's state: the base, then every step's changes applied in order. */
-export function accumulate(changes: readonly Partial<KettleState>[]): KettleState[] {
-  let state = BASE;
+export function accumulate(changes: readonly Partial<KettleState>[], base: KettleState = BASE): KettleState[] {
+  let state = base;
   return changes.map(change => (state = { ...state, ...change }));
 }

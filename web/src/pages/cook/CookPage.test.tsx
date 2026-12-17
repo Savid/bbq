@@ -41,7 +41,7 @@ describe('CookPage', () => {
     fireEvent.click(screen.getByRole('radio', { name: /^5 cm/ }));
     expect(screen.queryByRole('group', { name: 'Which way round?' })).not.toBeInTheDocument();
     expect(readout('Off the cool side at')).toBe('58 °C');
-    expect(screen.getByRole('button', { name: /Light two-thirds of a basket/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Light 1 kg of Classic/ })).toBeInTheDocument();
   });
 
   it('prints the run sheet back from when you eat', () => {
@@ -52,7 +52,7 @@ describe('CookPage', () => {
     // 55 minutes from lighting the chimney to eating.
     expect(readout('Light up at')).toBe('5:35 pm');
     const sheet = screen.getByRole('region', { name: 'Run sheet' });
-    expect(within(sheet).getByRole('button', { name: /Light a full chimney/ })).toHaveTextContent('5:35 pm');
+    expect(within(sheet).getByRole('button', { name: /Light 3 kg of Classic/ })).toHaveTextContent('5:35 pm');
     expect(within(sheet).getAllByRole('listitem').at(-1)).toHaveTextContent('6:30 pmEat');
   });
 
@@ -64,7 +64,7 @@ describe('CookPage', () => {
     // Prep is a step too: salt first, then the fire.
     expect(within(mode).getByRole('heading', { level: 2 })).toHaveTextContent('Salt the steaks');
     fireEvent.click(within(mode).getByRole('button', { name: 'Next step' }));
-    expect(within(mode).getByRole('heading', { level: 2 })).toHaveTextContent('Light a full chimney');
+    expect(within(mode).getByRole('heading', { level: 2 })).toHaveTextContent('Light 3 kg of Classic');
     fireEvent.keyDown(document, { key: 'ArrowRight' });
     fireEvent.keyDown(document, { key: 'ArrowRight' });
     fireEvent.keyDown(document, { key: 'ArrowRight' });
@@ -119,5 +119,24 @@ describe('CookPage', () => {
     expect(readout('Grill')).toBe('135–150 °C');
     expect(screen.getByText('snake, 2 wide + 2 on top')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Over about 8 hours/ })).toBeInTheDocument();
+  });
+
+  it('writes the cook for the fuel picked, and keeps it for every cook', () => {
+    const { unmount } = render(<CookPage cook="short-ribs" />);
+    expect(screen.getByRole('radio', { name: /^Classic/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: /Light about 15 beads/ })).toBeInTheDocument();
+
+    // Weber's own snake is two rows with nothing on top, lit with its own count.
+    fireEvent.click(screen.getByRole('radio', { name: /^Weber/ }));
+    expect(screen.getByText('snake, 2 wide')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Light about 15 briquettes/ })).toBeInTheDocument();
+    unmount();
+
+    // Another cook picks it up: Weber's count for a hot direct fire, lit with 3 firelighters.
+    render(<CookPage cook="steak" />);
+    expect(screen.getByRole('radio', { name: /^Weber/ })).toBeChecked();
+    expect(screen.getByText('45–50 briquettes')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Light 45–50 briquettes/ }));
+    expect(screen.getAllByText(/3 firelighters in the V of the charcoal grate/).length).toBeGreaterThan(0);
   });
 });

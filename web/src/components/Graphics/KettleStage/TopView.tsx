@@ -355,17 +355,19 @@ const CHUNKS = [BARE_HEAD + 1, BARE_HEAD + 4, BARE_HEAD + 7, BARE_HEAD + 10];
 
 function Snake({ s, burn }: { s: KettleState; burn: number }): JSX.Element {
   const sweep = snakeSweep(s);
-  // The same spacing however far round it runs.
-  const count = Math.round((SNAKE_COUNT * sweep) / SNAKE_SWEEP);
+  const scale = s.big ? 1.12 : 1;
+  // The same spacing however far round it runs; bigger briquettes, fewer of them.
+  const count = Math.round((SNAKE_COUNT * sweep) / SNAKE_SWEEP / scale);
   const coals: ReactNode[] = [];
   for (const r of [147, 170]) {
     for (let i = 0; i < count; i++) {
       const [x, y] = polar(SNAKE_START - (i * sweep) / (count - 1), r);
-      coals.push(<Coal key={`${r}-${i}`} x={x} y={y} r={10} look={snakeLook(i / (count - 1), burn)} />);
+      coals.push(<Coal key={`${r}-${i}`} x={x} y={y} r={10 * scale} look={snakeLook(i / (count - 1), burn)} />);
     }
   }
-  // One row on top, or two for a hot snake.
-  for (const r of s.hotSnake ? [151, 166] : [158.5]) {
+  // The rows on top: none for Weber's own snake, one, or two for a hotter one.
+  const tops = s.snakeTop === 2 ? [151, 166] : s.snakeTop === 1 ? [158.5] : [];
+  for (const r of tops) {
     for (let i = BARE_HEAD; i < count; i++) {
       const [x, y] = polar(SNAKE_START - ((i + 0.5) * sweep) / (count - 1), r);
       coals.push(
@@ -373,7 +375,7 @@ function Snake({ s, burn }: { s: KettleState; burn: number }): JSX.Element {
           key={`top-${r}-${i}`}
           x={x}
           y={y}
-          r={s.hotSnake ? 8 : 9}
+          r={(s.snakeTop === 2 ? 8 : 9) * scale}
           look={snakeLook((i + 0.5) / (count - 1), burn)}
         />
       );
@@ -385,7 +387,8 @@ function Snake({ s, burn }: { s: KettleState; burn: number }): JSX.Element {
       {s.chunks &&
         CHUNKS.map(n => {
           // On the top row, in the dip between two of its beads: the first just past the bare head, then a gap.
-          const p = n / (count - 1);
+          // With no top row (Weber's own snake), at the front, in the groove between the two rows.
+          const p = (s.snakeTop ? n : n - BARE_HEAD + 1) / (count - 1);
           const [x, y] = polar(SNAKE_START - p * sweep, 158);
           return <Chunk key={n} x={x} y={y} burnt={p < burn - 0.1} />;
         })}
@@ -396,12 +399,14 @@ function Snake({ s, burn }: { s: KettleState; burn: number }): JSX.Element {
 function ChimneyTop({ s }: { s: KettleState }): JSX.Element | null {
   if (s.chim === 'on' || s.chim === 'onLit') {
     const hot = s.chim === 'onLit';
+    // In the middle of the charcoal grate, clear of a snake round the edge.
+    const mx = s.mid ? C - 120 : 0;
     const coals: [number, number][] = [];
     for (let y = C - 32; y <= C + 32; y += 16) {
       for (let x = 88; x <= 152; x += 16) if (Math.hypot(x - 120, y - C) < 38) coals.push([x, y]);
     }
     return (
-      <g>
+      <g transform={mx ? `translate(${mx} 0)` : undefined}>
         <rect
           x="160"
           y="203"
@@ -414,7 +419,7 @@ function ChimneyTop({ s }: { s: KettleState }): JSX.Element | null {
         <circle cx="120" cy={C} r="50" strokeWidth={THICK} className="fill-art-fill stroke-art-ink" />
         <circle cx="120" cy={C} r="44" strokeWidth={THIN} className="fill-surface stroke-art-ink" />
         {coals.map(([x, y]) => (
-          <Coal key={`${x},${y}`} x={x} y={y} r={7} look={hot ? 'hot' : 'unlit'} />
+          <Coal key={`${x},${y}`} x={x} y={y} r={s.big ? 7.8 : 7} look={hot ? 'hot' : 'unlit'} />
         ))}
       </g>
     );
@@ -487,7 +492,7 @@ function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): L
   const look = s.lit ? 'hot' : 'unlit';
   let coals: ReactNode = null;
   const pile = (at: [number, number][]): ReactNode =>
-    at.map(([x, y]) => <Coal key={`${x},${y}`} x={x} y={y} r={10} look={look} />);
+    at.map(([x, y]) => <Coal key={`${x},${y}`} x={x} y={y} r={s.big ? 11 : 10} look={look} />);
   if (s.coals === 'bank') coals = pile(BANK);
   if (s.coals === 'b1' || s.coals === 'b2') {
     coals = (
@@ -564,16 +569,28 @@ function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): L
     { id: 'coals', key: coalKey, node: coals },
     {
       id: 'cubes',
-      key: s.cubes ? 'cubes:1' : '',
+      key: s.cubes ? `cubes:${s.cubes}` : '',
       node: (
         <g strokeWidth={THIN} className="fill-art-hot stroke-art-ink">
-          <rect x="104" y="202" width="13" height="12" rx="1" />
-          <rect x="126" y="202" width="13" height="12" rx="1" />
+          {Array.from({ length: s.cubes }, (_, i) => (
+            <rect
+              key={i}
+              x={121.5 + (s.mid ? C - 120 : 0) + (i - (s.cubes - 1) / 2) * 22 - 6.5}
+              y="202"
+              width="13"
+              height="12"
+              rx="1"
+            />
+          ))}
         </g>
       ),
     },
     { id: 'pan', key: s.pan ? `pan:${s.pan}` : '', node: s.pan && <PanTop pan={s.pan} /> },
-    { id: 'chimney', key: onGrate ? `chim:${s.chim}` : '', node: <ChimneyTop s={s} /> },
+    {
+      id: 'chimney',
+      key: onGrate ? `chim:${s.chim}${s.mid ? ':mid' : ''}` : '',
+      node: <ChimneyTop s={s} />,
+    },
     {
       id: 'grate',
       key: s.grate ? 'grate:1' : '',

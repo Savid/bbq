@@ -8,6 +8,7 @@
  */
 import type { KettleState } from './kettle';
 import type { Answers, Question, Step, Tailored } from './cooks';
+import { amountOf, lightStep, type Fuel } from './fuel';
 
 const SHUT = { food: null, vents: 'closed', lv: 'closed' } as const;
 
@@ -99,14 +100,6 @@ const range = ([lo, hi]: readonly [number, number]): string => `${lo}–${hi}`;
 
 const NAMES: Record<Chop, string> = { loin: 'Loin chops', cutlet: 'Cutlets', forequarter: 'Forequarter chops' };
 
-const LIGHT: Step = {
-  title: 'Light a chimney, three-quarters full',
-  text: 'About 2.5 kg of Heat Beads Classic, Heat Beads’ amount for medium direct heat; with Weber briquettes, count 30–35. The Light it page walks you through it.',
-  change: { chim: 'onLit', cubes: false },
-  timer: { minutes: 30, label: 'Chimney' },
-  minutes: 30,
-};
-
 const SPREAD: Step = {
   title: 'Spread over one half',
   text: 'Pour and spread them over one half of the charcoal grate. Lamb fat drips and flares: the empty half is where the chops go to get away from the flames.',
@@ -126,7 +119,7 @@ const PREHEAT: Step = {
 const FLARE = 'Flaring up? Slide them over the empty half for a moment, lid on: closing it starves the flames.';
 
 /** The lamb's steps, numbers and order for its answers. */
-export function lambCook(answers: Answers): Tailored {
+export function lambCook(answers: Answers, fuel: Fuel): Tailored {
   const chop = chopOf(answers);
   const forequarter = chop === 'forequarter';
   const size = THICKNESS.find(t => t.value === answers.thickness) ?? THICKNESS[chop === 'loin' ? 1 : 0];
@@ -212,7 +205,7 @@ export function lambCook(answers: Answers): Tailored {
     note: `rests to ${doneness.final} °C`,
   };
   const stats = [
-    { label: 'Fuel', value: '¾ chimney, about 2.5 kg' },
+    { label: 'Fuel', value: amountOf(fuel, 'medium').short },
     { label: 'Grill', value: thickCut ? 'direct medium, then the cool side' : 'direct medium, 210–250 °C' },
     { label: 'Flare-ups', value: 'lid on, cool side' },
   ];
@@ -228,7 +221,7 @@ export function lambCook(answers: Answers): Tailored {
       stats,
       steps: [
         prep,
-        LIGHT,
+        lightStep(fuel, 'medium'),
         SPREAD,
         PREHEAT,
         ...fat,
@@ -275,7 +268,7 @@ export function lambCook(answers: Answers): Tailored {
     stats,
     steps: [
       prep,
-      LIGHT,
+      lightStep(fuel, 'medium'),
       SPREAD,
       PREHEAT,
       ...fat,

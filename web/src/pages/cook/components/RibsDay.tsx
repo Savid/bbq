@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import clsx from 'clsx';
 import { ribsDay, type Answers } from '@/lib/guide/cooks';
+import type { FuelKey } from '@/lib/guide/fuel';
 
 const toneClasses = {
   smoke: 'bg-art-fill-strong text-foreground',
@@ -43,8 +44,8 @@ const spanClasses = [
 ] as const;
 
 /** How the short ribs' day runs for the docket's answers: a bar of the phases from ribs-on, then a departure-board timeline. */
-export function RibsDay({ answers }: { answers: Answers }): JSX.Element {
-  const day = ribsDay(answers);
+export function RibsDay({ answers, fuel }: { answers: Answers; fuel: FuelKey }): JSX.Element {
+  const day = ribsDay(answers, fuel);
   return (
     <section aria-labelledby="ribs-day" className="mt-8">
       <h2 id="ribs-day" className="text-title">

@@ -1,5 +1,17 @@
 import { cornCook, CORN_QUESTIONS } from './corn';
-import { accumulate, type KettleState } from './kettle';
+import {
+  amountOf,
+  DEFAULT_FUEL,
+  firelighters,
+  FUELS,
+  lightStep,
+  readyWhen,
+  snakeLighting,
+  snakeWait,
+  type Fuel,
+  type FuelKey,
+} from './fuel';
+import { accumulate, BASE, type KettleState } from './kettle';
 import { lambCook, LAMB_QUESTIONS } from './lamb';
 import { duration } from './planner';
 import { steakCook, STEAK_QUESTIONS } from './steak';
@@ -81,19 +93,21 @@ export interface Cook {
   steps: readonly Step[];
   /** What the run sheet's last time is called: eating, or the fire being ready. */
   finish: string;
+  /** The fuel it's written for. */
+  fuel: FuelKey;
 }
 
 /** The parts of a cook that come from its answers. */
-export type Tailored = Omit<Cook, 'key' | 'title' | 'summary' | 'finish'>;
+export type Tailored = Omit<Cook, 'key' | 'title' | 'summary' | 'finish' | 'fuel'>;
 
 interface CookDef {
   key: CookKey;
   title: string;
   summary: string;
   finish: string;
-  /** The questions, which can depend on earlier answers. */
-  questions: (answers: Answers) => readonly Question[];
-  build: (answers: Answers) => Tailored;
+  /** The questions, which can depend on earlier answers and on the fuel. */
+  questions: (answers: Answers, fuel: Fuel) => readonly Question[];
+  build: (answers: Answers, fuel: Fuel) => Tailored;
 }
 
 const SHUT = { food: null, vents: 'closed', lv: 'closed' } as const;
@@ -125,56 +139,37 @@ const label = (question: Question, value: string): string =>
 
 /* ---------- Light the chimney ---------- */
 
-const LIGHT_FOR: Question = {
+const LIGHT_LOADS = { direct: 'high', one: 'basket', two: 'baskets', snake: 'snake' } as const;
+type Purpose = keyof typeof LIGHT_LOADS;
+
+/** What the fire's for, each with how much of this fuel it takes. */
+const lightFor = (fuel: Fuel): Question => ({
   key: 'for',
   label: 'What’s it for?',
   look: 'fire',
-  options: [
-    { value: 'direct', label: 'Steak', note: 'full chimney' },
-    { value: 'one', label: 'Wings', note: 'one basket' },
-    { value: 'two', label: 'Chicken', note: 'two baskets' },
-    { value: 'snake', label: 'Short ribs', note: 'about 6 beads' },
-  ],
-};
+  options: (
+    [
+      ['direct', 'Steak'],
+      ['one', 'Chicken pieces'],
+      ['two', 'Whole chicken'],
+      ['snake', 'Short ribs'],
+    ] as const
+  ).map(([value, name]) => {
+    const a = amountOf(fuel, LIGHT_LOADS[value]);
+    return { value, label: name, note: a.note };
+  }),
+});
 
-const LIGHT_BEADS: Question = {
-  key: 'beads',
-  label: 'Which Heat Beads?',
-  art: 'beads',
-  options: [
-    { value: 'classic', label: 'Classic', note: 'red bag, 25–30 min' },
-    { value: 'competition', label: 'Competition', note: 'black bag, about 40 min' },
-  ],
-};
-
-interface Fill {
-  amount: string;
-  pour: string;
-  coals: KettleState['coals'];
-}
-
-const FILL: Record<'direct' | 'one' | 'two' | 'snake', Fill> = {
+/** Where a chimney's pour goes; a snake's lit beads go on with tongs instead. */
+const POUR: Record<Exclude<Purpose, 'snake'>, { pour: string; coals: KettleState['coals'] }> = {
   direct: {
-    amount:
-      'Fill it to the top: about 3 kg of Heat Beads, their amount for a hot direct fire (with Weber briquettes, 45–50).',
     pour: 'Tip the coals straight onto one half of the charcoal grate and spread them out. The empty half is the cool zone.',
     coals: 'bank',
   },
-  one: {
-    amount: 'Enough to heap one Char-Basket, Heat Beads’ load for high indirect heat (with Weber briquettes, 22–24).',
-    pour: 'Tip the coals into one Char-Basket and push it against the wall.',
-    coals: 'b1',
-  },
+  one: { pour: 'Tip the coals into one Char-Basket and push it against the wall.', coals: 'b1' },
   two: {
-    amount:
-      'Enough to fill both Char-Baskets level, about 3 kg of Heat Beads for medium indirect heat (with Weber briquettes, 18–20 a basket).',
     pour: 'Tip the coals into both Char-Baskets and push them against the wall on opposite sides.',
     coals: 'b2',
-  },
-  snake: {
-    amount: 'Only about 6 Heat Beads to start a snake (Weber lights 8–10). The short ribs page builds the snake.',
-    pour: 'Tongs, not a pour: put the lit beads on the head of the snake, touching the unlit ones.',
-    coals: 'snake',
   },
 };
 
@@ -183,22 +178,29 @@ const light: CookDef = {
   title: 'Light the chimney',
   summary: 'Firelighters on the charcoal grate, chimney over the top. No lighter fluid.',
   finish: 'Ready to cook',
-  questions: () => [LIGHT_FOR, LIGHT_BEADS],
-  build: answers => {
-    const purpose = pick(LIGHT_FOR, answers);
-    const beads = pick(LIGHT_BEADS, answers);
-    const fill: Fill = purpose in FILL ? FILL[purpose as keyof typeof FILL] : FILL.direct;
-    const wait = beads === 'competition' ? 40 : 30;
+  questions: (_answers, fuel) => [lightFor(fuel)],
+  build: (answers, fuel) => {
+    const question = lightFor(fuel);
+    const purpose = pick(question, answers) as Purpose;
+    const a = amountOf(fuel, LIGHT_LOADS[purpose] ?? 'high');
+    const { pour, coals } = purpose === 'snake' ? POUR.direct : (POUR[purpose] ?? POUR.direct);
     const snake = purpose === 'snake';
+    const lights = firelighters(a.cubes);
+    const small = snakeLighting(fuel);
+    const amount = snake
+      ? `Only ${a.amount}: ${a.why}, and ${fuel.head} of them go on the snake. The short ribs page builds the snake first.`
+      : a.fill
+        ? `${a.amount}: ${a.fill}, ${a.why}.`
+        : `Count in ${a.amount}, ${a.why}. They’re bigger than Heat Beads, so go by count, not by how full it looks.`;
     return {
-      order: `${label(LIGHT_FOR, purpose)} · ${label(LIGHT_BEADS, beads)}`,
+      order: `${label(question, purpose)} · ${fuel.short}`,
       readouts: [
-        { label: 'Wait', value: beads === 'competition' ? 'about 40 min' : '25–30 min' },
-        { label: 'Chimney', value: LIGHT_FOR.options.find(o => o.value === purpose)?.note ?? '' },
+        { label: 'Wait', value: fuel.ash },
+        { label: 'Firelighters', value: String(a.cubes) },
       ],
       stats: [
-        { label: 'Firelighters', value: snake ? '1 cube' : '2–3 cubes' },
-        { label: 'Ready when', value: snake ? 'ashed over' : 'top beads grey' },
+        { label: 'Fuel', value: a.short },
+        { label: 'Ready when', value: snake ? 'ashed over' : fuel.byCount ? 'mostly ashed over' : 'light grey ash' },
         { label: 'Gear', value: 'welding gloves' },
       ],
       steps: [
@@ -210,39 +212,45 @@ const light: CookDef = {
         },
         {
           title: 'Fill the chimney',
-          text: `Stand it on a paver beside the kettle. ${fill.amount}`,
+          text: `Stand it on a paver beside the kettle. ${amount}`,
           change: { chim: 'ground' },
           minutes: 2,
         },
         {
-          title: 'Light the firelighters',
+          title: `Light ${lights}`,
           text: snake
-            ? 'One cube in the chimney’s base, on the paver. Light it with a long match.'
-            : 'Two or three cubes in the V of the charcoal grate, on the side where the fire will go. Light them with a long match.',
-          change: snake ? {} : { cubes: true },
+            ? `${lights} side by side in the middle of the charcoal grate, as far from the snake as they go, bottom vents wide open; or on a paver beside the kettle, out of the wind. Light them with a long match.`
+            : `${lights} in the V of the charcoal grate, on the side where the fire will go. Light them with a long match.`,
+          change: { cubes: a.cubes, mid: snake },
           minutes: 1,
         },
         {
-          title: snake ? 'Light the chimney on the paver' : 'Sit the chimney over them',
+          title: 'Sit the chimney over them',
           text: snake
-            ? 'Gloves on. Stand the chimney over the burning cube, on the paver, away from anything that burns.'
-            : 'Gloves on. Lift the full chimney by its handle and stand it straight down over the burning cubes.',
-          change: { chim: snake ? 'groundLit' : 'on' },
+            ? `Gloves on. Stand the chimney straight down over the ${a.cubes} burning firelighters, with the ${fuel.beads} piled on the side above them so the flames reach them all.`
+            : `Gloves on. Lift the full chimney by its handle and stand it straight down over the ${a.cubes} burning firelighters.`,
+          change: { chim: 'on' },
           minutes: 1,
         },
         {
           title: 'Wait for grey',
-          text: `${beads === 'competition' ? 'Heat Beads Competition take about 40 minutes' : 'Heat Beads Classic take about 25–30 minutes'}. Ready when flames lick out the top and the top briquettes are mostly coated in grey ash${snake ? '; for a snake, completely ashed over' : ''}.`,
-          change: snake ? {} : { chim: 'onLit' },
-          timer: { minutes: wait, label: 'Chimney' },
-          minutes: wait,
+          text: snake
+            ? `${small.wait} ${small.stuck}`
+            : `${fuel.name} take ${fuel.ash.replace(' min', ' minutes')} in a chimney${
+                fuel.key === 'competition' ? ': bigger briquettes take longer' : ''
+              }. Ready when flames lick out the top and ${readyWhen(fuel)}.`,
+          change: { chim: 'onLit' },
+          timer: { minutes: fuel.wait, label: 'Chimney' },
+          minutes: snake ? snakeWait(fuel) : fuel.wait,
         },
         {
           title: snake ? 'Lit beads onto the snake' : 'Pour where the fire belongs',
-          text: `Gloves on${snake ? '' : ', both hands'}. ${fill.pour}`,
+          text: snake
+            ? `Gloves on. Tongs, not a pour: put ${fuel.head} lit ${fuel.beads} on the head of the snake, touching the unlit ones. The rest go in your lidded metal ash bucket, and the chimney onto a paver to cool.`
+            : `Gloves on, both hands. ${pour}`,
           change: snake
-            ? { chim: null, coals: 'snake', burn: 0.07 }
-            : { chim: 'pour', coals: fill.coals, cubes: false },
+            ? { chim: null, mid: false, cubes: 0, coals: 'snake', burn: 0.07 }
+            : { chim: 'pour', coals, cubes: 0 },
           minutes: 2,
         },
         {
@@ -277,7 +285,7 @@ const wings: CookDef = {
   summary: 'One basket of hot coals, wings on the other side over a drip tray, then a quick crisp over the fire.',
   finish: 'Eat',
   questions: () => [WINGS_DONE, SEASON],
-  build: answers => {
+  build: (answers, fuel) => {
     const tender = pick(WINGS_DONE, answers) === 'tender';
     const night = pick(SEASON, answers) === 'night';
     const off = tender ? '77–80 °C' : '75 °C';
@@ -291,7 +299,7 @@ const wings: CookDef = {
         { label: 'Grill', value: '190–220 °C' },
       ],
       stats: [
-        { label: 'Fuel', value: 'one Char-Basket, heaped' },
+        { label: 'Fuel', value: amountOf(fuel, 'basket').short },
         { label: 'Grill', value: 'about 190–220 °C' },
         { label: 'Drip tray', value: 'yes, empty foil tray' },
       ],
@@ -311,13 +319,7 @@ const wings: CookDef = {
               prep: true,
               minutes: 10,
             },
-        {
-          title: 'Light one basket’s worth',
-          text: 'Enough Heat Beads to heap one Char-Basket, Heat Beads’ load for high indirect heat; with Weber briquettes, 22–24. About 25–30 minutes until mostly grey.',
-          change: { chim: 'onLit', cubes: false },
-          timer: { minutes: 30, label: 'Chimney' },
-          minutes: 30,
-        },
+        lightStep(fuel, 'basket'),
         {
           title: 'One basket, one drip tray',
           text: 'Pour into one Char-Basket against the wall. An empty foil tray on the other side catches the fat: fewer flare-ups, cleaner kettle.',
@@ -389,7 +391,7 @@ const chicken: CookDef = {
     'Weber’s classic indirect setup: a basket of coals each side, a drip tray in the middle, the chicken over the tray.',
   finish: 'Carve',
   questions: () => [CHICKEN_SIZE, SEASON],
-  build: answers => {
+  build: (answers, fuel) => {
     const large = pick(CHICKEN_SIZE, answers) === 'large';
     const night = pick(SEASON, answers) === 'night';
     const first = large ? 75 : 60;
@@ -427,19 +429,13 @@ const chicken: CookDef = {
         { label: 'Grill', value: '190–230 °C' },
       ],
       stats: [
-        { label: 'Fuel', value: 'both Char-Baskets, level full' },
+        { label: 'Fuel', value: amountOf(fuel, 'baskets').short },
         { label: 'Grill', value: 'indirect medium, 190–230 °C' },
         { label: 'Drip tray', value: 'yes, between the baskets' },
       ],
       steps: [
         ...prep,
-        {
-          title: 'Light two baskets’ worth',
-          text: 'Enough to fill both Char-Baskets level, about 3 kg of Heat Beads for medium indirect heat; with Weber briquettes, 18–20 per basket. 25–30 minutes until mostly grey.',
-          change: { chim: 'onLit', cubes: false },
-          timer: { minutes: 30, label: 'Chimney' },
-          minutes: 33,
-        },
+        { ...lightStep(fuel, 'baskets'), minutes: fuel.wait + 3 },
         {
           title: 'A basket each side, tray between',
           text: 'Pour into both Char-Baskets and push them against the wall on opposite sides. A foil drip tray goes on the charcoal grate in the middle.',
@@ -582,6 +578,9 @@ function ribsTimes(c: RibsChoice): { from: number; to: number; stall: number; wr
   };
 }
 
+/** Rows on top of the snake's base, for this fuel and heat. */
+const snakeTopOf = (fuel: Fuel, c: RibsChoice): 0 | 1 | 2 => (c.hot ? fuel.snakeTop.hot : fuel.snakeTop.low);
+
 /** 330 → "5:30". */
 const clock = (minutes: number): string => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
 /** 150 → "2½". */
@@ -596,8 +595,11 @@ export interface RibsPhase {
   tone: 'smoke' | 'stall' | 'tender';
 }
 
-/** How the short ribs' day runs for these answers: the phases from ribs on, then a departure board. */
-export function ribsDay(answers: Answers): {
+/** How the short ribs' day runs for these answers and fuel: the phases from ribs on, then a departure board. */
+export function ribsDay(
+  answers: Answers,
+  fuelKey: FuelKey = DEFAULT_FUEL
+): {
   hours: number;
   phases: readonly RibsPhase[];
   summary: string;
@@ -605,6 +607,8 @@ export function ribsDay(answers: Answers): {
 } {
   const c = ribsChoice(answers);
   const t = ribsTimes(c);
+  const fuel = FUELS[fuelKey];
+  const lit = amountOf(fuel, 'snake');
   const grill = c.hot ? '135–150 °C' : '110–135 °C';
   const smokeEnd = c.wrap ? t.wrap : t.stall;
   const middle = c.wrap ? 'Paper' : 'Stall';
@@ -643,14 +647,14 @@ export function ribsDay(answers: Answers): {
     } ${hoursOf(smokeEnd)} to ${hoursOf(t.from)}, the tender window ${hoursOf(t.from)} to ${hoursOf(t.to)}`,
     rows: [
       {
-        at: '−1:40',
-        title: 'Light about 6 beads',
-        text: 'Chimney with one firelighter, on a paver beside the kettle. About 40 minutes for Competition.',
+        at: `−${clock(snakeWait(fuel) + 60)}`,
+        title: lit.title,
+        text: `Chimney over ${firelighters(lit.cubes)}, on the charcoal grate clear of the snake or on a paver out of the wind. ${fuel.ash.charAt(0).toUpperCase()}${fuel.ash.slice(1).replace(' min', ' minutes')} for ${fuel.short} to ash over, and up to 10 more for a small batch.`,
       },
       {
         at: '−1:00',
         title: 'Fire on, settle',
-        text: `Lit beads on the head of the snake, grate and lid on. Up to an hour to settle at ${grill}. ${
+        text: `${fuel.head} lit ${fuel.beads} on the ${snakeTopOf(fuel, c) ? 'head' : 'end'} of the snake, water pan in, grate and lid on. Up to an hour to settle at ${grill}. ${
           c.hot
             ? 'The lid vent stays open; steer with the bottom vents, fully open if it sits under 135 °C.'
             : 'Close the lid vent halfway once it holds there.'
@@ -696,7 +700,7 @@ const shortRibs: CookDef = {
     });
     return [timed(RIBS_RACK), timed(RIBS_CUT), SEASON, RIBS_MUSTARD, timed(RIBS_HEAT), timed(RIBS_WRAP)];
   },
-  build: answers => {
+  build: (answers, fuel) => {
     const c = ribsChoice(answers);
     const t = ribsTimes(c);
     const grill = c.hot ? '135–150 °C' : '110–135 °C';
@@ -723,7 +727,7 @@ const shortRibs: CookDef = {
         ? undefined
         : {
             title: mustard ? (night ? 'Mustard, then the pepper' : 'Mustard, then the rub') : 'Salt and pepper',
-            text: `While the beads light, pat the meat dry with paper towel, ${rub} No need to season the bone side; it sits while the kettle settles.`,
+            text: `While the ${fuel.beads} light, pat the meat dry with paper towel, ${rub} No need to season the bone side; it sits while the kettle settles.`,
             change: {},
             prep: true,
             minutes: 10,
@@ -752,7 +756,23 @@ const shortRibs: CookDef = {
     const crept = (burn: number): string =>
       burn < 0.42 ? 'about a third of the way' : burn < 0.6 ? 'about half way' : 'about two-thirds of the way';
     // A low snake for 9 hours or more runs two-thirds round: half way gives Heat Beads 6–10 hours.
-    const sweep = c.hot ? 270 : t.to >= 9 * 60 ? 240 : 190;
+    // Weber gets 8–12 hours from its own snake half way round, so it never needs to run further at 110–135 °C.
+    const sweep = c.hot ? 270 : !fuel.byCount && t.to >= 9 * 60 ? 240 : 190;
+    const top = snakeTopOf(fuel, c);
+    const lit = amountOf(fuel, 'snake');
+    const light = snakeLighting(fuel);
+    const { bead, beads } = fuel;
+    const extent = c.hot ? 'three-quarters' : sweep > 190 ? 'two-thirds' : 'half';
+    const layout =
+      top === 0
+        ? `Round the outside of the charcoal grate, about ${extent} of the way, lay two rows of Weber briquettes side by side, each leaning on the one before at about 45° so the fire runs along them. That’s Weber’s own snake, with no row on top: their briquettes are bigger, and Weber gets 8–12 hours from it.`
+        : `Round the outside of the charcoal grate, about ${extent} of the way, lay a row two ${beads} wide, then ${
+            top === 2
+              ? `a second row two wide on top. Heat Beads reckon each extra ${bead} across adds about 25 °C, and a hotter snake burns faster, so it runs further round`
+              : c.hot
+                ? `a single row on top, each ${bead} sitting in the dip between the two below: one more across than Weber’s own snake, which Heat Beads reckon adds about 25 °C. A hotter snake burns faster, so it runs further round`
+                : `a single row on top, each ${bead} sitting in the dip between the two below`
+          }. Stop the top ${top === 2 ? 'rows' : 'row'} 4 ${beads} short of the start: that bare head is where the lit ${beads} go.`;
     const paper = 'unwaxed food-grade (pink) butcher paper (foil works if you can’t get it)';
     const done = `start checking once the probe reads about 90 °C. Most are tender at 94–97 °C; some need up to 99 °C. Go by feel: the probe slides in like soft butter in a few spots between the bones${
       c.single ? ', on every rib, as they don’t all finish together' : ''
@@ -799,7 +819,7 @@ const shortRibs: CookDef = {
         { label: 'Grill', value: grill },
       ],
       stats: [
-        { label: 'Fuel', value: c.hot ? 'snake, 2 wide + 2 on top' : 'snake, 2 wide + 1 on top' },
+        { label: 'Fuel', value: `snake, 2 wide${top ? ` + ${top} on top` : ''}` },
         { label: 'Grill', value: `${grill} at the grate` },
         { label: 'Water pan', value: 'warm water, top up at 3–4 h' },
       ],
@@ -807,45 +827,48 @@ const shortRibs: CookDef = {
         prep,
         {
           title: 'Build the snake',
-          text: `Buy a full bag of Heat Beads Competition (black bag) or Wood Charcoal (green bag). Round the outside of the charcoal grate, about ${
-            c.hot ? 'three-quarters' : sweep > 190 ? 'two-thirds' : 'half'
-          } of the way, lay a row two beads wide, then ${
-            c.hot
-              ? 'a second row two wide on top. Heat Beads reckon each extra bead across adds about 25 °C, and a hotter snake burns faster, so it runs further round'
-              : 'a single row on top, each bead sitting in the dip between the two below'
-          }. Stop the top ${c.hot ? 'rows' : 'row'} 4 beads short of the start: that bare head is where the lit beads go.`,
-          change: { coals: 'snake', lit: false, hotSnake: c.hot, sweep },
+          text: `${fuel.snakeBag(sweep > 190)} ${layout}`,
+          change: { coals: 'snake', lit: false, snakeTop: top, sweep },
           minutes: 10,
         },
+        top === 0
+          ? {
+              title: 'Cherry chunks on the snake',
+              text: 'Weber puts the wood at the front of the snake: 3–4 chunks on top of the two rows, each sitting in the groove between them so it can’t roll off. The first goes a briquette or two from the end where the fire starts; space the rest along the next stretch with a gap of about 5 cm, so they don’t touch and catch one after another, giving smoke for the first few hours. No need to soak them.',
+              change: { chunks: true },
+              minutes: 3,
+            }
+          : {
+              title: 'Cherry chunks on the top row',
+              text: `3–4 chunks, sitting on the top of the snake: ${
+                top === 2 ? 'flat across the two top rows' : 'on the single top row'
+              }, each nestled in the dip between two ${beads} so it can’t roll off. The first goes just past the 4 bare ${beads} at the head, where the fire starts. Space the rest along the next stretch with a gap of about 5 cm, so they don’t touch and catch one after another, giving smoke for the first few hours. No need to soak them.`,
+              change: { chunks: true },
+              minutes: 3,
+            },
         {
-          title: 'Cherry chunks on the top row',
-          text: `3–4 chunks, sitting on the top of the snake: ${
-            c.hot ? 'flat across the two top rows' : 'on the single top row'
-          }, each nestled in the dip between two beads so it can’t roll off. The first goes just past the 4 bare beads at the head, where the fire starts. Space the rest along the next stretch with a gap of about 5 cm, so they don’t touch and catch one after another, giving smoke for the first few hours. No need to soak them.`,
-          change: { chunks: true },
-          minutes: 3,
+          title: lit.title,
+          text: `A handful struggles to catch, so light about 15 and put only ${fuel.head} on the snake. ${light.where} ${light.wait} ${light.stuck}`,
+          change: { chim: 'onLit', mid: true },
+          timer: { minutes: fuel.wait, label: `Lighting ${beads}` },
+          minutes: season ? snakeWait(fuel) - season.minutes : snakeWait(fuel),
+        },
+        ...(season ? [season] : []),
+        {
+          title: top === 0 ? 'Lit briquettes onto the end' : 'Lit beads onto the head',
+          text: `Tongs and gloves. Put ${fuel.head} of them ${
+            top === 0 ? 'against one end of the snake' : 'at the end of the snake with no top row'
+          }, so some lit ${beads} touch the unlit ones. The rest go in your lidded metal ash bucket, and the chimney onto a paver to cool.`,
+          change: { chim: null, mid: false, burn: 0.07 },
+          minutes: 2,
         },
         {
           title: 'Water pan in the middle',
           text: c.hot
-            ? 'Your enamel tray on the charcoal grate in the middle, half filled with warm water: a full pan holds the heat down.'
-            : 'Your enamel tray on the charcoal grate in the middle, filled with warm water.',
+            ? 'Now the chimney’s out, your enamel tray on the charcoal grate in the middle, half filled with warm water: a full pan holds the heat down.'
+            : 'Now the chimney’s out, your enamel tray on the charcoal grate in the middle, filled with warm water.',
           change: { pan: 'water' },
           minutes: 3,
-        },
-        {
-          title: 'Light about 6 beads',
-          text: 'Heat Beads say about 6; Weber lights 8–10. In the chimney with one firelighter, on a paver beside the kettle. Wait until they’re completely ashed over: about 40 minutes for Competition.',
-          change: { chim: 'groundLit' },
-          timer: { minutes: 40, label: 'Lighting beads' },
-          minutes: season ? 40 - season.minutes : 40,
-        },
-        ...(season ? [season] : []),
-        {
-          title: 'Lit beads onto the head',
-          text: 'Tongs and gloves. Put them at the end of the snake with no top row, so some lit beads touch the unlit ones.',
-          change: { chim: null, burn: 0.07 },
-          minutes: 2,
         },
         {
           title: 'Let it settle',
@@ -875,7 +898,7 @@ const shortRibs: CookDef = {
         },
         {
           title: 'Hands off, then top up',
-          text: `Lid shut for the first ${hoursWords(t.topUp)}. Then a quick lift: top up the pan with warm water, spritz any dry ends with water or beef stock, and turn the grate a little so the same end isn’t always nearest the fire. The fire has crept ${crept(burnAt(t.topUp))} along the snake. If it’s past half way along, lift a hinged side of the grate and add unlit beads to the end.`,
+          text: `Lid shut for the first ${hoursWords(t.topUp)}. Then a quick lift: top up the pan with warm water, spritz any dry ends with water or beef stock, and turn the grate a little so the same end isn’t always nearest the fire. The fire has crept ${crept(burnAt(t.topUp))} along the snake. If it’s past half way along, lift a hinged side of the grate and add unlit ${beads} to the end.`,
           change: { burn: burnAt(t.topUp) },
           timer: { minutes: t.topUp - 15, label: 'Top up the water' },
           minutes: t.topUp - 15,
@@ -942,29 +965,33 @@ export const COOKS: Record<CookKey, CookDef> = {
 export const COOK_KEYS = Object.keys(COOKS) as CookKey[];
 
 /** The answers a cook settles on: each question's answer, or its initial one. */
-export function settle(key: CookKey, answers: Answers): Answers {
+export function settle(key: CookKey, answers: Answers, fuel: FuelKey = DEFAULT_FUEL): Answers {
   const out: Record<string, string> = {};
   // Questions can depend on earlier answers, so settle them in order.
-  for (const q of COOKS[key].questions(answers)) out[q.key] = pick(q, answers);
-  for (const q of COOKS[key].questions(out)) out[q.key] = pick(q, { ...answers, ...out });
+  for (const q of COOKS[key].questions(answers, FUELS[fuel])) out[q.key] = pick(q, answers);
+  for (const q of COOKS[key].questions(out, FUELS[fuel])) out[q.key] = pick(q, { ...answers, ...out });
   return out;
 }
 
-/** A cook, tailored to the answers. */
-export function cookFor(key: CookKey, answers: Answers = {}): Cook {
+/** A cook, tailored to the answers and written for the fuel. */
+export function cookFor(key: CookKey, answers: Answers = {}, fuel: FuelKey = DEFAULT_FUEL): Cook {
   const def = COOKS[key];
   return {
     key,
     title: def.title,
     summary: def.summary,
     finish: def.finish,
-    ...def.build(settle(key, answers)),
+    fuel,
+    ...def.build(settle(key, answers, fuel), FUELS[fuel]),
   };
 }
 
-/** The kettle at each step of a cook. */
+/** The kettle at each step of a cook, its coals drawn as its fuel's. */
 export function cookStates(cook: Cook): KettleState[] {
-  return accumulate(cook.steps.map(step => step.change));
+  return accumulate(
+    cook.steps.map(step => step.change),
+    { ...BASE, big: FUELS[cook.fuel].big }
+  );
 }
 
 /** The step that lights the fire: the first one that isn't prep. */

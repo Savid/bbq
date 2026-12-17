@@ -1,9 +1,11 @@
-import { useState, type JSX } from 'react';
+import { useId, useState, type JSX } from 'react';
 import clsx from 'clsx';
 import { Link, useLocation } from '@tanstack/react-router';
 import { TimerPill } from '@/components/Feedback/TimerPill';
 import { Icon } from '@/components/Graphics/Icon';
 import { LogoMark } from '@/components/Graphics/LogoMark';
+import { useFuel } from '@/hooks/useFuel';
+import { FUEL_KEYS, FUELS } from '@/lib/guide/fuel';
 import { GROUPS, groupOf, lesson, lessonAt, type IconName, type LessonKey } from '@/lib/guide/lessons';
 import type { AppShellProps } from './AppShell.types';
 
@@ -23,6 +25,32 @@ function NavLink({ lessonKey }: { lessonKey: LessonKey }): JSX.Element {
       <Icon name={l.icon} className="size-4" />
       {l.name}
     </Link>
+  );
+}
+
+/** The fuel you're burning, for the whole site: every cook's amounts and lighting times follow it. */
+function FuelPicker(): JSX.Element {
+  const [fuel, setFuel] = useFuel();
+  const id = useId();
+  return (
+    <div className="ml-auto flex shrink-0 items-center gap-1.5">
+      <label htmlFor={id} className="text-caption text-muted max-sm:sr-only">
+        Fuel
+      </label>
+      <select
+        id={id}
+        value={fuel.key}
+        onChange={e => setFuel(e.target.value)}
+        className="h-7 max-w-44 rounded-md border border-border-strong bg-surface px-1.5 text-caption font-medium hover:bg-sunken sm:max-w-none"
+      >
+        {FUEL_KEYS.map(key => (
+          <option key={key} value={key}>
+            {FUELS[key].name}
+            {FUELS[key].byCount ? '' : ` (${FUELS[key].bag})`}
+          </option>
+        ))}
+      </select>
+    </div>
   );
 }
 
@@ -144,6 +172,7 @@ export function AppShell({ children }: AppShellProps): JSX.Element {
               <span className="truncate font-medium">{current.name}</span>
             </p>
           )}
+          <FuelPicker />
         </div>
       </header>
 

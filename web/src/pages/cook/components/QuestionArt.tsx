@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import clsx from 'clsx';
 import type { QuestionArt as Art } from '@/lib/guide/cooks';
+import { FUEL_KEYS, FUELS } from '@/lib/guide/fuel';
 import { useSpring } from '@/pages/cook/hooks/useSpring';
 
 /*
@@ -349,9 +350,13 @@ const DIAL_12 = (cx: number, cy: number): string =>
 const STOPWATCH_TICKS = DIAL_12(32, 13.5);
 const CLOCK_TICKS = DIAL_12(12, 12);
 
-/** A stopwatch swept round to how long the beads take to light: half an hour, or forty minutes. */
+/** Each fuel's minutes in the chimney, in the order the docket offers them. */
+const WAITS = FUEL_KEYS.map(key => FUELS[key].wait);
+
+/** A stopwatch swept round to how long the picked fuel takes to light: `t` is its place among the fuels. */
 function Beads({ t }: { t: number }): JSX.Element {
-  const share = lerp(30, 40, t) / 60;
+  const i = Math.min(Math.max(Math.floor(t), 0), WAITS.length - 2);
+  const share = lerp(WAITS[i] ?? 30, WAITS[i + 1] ?? 30, t - i) / 60;
   return (
     <>
       <circle
@@ -541,7 +546,7 @@ const DRAWINGS: Record<Art, (props: { t: number }) => JSX.Element> = {
   butter: Butter,
 };
 
-/** The drawing for a two-answer question: `picked` is the answer's place, 0 or 1. */
+/** The drawing for a question: `picked` is the answer's place, 0 or 1 (the fuel's, 0 to 3). */
 export function QuestionArt({ art, picked }: { art: Art; picked: number }): JSX.Element {
   const Drawing = DRAWINGS[art];
   const t = useSpring(picked);

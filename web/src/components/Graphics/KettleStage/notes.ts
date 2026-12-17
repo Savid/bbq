@@ -23,8 +23,9 @@ export function sideNotes(s: KettleState): NoteSpec[] {
     const x = s.pan === 'dripR' ? 408 : 320;
     notes.push({ text: s.pan === 'water' ? 'Water pan' : 'Drip tray', x, y: y + 24, to: lead(x) });
   }
-  if (s.cubes && !(s.chim === 'on' || s.chim === 'onLit')) notes.push({ text: 'Firelighters', x: 228, y });
-  if (s.chim === 'on' || s.chim === 'onLit') notes.push({ text: 'Chimney', x: 228, y: 196 });
+  const mx = s.mid ? 57 : 0;
+  if (s.cubes && !(s.chim === 'on' || s.chim === 'onLit')) notes.push({ text: 'Firelighters', x: 228 + mx, y });
+  if (s.chim === 'on' || s.chim === 'onLit') notes.push({ text: 'Chimney', x: 228 + mx, y: 196 });
   if (s.chim === 'ground' || s.chim === 'groundLit') {
     notes.push({ text: 'Chimney on a paver', x: -30, y: GROUND - 150, align: 'start' });
   }
@@ -65,8 +66,10 @@ export function topNotes(s: KettleState): NoteSpec[] {
     );
     if (s.chunks && s.burn < 0.3) notes.push(at('Cherry chunks', polar(SNAKE_START - 0.25 * snakeSweep(s), 108)));
   }
-  if (s.cubes && !(s.chim === 'on' || s.chim === 'onLit')) notes.push(at('Firelighters', [120, 246]));
-  if (s.chim === 'on' || s.chim === 'onLit') notes.push(at('Chimney', [120, 146]));
+  const mx = s.mid ? C - 120 : 0;
+  if (s.cubes && !(s.chim === 'on' || s.chim === 'onLit')) notes.push(at('Firelighters', [120 + mx, 246]));
+  if (s.chim === 'on' || s.chim === 'onLit')
+    notes.push(at(s.mid ? 'Chimney, clear of the snake' : 'Chimney', [120 + mx, 146]));
   if (s.chim === 'ground' || s.chim === 'groundLit') {
     notes.push(at('Chimney: on a paver beside it', [C, s.coals === 'snake' ? 120 : 300]));
   }

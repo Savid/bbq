@@ -2,10 +2,12 @@ import type { JSX } from 'react';
 import clsx from 'clsx';
 import { Icon } from '@/components/Graphics/Icon';
 import { NextLesson } from '@/components/Layout/NextLesson';
+import { useFuel } from '@/hooks/useFuel';
 import { useNow } from '@/hooks/useNow';
 import { useStoredState } from '@/hooks/useStoredState';
 import { useTimer } from '@/hooks/useTimer';
 import { cookFor, cookStates, COOKS, settle, stepKey } from '@/lib/guide/cooks';
+import { FUEL_QUESTION } from '@/lib/guide/fuel';
 import { minutesOfDay, schedule } from '@/lib/guide/planner';
 import { CookMode } from './components/CookMode';
 import { Docket } from './components/Docket';
@@ -26,8 +28,9 @@ const isStep = (value: unknown): value is number => typeof value === 'number' &&
  */
 export function CookPage({ cook }: CookPageProps): JSX.Element {
   const session = useCookSession(cook);
-  const answers = settle(cook, session.answers);
-  const def = cookFor(cook, answers);
+  const [fuel, setFuel] = useFuel();
+  const answers = settle(cook, session.answers, fuel.key);
+  const def = cookFor(cook, answers, fuel.key);
   const states = cookStates(def);
   const count = def.steps.length;
   const [stored, setStored] = useStoredState(stepKey(cook), 0, isStep);
@@ -61,9 +64,9 @@ export function CookPage({ cook }: CookPageProps): JSX.Element {
         <div className="flex flex-col gap-4 lg:col-span-5">
           <Docket
             cook={def}
-            questions={COOKS[cook].questions(answers)}
-            answers={answers}
-            onAnswer={session.answer}
+            questions={[FUEL_QUESTION, ...COOKS[cook].questions(answers, fuel)]}
+            answers={{ ...answers, fuel: fuel.key }}
+            onAnswer={(key, value) => (key === FUEL_QUESTION.key ? setFuel(value) : session.answer(key, value))}
             when={session.when}
             onWhen={session.setWhen}
             plan={plan}
@@ -106,8 +109,8 @@ export function CookPage({ cook }: CookPageProps): JSX.Element {
         </div>
       </div>
 
-      {cook === 'light' && <LightExtras />}
-      {cook === 'short-ribs' && <RibsDay answers={answers} />}
+      {cook === 'light' && <LightExtras fuel={fuel} />}
+      {cook === 'short-ribs' && <RibsDay answers={answers} fuel={fuel.key} />}
       <NextLesson from={cook} />
 
       {session.cooking && (

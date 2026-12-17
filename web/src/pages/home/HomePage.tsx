@@ -3,8 +3,10 @@ import clsx from 'clsx';
 import { Link } from '@tanstack/react-router';
 import { Icon } from '@/components/Graphics/Icon';
 import { KettleStage } from '@/components/Graphics/KettleStage';
+import { useFuel } from '@/hooks/useFuel';
 import { readStored } from '@/hooks/useStoredState';
 import { cookFor, cookStates, stepKey, type Cook, type CookKey } from '@/lib/guide/cooks';
+import type { FuelKey } from '@/lib/guide/fuel';
 import type { KettleState } from '@/lib/guide/kettle';
 import { lesson, type LessonKey } from '@/lib/guide/lessons';
 import { readSession } from '@/lib/guide/session';
@@ -25,23 +27,23 @@ const LOOK_UP: readonly { key: LessonKey; blurb: string }[] = [
 const isStep = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
 
 /** A cook as you left it: your last answers, the step you're on, and whether cook mode is open. */
-function saved(key: CookKey): { cook: Cook; step: number; cooking: boolean } {
+function saved(key: CookKey, fuel: FuelKey): { cook: Cook; step: number; cooking: boolean } {
   const session = readSession(key);
-  const cook = cookFor(key, session.answers);
+  const cook = cookFor(key, session.answers, fuel);
   const step = Math.min(readStored(stepKey(key), 0, isStep), cook.steps.length - 1);
   return { cook, step, cooking: session.cooking };
 }
 
 /** The kettle once the food's on: the picture of the cook. */
-function heroState(key: CookKey): KettleState | undefined {
-  const states = cookStates(cookFor(key));
+function heroState(key: CookKey, fuel: FuelKey): KettleState | undefined {
+  const states = cookStates(cookFor(key, {}, fuel));
   return states.find(s => s.food) ?? states.at(-1) ?? states[0];
 }
 
-function CookTile({ cookKey }: { cookKey: CookKey }): JSX.Element {
-  const { cook, step, cooking } = saved(cookKey);
+function CookTile({ cookKey, fuel }: { cookKey: CookKey; fuel: FuelKey }): JSX.Element {
+  const { cook, step, cooking } = saved(cookKey, fuel);
   const l = lesson(cookKey);
-  const state = heroState(cookKey);
+  const state = heroState(cookKey, fuel);
   const [first, second] = cook.readouts;
   return (
     <li>
@@ -79,18 +81,19 @@ function CookTile({ cookKey }: { cookKey: CookKey }): JSX.Element {
 
 /** The front door: what are we cooking? Every cook as a tile that picks up where you left it, then the look-ups. */
 export function HomePage(): JSX.Element {
-  const light = saved('light');
+  const [fuel] = useFuel();
+  const light = saved('light', fuel.key);
   return (
     <div className="pt-5">
       <h1 className="text-display">What are we cooking?</h1>
       <p className="mt-1 max-w-narrow text-muted">
-        57 cm Weber Master-Touch, Heat Beads, °C. Pick a cook, answer a couple of questions, and it times every step for
-        you.
+        57 cm Weber Master-Touch, {fuel.name}, °C. Pick a cook, answer a couple of questions, and it times every step
+        for you.
       </p>
 
       <ul aria-label="Cooks" className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {COOK_TILES.map(key => (
-          <CookTile key={key} cookKey={key} />
+          <CookTile key={key} cookKey={key} fuel={fuel.key} />
         ))}
       </ul>
 

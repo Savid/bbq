@@ -1,10 +1,10 @@
-import { useState, type JSX } from 'react';
+import type { JSX } from 'react';
 import clsx from 'clsx';
 import { NextLesson } from '@/components/Layout/NextLesson';
 import { PageHeader } from '@/components/Layout/PageHeader';
+import { useFuel } from '@/hooks/useFuel';
+import { FUEL_KEYS, FUELS } from '@/lib/guide/fuel';
 import { HEAT_BEADS_FUEL, HEAT_RULES, WEBER_FUEL } from '@/lib/guide/reference';
-
-type Fuel = 'heat-beads' | 'weber';
 
 interface Row {
   level: string;
@@ -51,52 +51,50 @@ function FuelTable({ title, rows }: { title: string; rows: readonly Row[] }): JS
 
 /** How much fuel for how much heat, and what the vents and lid do. */
 export function HeatPage(): JSX.Element {
-  const [fuel, setFuel] = useState<Fuel>('heat-beads');
-  const groups =
-    fuel === 'heat-beads'
-      ? HEAT_BEADS_FUEL.map(g => ({
-          title: g.title,
-          rows: g.rows.map(r => ({
-            level: r.level,
-            amount: `${r.kg} kg`,
-            note: r.how,
-            fraction: r.kg / 3.5,
-            usedFor: r.usedFor,
-          })),
-        }))
-      : WEBER_FUEL.map(g => ({
-          title: g.title,
-          rows: g.rows.map(r => ({
-            level: r.level,
-            amount: `${r.count[0]}–${r.count[1]}`,
-            fraction: r.count[1] / 50,
-            usedFor: r.usedFor,
-          })),
-        }));
+  const [fuel, setFuel] = useFuel();
+  const groups = !fuel.byCount
+    ? HEAT_BEADS_FUEL.map(g => ({
+        title: g.title,
+        rows: g.rows.map(r => ({
+          level: r.level,
+          amount: `${r.kg} kg`,
+          note: r.how,
+          fraction: r.kg / 3.5,
+          usedFor: r.usedFor,
+        })),
+      }))
+    : WEBER_FUEL.map(g => ({
+        title: g.title,
+        rows: g.rows.map(r => ({
+          level: r.level,
+          amount: `${r.count[0]}–${r.count[1]}`,
+          fraction: r.count[1] / 50,
+          usedFor: r.usedFor,
+        })),
+      }));
 
   return (
     <div>
       <PageHeader title="Heat control" summary="The amount of fuel sets the heat. The vents only fine-tune it." />
       <div className="mt-4 grid gap-8 xl:grid-cols-12">
         <section aria-label="Fuel" className="xl:col-span-7">
-          <div role="group" aria-label="Fuel" className="inline-flex gap-px rounded-md border border-border bg-border">
-            {(
-              [
-                ['heat-beads', 'Heat Beads, by weight'],
-                ['weber', 'Weber briquettes, by count'],
-              ] as const
-            ).map(([key, label]) => (
+          <div
+            role="group"
+            aria-label="Fuel"
+            className="inline-flex max-w-full gap-px overflow-x-auto rounded-md border border-border bg-border"
+          >
+            {FUEL_KEYS.map(key => (
               <button
                 key={key}
                 type="button"
-                aria-pressed={fuel === key}
+                aria-pressed={fuel.key === key}
                 onClick={() => setFuel(key)}
                 className={clsx(
-                  'h-7 px-2.5 text-caption font-medium first:rounded-l-md last:rounded-r-md',
-                  fuel === key ? 'bg-foreground text-background' : 'bg-surface text-muted hover:text-foreground'
+                  'h-7 px-2.5 text-caption font-medium whitespace-nowrap first:rounded-l-md last:rounded-r-md',
+                  fuel.key === key ? 'bg-foreground text-background' : 'bg-surface text-muted hover:text-foreground'
                 )}
               >
-                {label}
+                {FUELS[key].short}
               </button>
             ))}
           </div>
@@ -106,8 +104,8 @@ export function HeatPage(): JSX.Element {
             ))}
           </div>
           <p className="mt-3 text-caption text-muted">
-            {fuel === 'heat-beads'
-              ? 'Heat Beads’ own amounts for Classic briquettes. They don’t give a count: their briquettes are a different size to Weber’s.'
+            {!fuel.byCount
+              ? `Heat Beads’ own amounts by weight, for ${fuel.name} (${fuel.bag}): weigh them, or fill the chimney to the level shown. They don’t give a count: their briquettes are a different size to Weber’s.`
               : 'Weber’s counts for a 57 cm kettle, for Weber briquettes. A full chimney holds fewer big briquettes, so go by count, not by chimney.'}{' '}
             If it runs hot or cool, adjust by a handful next time.
           </p>

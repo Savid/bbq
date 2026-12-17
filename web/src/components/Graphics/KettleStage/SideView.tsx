@@ -183,11 +183,14 @@ function BigChunk({ x, y }: { x: number; y: number }): JSX.Element {
 
 /**
  * A close-up of the snake while it's being set up, above the kettle: end on,
- * two beads with one on top (two for a hot snake) and a chunk on that; and along the snake, the
- * bare head where the fire starts, then chunks sitting in the dips of the top
- * row, a gap apart.
+ * two beads with the top rows on them (none for Weber's own snake) and a chunk
+ * on that; and along the snake, the bare head where the fire starts, then
+ * chunks sitting in the dips of the top row, a gap apart.
  */
-function ChunkCloseUp({ hot }: { hot: boolean }): JSX.Element {
+function ChunkCloseUp({ top, big }: { top: KettleState['snakeTop']; big: boolean }): JSX.Element {
+  const r = big ? 13 : 12;
+  // With no top row the chunks sit in the groove of the two below.
+  const dy = top === 0 ? 22 : 0;
   return (
     <g>
       <rect
@@ -202,31 +205,37 @@ function ChunkCloseUp({ hot }: { hot: boolean }): JSX.Element {
       <text x="22" y="66" fontSize={15} dominantBaseline="middle" className="fill-muted font-mono">
         Close-up
       </text>
-      <Coal x={52} y={182} r={12} look="unlit" />
-      <Coal x={76} y={182} r={12} look="unlit" />
-      {hot ? (
+      <Coal x={52} y={182} r={r} look="unlit" />
+      <Coal x={76} y={182} r={r} look="unlit" />
+      {top === 2 && (
         <>
-          <Coal x={52} y={160} r={12} look="unlit" />
-          <Coal x={76} y={160} r={12} look="unlit" />
+          <Coal x={52} y={160} r={r} look="unlit" />
+          <Coal x={76} y={160} r={r} look="unlit" />
         </>
-      ) : (
-        <Coal x={64} y={162} r={12} look="unlit" />
       )}
-      <BigChunk x={64} y={hot ? 130 : 134} />
+      {top === 1 && <Coal x={64} y={162} r={r} look="unlit" />}
+      <BigChunk x={64} y={top === 2 ? 130 : 134 + dy} />
       <path d="M118 84V220" strokeWidth={THIN} strokeDasharray={HIDDEN} className="stroke-art-ink-soft" />
       {STRIP.map(x => (
-        <Coal key={x} x={x} y={182} r={12} look="unlit" />
+        <Coal key={x} x={x} y={182} r={r} look="unlit" />
       ))}
-      {STRIP.slice(BARE, -1).map(x => (
-        <Coal key={`top-${x}`} x={x + 12} y={162} r={12} look="unlit" />
-      ))}
-      <BigChunk x={262} y={134} />
-      <BigChunk x={334} y={134} />
-      <path d="M281 114v12M317 114v12M281 120H317" strokeWidth={THIN} className="stroke-art-ink" />
-      <Note text={hot ? 'On the top rows' : 'On the top row'} x={298} y={80} size={19} />
-      <Note text="5 cm" x={299} y={102} size={16} />
+      {top > 0 && STRIP.slice(BARE, -1).map(x => <Coal key={`top-${x}`} x={x + 12} y={162} r={r} look="unlit" />)}
+      <BigChunk x={262} y={134 + dy} />
+      <BigChunk x={334} y={134 + dy} />
+      <path
+        d={`M281 ${114 + dy}v12M317 ${114 + dy}v12M281 ${120 + dy}H317`}
+        strokeWidth={THIN}
+        className="stroke-art-ink"
+      />
+      <Note
+        text={top === 0 ? 'On the snake' : top === 2 ? 'On the top rows' : 'On the top row'}
+        x={298}
+        y={80}
+        size={19}
+      />
+      <Note text="5 cm" x={299} y={102 + dy} size={16} />
       <Note text="End on" x={64} y={212} size={19} />
-      <Note text="Bare head" x={178} y={212} size={19} />
+      <Note text={top === 0 ? 'Lit end' : 'Bare head'} x={178} y={212} size={19} />
     </g>
   );
 }
@@ -295,38 +304,40 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
   const ventY = s.vent === 'c' ? lidY(0) : lidY(VENT_DX) - 14;
 
   let coals: ReactNode = null;
+  // Bigger briquettes (Heat Beads Competition, Weber's) are drawn bigger.
+  const r = s.big ? 10 : 9;
   if (s.coals === 'bank') {
-    coals = BANK_COALS.map(([x, y]) => <Coal key={`${x},${y}`} x={x} y={y} look={look} />);
+    coals = BANK_COALS.map(([x, y]) => <Coal key={`${x},${y}`} x={x} y={y} r={r} look={look} />);
   }
   if (s.coals === 'b1' || s.coals === 'b2') {
     const basket = (x0: number): ReactNode => (
       <g key={x0}>
         <Basket x0={x0} />
         {BASKET_COALS.map(([x, y]) => (
-          <Coal key={`${x},${y}`} x={x0 + x} y={y} look={look} />
+          <Coal key={`${x},${y}`} x={x0 + x} y={y} r={r} look={look} />
         ))}
       </g>
     );
     coals = s.coals === 'b2' ? [basket(176), basket(364)] : basket(176);
   }
   if (s.coals === 'snake') {
-    // End-on: the head (left) has no top row; the tail (right) is two wide with one on top, or two for a hot snake.
+    // End-on: the head (left) has no top row; the tail (right) is two wide with its top rows on.
     const head = snakeLook(0.1, c.burn);
     const tail = snakeLook(0.98, c.burn);
+    const up = 325 - r * 1.9;
     coals = (
       <>
-        <Coal x={182} y={325} look={head} />
-        <Coal x={202} y={325} look={head} />
-        <Coal x={438} y={325} look={tail} />
-        <Coal x={458} y={325} look={tail} />
-        {s.hotSnake ? (
+        <Coal x={182} y={325} r={r} look={head} />
+        <Coal x={202} y={325} r={r} look={head} />
+        <Coal x={438} y={325} r={r} look={tail} />
+        <Coal x={458} y={325} r={r} look={tail} />
+        {s.snakeTop === 2 && (
           <>
-            <Coal x={438} y={308} look={tail} />
-            <Coal x={458} y={308} look={tail} />
+            <Coal x={438} y={up} r={r} look={tail} />
+            <Coal x={458} y={up} r={r} look={tail} />
           </>
-        ) : (
-          <Coal x={448} y={308} look={tail} />
         )}
+        {s.snakeTop === 1 && <Coal x={448} y={up} r={r} look={tail} />}
       </>
     );
   }
@@ -339,6 +350,8 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
   const upright = s.chim === 'on' || s.chim === 'onLit' || s.chim === 'pour';
   // The chimney tips from standing on the grate to pouring into the basket.
   const tip = s.chim === 'on' ? 0 : c.tip;
+  // In the middle of the charcoal grate, clear of a snake round the edge.
+  const mx = s.mid ? 57 : 0;
   const at = (a: number, b: number): number => a + (b - a) * tip;
   const coalKey = s.coals ? `coals:${s.coals}${s.coals === 'snake' ? '' : String(s.lit)}` : '';
 
@@ -377,10 +390,10 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
       ),
     },
     {
-      // While the snake is set up, before the grate hides it.
+      // While the snake is set up, before the grate hides it or a chimney stands in the way.
       id: 'closeup',
-      key: s.coals === 'snake' && s.chunks && !s.grate ? 'closeup:1' : '',
-      node: <ChunkCloseUp hot={s.hotSnake} />,
+      key: s.coals === 'snake' && s.chunks && !s.grate && !s.chim ? 'closeup:1' : '',
+      node: <ChunkCloseUp top={s.snakeTop} big={s.big} />,
     },
     { id: 'stand', key: 'stand:1', node: <Undercarriage handle={270 + 50 * c.vents} part="stand" /> },
     {
@@ -401,27 +414,29 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
     { id: 'pan', key: s.pan ? `pan:${s.pan}` : '', travel: 24, node: s.pan && <Pan pan={s.pan} /> },
     {
       id: 'cubes',
-      key: s.cubes ? 'cubes:1' : '',
+      key: s.cubes ? `cubes:${s.cubes}` : '',
       travel: 16,
       node: (
+        // As many firelighters as the step lights, side by side round the middle of the fire.
         <g strokeWidth={THIN} className="fill-art-hot stroke-art-ink">
-          <rect x="206" y="323" width="16" height="12" rx="1" />
-          <rect x="232" y="323" width="16" height="12" rx="1" />
+          {Array.from({ length: s.cubes }, (_, i) => (
+            <rect key={i} x={227 + mx + (i - (s.cubes - 1) / 2) * 26 - 8} y="323" width="16" height="12" rx="1" />
+          ))}
         </g>
       ),
     },
     {
       id: 'chimney',
-      key: upright ? (s.chim === 'on' ? 'chim:on' : 'chim:tip') : '',
+      key: upright ? `${s.chim === 'on' ? 'chim:on' : 'chim:tip'}${s.mid ? ':mid' : ''}` : '',
       travel: 40,
       node: upright && (
         <g>
           <g
-            transform={`translate(${at(228, 262).toFixed(1)} ${at(219, 240).toFixed(1)}) rotate(${at(0, -140).toFixed(1)})`}
+            transform={`translate(${(at(228, 262) + mx).toFixed(1)} ${at(219, 240).toFixed(1)}) rotate(${at(0, -140).toFixed(1)})`}
           >
             <Chimney hot={s.chim !== 'on'} />
           </g>
-          {tip < 0.1 && s.chim !== 'on' && <Rising x={228} y={212} spread={22} />}
+          {tip < 0.1 && s.chim !== 'on' && <Rising x={228 + mx} y={212} spread={22} />}
           {tip > 0.6 && (
             <path
               d="M262 250C254 262 240 274 232 290"

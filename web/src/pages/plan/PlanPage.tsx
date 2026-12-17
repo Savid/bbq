@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { Icon } from '@/components/Graphics/Icon';
 import { NextLesson } from '@/components/Layout/NextLesson';
 import { PageHeader } from '@/components/Layout/PageHeader';
+import { useFuel } from '@/hooks/useFuel';
 import { useStoredState } from '@/hooks/useStoredState';
 import { cookFor, fireStep, prepLead, type CookKey } from '@/lib/guide/cooks';
 import { lesson } from '@/lib/guide/lessons';
@@ -33,7 +34,8 @@ export function PlanPage(): JSX.Element {
   const [choice, setChoice] = useStoredState<Choice>('bbq:plan', { cook: 'short-ribs', serve: '18:30' }, isChoice);
   const timeId = useId();
   const navigate = useNavigate();
-  const cook = cookFor(choice.cook, readSession(choice.cook).answers);
+  const [fuel] = useFuel();
+  const cook = cookFor(choice.cook, readSession(choice.cook).answers, fuel.key);
   const plan = schedule(
     cook.steps.map(s => s.minutes),
     { mode: 'at', time: choice.serve },
@@ -113,7 +115,8 @@ export function PlanPage(): JSX.Element {
         </div>
         <div className="lg:col-span-8">
           <p className="text-secondary text-muted">
-            For <span className="font-medium text-foreground">{cook.order}</span>. Change it on the cook’s docket.
+            For <span className="font-medium text-foreground">{cook.order}</span>, on{' '}
+            <span className="font-medium text-foreground">{fuel.name}</span>. Change it on the cook’s docket.
           </p>
           <table className="mt-2 w-full border-collapse text-left text-secondary">
             <thead>

@@ -9,6 +9,7 @@
  * only husks that are dry or yellowing.
  */
 import type { Answers, Question, Step, Tailored } from './cooks';
+import { amountOf, lightStep, type Fuel } from './fuel';
 
 const SHUT = { food: null, vents: 'closed', lv: 'closed' } as const;
 const GRILL = '180–230 °C';
@@ -65,19 +66,11 @@ export function CORN_QUESTIONS(answers: Answers): readonly Question[] {
   return answers.husk === 'on' ? [husk, ZONE, SOAK, BUTTER] : [husk, BUTTER];
 }
 
-const LIGHT: Step = {
-  title: 'Light 2.5 kg of Heat Beads',
-  text: 'A chimney not quite full: 2.5 kg of Heat Beads Classic is Heat Beads’ amount for medium direct heat (with Weber briquettes, count 30–35). 25–30 minutes until the top beads are mostly grey; the Light it page walks you through it.',
-  change: { chim: 'onLit', cubes: false },
-  timer: { minutes: 30, label: 'Chimney' },
-  minutes: 30,
-};
-
 const BUTTER_MASH =
   'Soften 85 g of butter and mash in 3 tbsp chopped coriander, 2 tsp grated lime zest, 2 tsp honey, 1 tsp chopped chipotle in adobo (or a pinch of chilli flakes) and ½ tsp salt. Enough for 4 cobs. It keeps a day in the fridge; let it soften again before it goes on.';
 
 /** The corn's steps, numbers and order for its answers. */
-export function cornCook(answers: Answers): Tailored {
+export function cornCook(answers: Answers, fuel: Fuel): Tailored {
   const husk = answers.husk === 'on';
   const indirect = husk && answers.zone === 'indirect';
   const soak = husk && answers.soak === 'yes';
@@ -121,7 +114,7 @@ export function cornCook(answers: Answers): Tailored {
   }
 
   const fire: Step[] = [
-    LIGHT,
+    lightStep(fuel, 'medium'),
     {
       title: 'Spread over one half',
       text: `Pour and spread them over one half of the charcoal grate. The empty half is the cool side: ${
@@ -229,7 +222,7 @@ export function cornCook(answers: Answers): Tailored {
       { label: 'Turn', value: husk ? (indirect ? 'once, half way' : 'every 6 min') : 'every 3 min' },
     ],
     stats: [
-      { label: 'Fuel', value: '2.5 kg Heat Beads, one half' },
+      { label: 'Fuel', value: amountOf(fuel, 'medium').short },
       { label: 'Grill', value: indirect ? 'indirect medium, lid on' : 'direct medium, lid on' },
       { label: 'Done when', value: husk ? 'kernels plump, tender' : 'browned in spots' },
     ],

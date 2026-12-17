@@ -1,5 +1,7 @@
 /** The look-up content: fuel, temperatures, woods, fixes, drip trays and the shutdown. */
 
+import { firelighters, type Fuel } from './fuel';
+
 interface FuelRow {
   level: string;
   /** Weber briquettes, a count range. */
@@ -53,8 +55,8 @@ export const HEAT_BEADS_FUEL: readonly { title: string; rows: readonly HeatBeads
     title: 'Direct: food over the coals',
     rows: [
       { level: 'High', kg: 3, how: 'chimney full', usedFor: 'steak' },
-      { level: 'Medium', kg: 2.5, usedFor: 'lamb chops, corn' },
-      { level: 'Low', kg: 2 },
+      { level: 'Medium', kg: 2.5, how: 'chimney just under full', usedFor: 'lamb chops, corn' },
+      { level: 'Low', kg: 2, how: 'chimney just over half' },
     ],
   },
   {
@@ -62,7 +64,7 @@ export const HEAT_BEADS_FUEL: readonly { title: string; rows: readonly HeatBeads
     rows: [
       { level: 'High', kg: 3.5, how: 'baskets heaped', usedFor: 'wings, one basket' },
       { level: 'Medium', kg: 3, how: 'baskets level', usedFor: 'chicken' },
-      { level: 'Low', kg: 2.4 },
+      { level: 'Low', kg: 2.4, how: 'baskets just under level' },
     ],
   },
 ];
@@ -377,9 +379,9 @@ export const FIXES: readonly Fix[] = [
     problem: 'Chimney won’t get going',
     why: 'Firelighters blown out, damp beads, or closed vents.',
     fixes: [
-      'Use 2–3 firelighters, and check they’re burning before you walk off.',
+      'Use 3 firelighters for a full chimney, 2 for half or less, and check they’re burning before you walk off.',
       'Bottom vents fully open, lid off.',
-      'Keep Heat Beads dry, and give them the full time: 25–30 minutes for Classic, about 40 for Competition.',
+      'Keep the fuel dry, and give it the full time in the chimney.',
     ],
   },
   {
@@ -458,11 +460,11 @@ export const DRIP_TRAY_RULES: readonly { title: string; text: string }[] = [
   { title: 'Cold fat in the bin', text: 'Let it cool and set, then bin it. Never down the sink.' },
 ];
 
-export const LIGHT_KIT: readonly string[] = [
+/** What to lay out before lighting this fuel. */
+export const lightKit = (fuel: Fuel): readonly string[] => [
   'Chimney starter',
-  'Firelighter cubes',
-  'Heat Beads Classic (red bag)',
-  'Heat Beads Competition (black bag) for long smokes',
+  `Firelighter cubes: ${firelighters(3)} for a full chimney, 2 for half or less`,
+  fuel.byCount ? 'Weber briquettes' : `${fuel.name} (${fuel.bag})`,
   'Long safety matches',
   'Welding gloves',
   'Long tongs',
@@ -568,6 +570,55 @@ export const SOURCES: readonly { name: string; href: string }[] = [
     href: 'https://heatbeads.com.au/hints-and-tips/how-to-achieve-the-temperature-you-need',
   },
   { name: 'Heat Beads snake method', href: 'https://heatbeads.com.au/hints-and-tips/cooking-low-n-slow-snake-method' },
+  {
+    name: 'Heat Beads fuel finder: every fuel compared',
+    href: 'https://heatbeads.com.au/fuel-finder/?style=snake',
+  },
+  { name: 'Heat Beads Classic', href: 'https://heatbeads.com.au/product/heat-beads-bbq-briquettes' },
+  {
+    name: 'Heat Beads Competition',
+    href: 'https://heatbeads.com.au/product/heat-beads-competition-bbq-briquettes',
+  },
+  {
+    name: 'Heat Beads Wood Charcoal',
+    href: 'https://heatbeads.com.au/product/heat-beads-wood-charcoal-bbq-briquettes',
+  },
+  {
+    name: 'Heat Beads: lighting a chimney (3 firelighters)',
+    href: 'https://heatbeads.com.au/hints-and-tips/how-to-light-a-bbq-using-a-heat-beads-bbq-chimney/',
+  },
+  {
+    name: 'Heat Beads: lighting a kettle without a chimney',
+    href: 'https://heatbeads.com.au/hints-and-tips/how-to-light-a-kettle-bbq-with-heat-beads/',
+  },
+  {
+    name: 'Chris Girvan-Brown for Heat Beads: the fuse',
+    href: 'https://heatbeads.com.au/wp-content/uploads/2016/10/Chris-Girvan-Brown-Snake-method-article.pdf',
+  },
+  {
+    name: 'Weber UK chimney starter: light it on the charcoal grate, not paving',
+    href: 'https://www.weber.com/GB/en/blog/charcoal-barbecuing/how-to-use-a-charcoal-chimney-starter/weber-30557.html',
+  },
+  {
+    name: 'The MeatStick snake method (Cook’s Country lights 15)',
+    href: 'https://themeatstick.com/blogs/tips-recipes/charcoal-snake-method',
+  },
+  {
+    name: 'AmazingRibs Pitmaster Club: lighting only a few briquettes',
+    href: 'https://pitmaster.amazingribs.com/forum/fuels-discussion-not-for-grills-and-smokers/charcoal-aa/1732811-lighting-only-a-few-briquettes',
+  },
+  {
+    name: 'Smoked BBQ Source: a small chimney that won’t catch',
+    href: 'https://www.smokedbbqsource.com/how-to-use-a-charcoal-chimney-starter',
+  },
+  {
+    name: 'Bunnings Workshop: 12–15 beads to start a snake',
+    href: 'https://www.workshop.bunnings.com.au/t5/Outdoor/How-to-maintain-long-consistent-barbecue-heat/td-p/7855',
+  },
+  {
+    name: 'Weber AU chimney starter (2–3 firelighters)',
+    href: 'https://www.weber.com/AU/en/grill-skills/mastering-smoke/using-a-chimney-starter-1/weber-1984405.html',
+  },
   {
     name: 'Weber AU reverse-seared rib eye',
     href: 'https://anz.weber.com/en-au/blogs/recipes/reverse-seared-and-smoked-rib-eye',

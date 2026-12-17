@@ -6,8 +6,8 @@ lamb chops, chicken wings, a whole roast chicken, cherry-smoked beef short ribs
 and corn on the cob, tailored to your answers (a steak's thickness and doneness, say) and timed to
 the clock, with side-cutaway and top-down drawings of the kettle that change
 at every step, one-tap timers, and arrow-key and swipe stepping. Beside the cooks: a parts
-diagram, a drip tray guide, heat control by Heat Beads weight or Weber
-briquette count, a doneness slider and temperature cheat sheet, a smoking wood
+diagram, a drip tray guide, heat control by weight or count for the fuel you
+burn, a doneness slider and temperature cheat sheet, a smoking wood
 guide, troubleshooting, a cook planner that works back from dinner, and
 shutdown and fire-ban rules.
 
@@ -25,6 +25,11 @@ one static binary. Rules and layout: [AGENTS.md](AGENTS.md),
   `steak.ts`). Each step is a change to the kettle's state (`kettle.ts`),
   which the drawings render, and its planned minutes, which the run sheet
   turns into clock times (`planner.ts`).
+- **Fuel.** One choice for the whole site, in the header and on every
+  docket: Heat Beads Classic, Competition or Wood Charcoal, or Weber
+  briquettes (`fuel.ts`, kept by `useFuel`). Every cook builds its steps for
+  it: the amount by weight or count, the firelighters, the time to ash over,
+  the snake's rows and the drawings' briquettes.
 - **Cooking.** Every cook page is a docket, a run sheet and cook mode
   (`web/src/pages/cook/`): the docket asks only what changes the cook, the run
   sheet prints each step with its clock time from now or back from when you

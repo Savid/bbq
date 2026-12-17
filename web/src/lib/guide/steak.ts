@@ -4,6 +4,7 @@
  * reverse-seared rib eye for the thickest. Temperatures are the cheat sheet's.
  */
 import type { Answers, Question, Step, Tailored } from './cooks';
+import { amountOf, lightStep, type Fuel } from './fuel';
 
 const SHUT = { food: null, vents: 'closed', lv: 'closed' } as const;
 
@@ -80,14 +81,6 @@ export function STEAK_QUESTIONS(answers: Answers): readonly Question[] {
 
 const range = ([lo, hi]: readonly [number, number]): string => `${lo}–${hi}`;
 
-const LIGHT_FULL: Step = {
-  title: 'Light a full chimney',
-  text: 'About 3 kg of Heat Beads Classic, Heat Beads’ amount for direct high heat; with Weber briquettes, count 45–50. The Light it page walks you through it.',
-  change: { chim: 'onLit', cubes: false },
-  timer: { minutes: 30, label: 'Chimney' },
-  minutes: 30,
-};
-
 const SPREAD: Step = {
   title: 'Spread over one half',
   text: 'Pour and spread them over one half of the charcoal grate. The empty half is your cool zone and your escape route.',
@@ -108,7 +101,7 @@ const TIP_MARINATED =
   'Marinated or needle-tenderised supermarket steak is the exception: food-safety advice is 75 °C in the centre.';
 
 /** The steak's steps, numbers and order for its answers. */
-export function steakCook(answers: Answers): Tailored {
+export function steakCook(answers: Answers, fuel: Fuel): Tailored {
   const thick = THICKNESS.find(t => t.value === answers.thickness) ?? THICKNESS[1];
   const marinated = answers.kind === 'marinated';
   const done = marinated ? MARINATED : (STEAK_DONENESS.find(d => d.value === answers.doneness) ?? STEAK_DONENESS[1]);
@@ -152,19 +145,13 @@ export function steakCook(answers: Answers): Tailored {
         { label: 'Then sear', value: '90 s a side' },
       ],
       stats: [
-        { label: 'Fuel', value: 'one Char-Basket, ⅔ full' },
+        { label: 'Fuel', value: amountOf(fuel, 'lowBasket').short },
         { label: 'Grill', value: '110–130 °C, then 250–290 °C' },
         { label: 'Drip tray', value: 'yes, under the steak' },
       ],
       steps: [
         salt,
-        {
-          title: 'Light two-thirds of a basket',
-          text: 'Weber’s reverse sear starts with one Char-Basket two-thirds full. Light them in the chimney with 2–3 firelighters: 25–30 minutes until they’re ashed over.',
-          change: { chim: 'onLit', cubes: false },
-          timer: { minutes: 30, label: 'Chimney' },
-          minutes: 30,
-        },
+        lightStep(fuel, 'lowBasket'),
         {
           title: 'One basket, drip tray beside',
           text: 'Pour into one Char-Basket against the wall. A foil drip tray goes on the charcoal grate beside it, under where the steak will sit.',
@@ -240,13 +227,13 @@ export function steakCook(answers: Answers): Tailored {
         { label: 'Each side', value: `${range(side)} min` },
       ],
       stats: [
-        { label: 'Fuel', value: 'a full chimney' },
+        { label: 'Fuel', value: amountOf(fuel, 'high').short },
         { label: 'Grill', value: 'direct high, then the cool side' },
         { label: 'Drip tray', value: 'not needed' },
       ],
       steps: [
         salt,
-        LIGHT_FULL,
+        lightStep(fuel, 'high'),
         SPREAD,
         PREHEAT,
         {
@@ -292,13 +279,13 @@ export function steakCook(answers: Answers): Tailored {
       { label: 'Each side', value: `${range(side)} min` },
     ],
     stats: [
-      { label: 'Fuel', value: 'a full chimney' },
+      { label: 'Fuel', value: amountOf(fuel, 'high').short },
       { label: 'Grill', value: 'direct high, 250–290 °C' },
       { label: 'Drip tray', value: 'not needed' },
     ],
     steps: [
       salt,
-      LIGHT_FULL,
+      lightStep(fuel, 'high'),
       SPREAD,
       PREHEAT,
       {
