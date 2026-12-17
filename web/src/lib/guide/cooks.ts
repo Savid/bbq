@@ -6,6 +6,7 @@ import {
   firelighters,
   FUELS,
   readyWhen,
+  snakeHead,
   snakeLighting,
   snakeWait,
   type Fuel,
@@ -252,11 +253,9 @@ const light: CookDef = {
         },
         {
           title: snake ? 'Lit beads onto the snake' : 'Pour where the fire belongs',
-          text: snake
-            ? `Gloves on. Tongs, not a pour: put ${fuel.head} lit ${fuel.beads} on the head of the snake, touching the unlit ones. The rest go in your lidded metal ash bucket, and the chimney onto a paver to cool.`
-            : `Gloves on, both hands. ${pour}`,
+          text: snake ? `Tongs, not a pour. ${snakeHead(fuel, fuel.snakeTop.low)}` : `Gloves on, both hands. ${pour}`,
           change: snake
-            ? { chim: null, mid: false, cubes: 0, coals: 'snake', burn: 0.07 }
+            ? { chim: null, mid: false, cubes: 0, coals: 'snake', snakeTop: fuel.snakeTop.low, burn: 0.07 }
             : { chim: 'pour', coals, cubes: 0 },
           minutes: 2,
         },
@@ -630,7 +629,7 @@ const shortRibs: CookDef = {
         top === 0
           ? {
               title: 'Cherry chunks on the snake',
-              text: 'Weber puts the wood at the front of the snake: 3–4 chunks on top of the two rows, each sitting in the groove between them so it can’t roll off. The first goes a briquette or two from the end where the fire starts; space the rest along the next stretch with a gap of about 5 cm, so they don’t touch and catch one after another, giving smoke for the first few hours. No need to soak them.',
+              text: 'Weber puts the wood at the front of the snake: 3–4 chunks on top of the two rows, each sitting in the groove between them so it can’t roll off. The first goes 4 briquettes from the end where the fire starts, just past where the lit ones will be heaped; space the rest along the next stretch with a gap of about 5 cm, so they don’t touch and catch one after another, giving smoke for the first few hours. No need to soak them.',
               change: { chunks: true },
               minutes: 3,
             }
@@ -652,9 +651,7 @@ const shortRibs: CookDef = {
         ...(season ? [season] : []),
         {
           title: top === 0 ? 'Lit briquettes onto the end' : 'Lit beads onto the head',
-          text: `Tongs and gloves. Put ${fuel.head} of them ${
-            top === 0 ? 'against one end of the snake' : 'at the end of the snake with no top row'
-          }, so some lit ${beads} touch the unlit ones. The rest go in your lidded metal ash bucket, and the chimney onto a paver to cool.`,
+          text: snakeHead(fuel, top),
           change: { chim: null, mid: false, burn: 0.07 },
           minutes: 2,
         },

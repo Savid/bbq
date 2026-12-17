@@ -29,6 +29,19 @@ describe('KettleStage', () => {
     expect(side()).not.toHaveTextContent('Close-up');
   });
 
+  it('shows where the lit beads go: on the bare head, or on and against Weber’s end', () => {
+    const side = (): HTMLElement => screen.getByRole('group', { name: 'Side cutaway' });
+    const { rerender } = render(<KettleStage state={ribs[at('Lit beads onto the head')]!} />);
+    expect(side()).toHaveTextContent('Fire travelsLit, on the bare head4 bare beads under them');
+    const weber = cookFor('short-ribs', {}, 'weber');
+    const onEnd = weber.steps.findIndex(s => s.title === 'Lit briquettes onto the end');
+    rerender(<KettleStage state={cookStates(weber)[onEnd]!} />);
+    expect(side()).toHaveTextContent('Lit, on and against the end');
+    expect(side()).not.toHaveTextContent('bare');
+    rerender(<KettleStage state={ribs[at('Water pan in the middle')]!} />);
+    expect(side()).not.toHaveTextContent('Close-up');
+  });
+
   it('tweens between steps: the lid lowers into place as the mix rises', () => {
     const steak = cookStates(cookFor('steak'));
     // Step 3 to 4 puts the grate and the lid on.

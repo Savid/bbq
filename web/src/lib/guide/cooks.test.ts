@@ -131,7 +131,16 @@ describe('cooks', () => {
     expect(lighting?.text).toContain('2 firelighters');
     expect(lighting?.text).toContain('middle of the charcoal grate');
     expect(lighting?.timer?.minutes).toBe(25);
-    expect(weber.steps.find(s => s.title === 'Lit briquettes onto the end')?.text).toContain('Put 8–10 of them');
+    // Lit ones go on the snake, not beside it: on Heat Beads' 4 bare beads, or heaped on Weber's end.
+    expect(weber.steps.find(s => s.title === 'Lit briquettes onto the end')?.text).toContain(
+      'heap 8–10 lit briquettes on top of the first 3 or 4 briquettes'
+    );
+    expect(cookFor('short-ribs', {}, 'classic').steps.find(s => s.title === 'Lit beads onto the head')?.text).toContain(
+      'Pile 6–8 lit beads on top of those 4, filling the gap where the top row would be'
+    );
+    // The Light it page lights Weber's own snake too.
+    const lightWeber = cookFor('light', { for: 'snake' }, 'weber');
+    expect(cookStates(lightWeber).at(-1)?.snakeTop).toBe(0);
     const states = cookStates(weber);
     const lit = weber.steps.indexOf(lighting as (typeof weber.steps)[number]);
     expect(states[lit]).toMatchObject({ chim: 'onLit', mid: true, pan: null });

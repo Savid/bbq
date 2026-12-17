@@ -353,8 +353,8 @@ function Snake({ s, burn }: { s: KettleState; burn: number }): JSX.Element {
       {s.chunks &&
         CHUNKS.map(n => {
           // On the top row, in the dip between two of its beads: the first just past the bare head, then a gap.
-          // With no top row (Weber's own snake), at the front, in the groove between the two rows.
-          const p = (s.snakeTop ? n : n - BARE_HEAD + 1) / (count - 1);
+          // With no top row (Weber's own snake), at the front just past where the lit ones are heaped, in the groove.
+          const p = (s.snakeTop ? n : n - 1) / (count - 1);
           const [x, y] = polar(SNAKE_START - p * sweep, 158);
           return <Chunk key={n} x={x} y={y} burnt={p < burn - 0.1} />;
         })}

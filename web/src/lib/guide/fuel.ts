@@ -283,6 +283,21 @@ export function snakeLighting(fuel: Fuel): { where: string; wait: string; stuck:
   };
 }
 
+/**
+ * Where the lit beads go on the snake. Heat Beads leave 4 bare at the start,
+ * a launching pad: the lit ones are piled on them, where the top row would
+ * be, so they sit on and touch unlit ones. Weber's snake has no top row, so
+ * they're heaped on and against one end, some touching the unlit ones.
+ */
+export function snakeHead(fuel: Fuel, top: SnakeTop): string {
+  const rest = 'The rest go in your lidded metal ash bucket, and the chimney onto a paver to cool.';
+  if (top === 0) {
+    return `Tongs and gloves. Weber’s snake has no top row, so there’s no bare head: heap ${fuel.head} lit briquettes on top of the first 3 or 4 briquettes at one end, and lean a couple against the end itself, so every lit one sits on or touches an unlit one. The fire creeps along the snake from there. ${rest}`;
+  }
+  const rows = top === 2 ? 'the two top rows' : 'the top row';
+  return `Tongs and gloves. The 4 bare ${fuel.beads} at the start, with no top row on them, are the launching pad. Pile ${fuel.head} lit ${fuel.beads} on top of those 4, filling the gap where ${rows} would be, and push the last one up hard against the first ${fuel.bead} of ${rows}. On top, not just against the end: sitting on and touching unlit ${fuel.beads} is what lets the fire climb onto the snake and creep along it. ${rest}`;
+}
+
 /** Minutes the run sheet gives a snake's start: the fuel's time, and 10 more for a small batch. */
 export const snakeWait = (fuel: Fuel): number => fuel.wait + 10;
 
