@@ -101,7 +101,7 @@ describe('cooks', () => {
     expect(marks('short-ribs', {})).toEqual([
       'prep: Trim the rack',
       'coals: Build the snake',
-      'wood: Cherry chunks at the front',
+      'wood: Cherry chunks on the top row',
       'pan: Water pan in the middle',
       'chimney: Light about 6 beads',
       'prep: Salt and pepper',
