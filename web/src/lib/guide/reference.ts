@@ -624,6 +624,20 @@ export const SOURCES: readonly { name: string; href: string }[] = [
     name: 'FSANZ 2-hour/4-hour rule',
     href: 'https://foodstandards.gov.au/business/food-safety/fact-sheets/2-hour-4-hour-rule',
   },
+  {
+    name: 'Smoked BBQ Source: charcoal snake',
+    href: 'https://www.smokedbbqsource.com/how-to-use-the-charcoal-snake-method-to-turn-your-grill-into-a-smoker',
+  },
+  {
+    name: 'Flipped Out Food: smoking on a charcoal grill',
+    href: 'https://www.flippedoutfood.com/smoke-on-charcoal-grill',
+  },
+  {
+    name: 'Simply Meat Smoking: charcoal snake',
+    href: 'https://www.simplymeatsmoking.com/charcoal-smoker/step-by-step-guide-to-mastering-the-charcoal-snake-method',
+  },
+  { name: 'Go Shindig: snake method', href: 'https://goshindig.com/snake-method/' },
+  { name: 'Perth BBQ School: snake method', href: 'https://perthbbqschool.com/how-to-the-snake-method' },
   { name: 'BBQ Revolt: mustard on ribs', href: 'https://bbqrevolt.com/guides/why-do-you-put-mustard-on-ribs' },
   { name: 'BBQ Revolt: mustard or oil binder', href: 'https://bbqrevolt.com/guides/mustard-vs-oil-binder-for-ribs' },
   { name: 'Brisket & Bark: binders', href: 'https://brisketandbark.com/brisket-binder' },

@@ -803,15 +803,21 @@ const shortRibs: CookDef = {
         prep,
         {
           title: 'Build the snake',
-          text: c.hot
-            ? 'Buy a full bag of Heat Beads Competition (black bag) or Wood Charcoal (green bag). Round the outside of the charcoal grate, about three-quarters of the way: two side by side, then two on top. Heat Beads reckon each extra bead across adds about 25 °C, and a hotter snake burns faster, so it runs further round. Leave the first 4 without a top row so the fire starts gently.'
-            : `Buy a full bag of Heat Beads Competition (black bag) or Wood Charcoal (green bag). Round the outside of the charcoal grate, about ${sweep > 190 ? 'two-thirds' : 'half'} of the way: two side by side, then a single row on top. Leave the first 4 without a top row so the fire starts gently.`,
+          text: `Buy a full bag of Heat Beads Competition (black bag) or Wood Charcoal (green bag). Round the outside of the charcoal grate, about ${
+            c.hot ? 'three-quarters' : sweep > 190 ? 'two-thirds' : 'half'
+          } of the way, lay a row two beads wide, then ${
+            c.hot
+              ? 'a second row two wide on top. Heat Beads reckon each extra bead across adds about 25 °C, and a hotter snake burns faster, so it runs further round'
+              : 'a single row on top, each bead sitting in the dip between the two below'
+          }. Stop the top ${c.hot ? 'rows' : 'row'} 4 beads short of the start: that bare head is where the lit beads go.`,
           change: { coals: 'snake', lit: false, hotSnake: c.hot, sweep },
           minutes: 10,
         },
         {
-          title: 'Cherry chunks at the front',
-          text: '3–4 chunks sitting on top of the snake, spaced out along its first part. No need to soak them.',
+          title: 'Cherry chunks on the top row',
+          text: `3–4 chunks, sitting on the top of the snake: ${
+            c.hot ? 'flat across the two top rows' : 'on the single top row'
+          }, each nestled in the dip between two beads so it can’t roll off. The first goes just past the 4 bare beads at the head, where the fire starts. Space the rest along the next stretch with a gap of about 5 cm, so they don’t touch and catch one after another, giving smoke for the first few hours. No need to soak them.`,
           change: { chunks: true },
           minutes: 3,
         },

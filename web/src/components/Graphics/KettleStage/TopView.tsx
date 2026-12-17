@@ -350,6 +350,8 @@ function FoodTop({
 const SNAKE_COUNT = 24;
 /** The top row skips this many at the head, so the fire starts on a single layer. */
 const BARE_HEAD = 4;
+/** Where the chunks sit, in beads along the snake: between top-row beads, three beads apart. */
+const CHUNKS = [BARE_HEAD + 1, BARE_HEAD + 4, BARE_HEAD + 7, BARE_HEAD + 10];
 
 function Snake({ s, burn }: { s: KettleState; burn: number }): JSX.Element {
   const sweep = snakeSweep(s);
@@ -381,9 +383,11 @@ function Snake({ s, burn }: { s: KettleState; burn: number }): JSX.Element {
     <g>
       {coals}
       {s.chunks &&
-        [190, 168, 146, 124].map(a => {
-          const [x, y] = polar(a, 158);
-          return <Chunk key={a} x={x} y={y} burnt={(SNAKE_START - a) / sweep < burn - 0.1} />;
+        CHUNKS.map(n => {
+          // On the top row, in the dip between two of its beads: the first just past the bare head, then a gap.
+          const p = n / (count - 1);
+          const [x, y] = polar(SNAKE_START - p * sweep, 158);
+          return <Chunk key={n} x={x} y={y} burnt={p < burn - 0.1} />;
         })}
     </g>
   );

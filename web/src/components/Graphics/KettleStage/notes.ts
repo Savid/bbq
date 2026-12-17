@@ -63,7 +63,7 @@ export function topNotes(s: KettleState): NoteSpec[] {
         ? at('Unlit snake', polar(120, 112))
         : at('Burning here', polar(SNAKE_START - s.burn * snakeSweep(s), 112))
     );
-    if (s.chunks && s.burn < 0.3) notes.push(at('Cherry chunks', polar(150, 112)));
+    if (s.chunks && s.burn < 0.3) notes.push(at('Cherry chunks', polar(SNAKE_START - 0.25 * snakeSweep(s), 108)));
   }
   if (s.cubes && !(s.chim === 'on' || s.chim === 'onLit')) notes.push(at('Firelighters', [120, 246]));
   if (s.chim === 'on' || s.chim === 'onLit') notes.push(at('Chimney', [120, 146]));

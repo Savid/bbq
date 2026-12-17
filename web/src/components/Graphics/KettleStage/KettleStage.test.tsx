@@ -19,6 +19,16 @@ describe('KettleStage', () => {
     expect(screen.getByRole('group', { name: 'Side cutaway' })).toHaveTextContent('Burnt out');
   });
 
+  it('shows a close-up of the chunks on the snake until the grate goes on', () => {
+    const side = (): HTMLElement => screen.getByRole('group', { name: 'Side cutaway' });
+    const { rerender } = render(<KettleStage state={ribs[at('Build the snake')]!} />);
+    expect(side()).not.toHaveTextContent('On the top row');
+    rerender(<KettleStage state={ribs[at('Cherry chunks on the top row')]!} />);
+    expect(side()).toHaveTextContent('On the top row5 cmEnd onBare head');
+    rerender(<KettleStage state={ribs[at('Let it settle')]!} />);
+    expect(side()).not.toHaveTextContent('Close-up');
+  });
+
   it('tweens between steps: the lid lowers into place as the mix rises', () => {
     const steak = cookStates(cookFor('steak'));
     // Step 3 to 4 puts the grate and the lid on.

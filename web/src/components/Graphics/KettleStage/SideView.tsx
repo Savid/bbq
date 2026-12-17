@@ -14,7 +14,7 @@ import {
   type Paint,
 } from './geometry';
 import { BowlFittings, HangingLid, Lid, Undercarriage } from './Kettle';
-import { CHAIN, Chimney, Chunk, Coal, HIDDEN, Rising, THICK, THIN } from './paint';
+import { CHAIN, Chimney, Chunk, Coal, HIDDEN, Note, Rising, THICK, THIN } from './paint';
 import { compose, contBetween, type Cont, type Layer } from './tween';
 
 const FOOD = `fill-art-food stroke-art-ink`;
@@ -168,6 +168,69 @@ function FoodShape({
   }
 }
 
+/** Bottom-row beads along the snake in the close-up, and where its top row starts: after the 4 bare ones. */
+const STRIP = Array.from({ length: 12 }, (_, i) => 142 + 24 * i);
+const BARE = 4;
+
+/** A chunk drawn a third larger, to suit the close-up's beads. */
+function BigChunk({ x, y }: { x: number; y: number }): JSX.Element {
+  return (
+    <g transform={`translate(${x} ${y}) scale(1.3)`}>
+      <Chunk x={0} y={0} burnt={false} />
+    </g>
+  );
+}
+
+/**
+ * A close-up of the snake while it's being set up, above the kettle: end on,
+ * two beads with one on top (two for a hot snake) and a chunk on that; and along the snake, the
+ * bare head where the fire starts, then chunks sitting in the dips of the top
+ * row, a gap apart.
+ */
+function ChunkCloseUp({ hot }: { hot: boolean }): JSX.Element {
+  return (
+    <g>
+      <rect
+        x="8"
+        y="46"
+        width="436"
+        height="184"
+        rx="6"
+        strokeWidth={THIN}
+        className="fill-surface stroke-art-ink-soft"
+      />
+      <text x="22" y="66" fontSize={15} dominantBaseline="middle" className="fill-muted font-mono">
+        Close-up
+      </text>
+      <Coal x={52} y={182} r={12} look="unlit" />
+      <Coal x={76} y={182} r={12} look="unlit" />
+      {hot ? (
+        <>
+          <Coal x={52} y={160} r={12} look="unlit" />
+          <Coal x={76} y={160} r={12} look="unlit" />
+        </>
+      ) : (
+        <Coal x={64} y={162} r={12} look="unlit" />
+      )}
+      <BigChunk x={64} y={hot ? 130 : 134} />
+      <path d="M118 84V220" strokeWidth={THIN} strokeDasharray={HIDDEN} className="stroke-art-ink-soft" />
+      {STRIP.map(x => (
+        <Coal key={x} x={x} y={182} r={12} look="unlit" />
+      ))}
+      {STRIP.slice(BARE, -1).map(x => (
+        <Coal key={`top-${x}`} x={x + 12} y={162} r={12} look="unlit" />
+      ))}
+      <BigChunk x={262} y={134} />
+      <BigChunk x={334} y={134} />
+      <path d="M281 114v12M317 114v12M281 120H317" strokeWidth={THIN} className="stroke-art-ink" />
+      <Note text={hot ? 'On the top rows' : 'On the top row'} x={298} y={80} size={19} />
+      <Note text="5 cm" x={299} y={102} size={16} />
+      <Note text="End on" x={64} y={212} size={19} />
+      <Note text="Bare head" x={178} y={212} size={19} />
+    </g>
+  );
+}
+
 const BASKET_COALS: [number, number][] = [
   [20, 325],
   [40, 325],
@@ -264,7 +327,6 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
         ) : (
           <Coal x={448} y={308} look={tail} />
         )}
-        {s.chunks && <Chunk x={192} y={304} burnt={0.05 < c.burn - 0.1} />}
       </>
     );
   }
@@ -313,6 +375,12 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
           {s.chim === 'groundLit' && <Rising x={10} y={GROUND - 132} spread={22} />}
         </g>
       ),
+    },
+    {
+      // While the snake is set up, before the grate hides it.
+      id: 'closeup',
+      key: s.coals === 'snake' && s.chunks && !s.grate ? 'closeup:1' : '',
+      node: <ChunkCloseUp hot={s.hotSnake} />,
     },
     { id: 'stand', key: 'stand:1', node: <Undercarriage handle={270 + 50 * c.vents} part="stand" /> },
     {
