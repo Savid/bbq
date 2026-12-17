@@ -197,8 +197,8 @@ const light: CookDef = {
         { label: 'Chimney', value: LIGHT_FOR.options.find(o => o.value === purpose)?.note ?? '' },
       ],
       stats: [
-        { label: 'Firelighters', value: '2–3 cubes' },
-        { label: 'Ready when', value: 'top beads grey' },
+        { label: 'Firelighters', value: snake ? '1 cube' : '2–3 cubes' },
+        { label: 'Ready when', value: snake ? 'ashed over' : 'top beads grey' },
         { label: 'Gear', value: 'welding gloves' },
       ],
       steps: [
@@ -246,11 +246,13 @@ const light: CookDef = {
           minutes: 2,
         },
         {
-          title: 'Grate on, lid on, preheat',
-          text: 'Cooking grate in, lid on with the lid vent over where the food will go. Preheat 5–10 minutes, then brush the grate clean.',
-          change: { chim: null, grate: true, lid: 'on' },
-          timer: { minutes: 5, label: 'Preheat' },
-          minutes: 8,
+          title: snake ? 'Grate on, lid on, settle' : 'Grate on, lid on, preheat',
+          text: snake
+            ? 'Water pan in the middle, cooking grate in, lid on with the lid vent over where the food will go. Give it up to an hour to settle before the food goes on.'
+            : 'Cooking grate in, lid on with the lid vent over where the food will go. Preheat 5–10 minutes, then brush the grate clean.',
+          change: { chim: null, grate: true, lid: 'on', ...(snake ? { pan: 'water' as const } : {}) },
+          timer: snake ? { minutes: 60, label: 'Settling' } : { minutes: 5, label: 'Preheat' },
+          minutes: snake ? 60 : 8,
         },
       ],
     };
@@ -648,14 +650,16 @@ export function ribsDay(answers: Answers): {
       {
         at: '−1:00',
         title: 'Fire on, settle',
-        text: `Lit beads on the head of the snake, grate and lid on. Up to an hour to settle at ${grill}.`,
+        text: `Lit beads on the head of the snake, grate and lid on. Up to an hour to settle at ${grill}. ${
+          c.hot
+            ? 'The lid vent stays open; steer with the bottom vents, fully open if it sits under 135 °C.'
+            : 'Close the lid vent halfway once it holds there.'
+        }`,
       },
       {
         at: '0:00',
         title: 'Ribs on',
-        text: c.hot
-          ? 'Over the water pan. The lid vent stays open; steer with the bottom vents, fully open if it sits under 135 °C.'
-          : 'Over the water pan. Close the lid vent halfway once it holds 110–135 °C.',
+        text: 'Over the water pan, probe in the thickest meat. Check the grate in 15 minutes.',
       },
       // In order: an unwrapped stall can start before the top-up.
       ...(c.wrap || t.stall >= 180 ? [...topUp, middleRow] : [middleRow, ...topUp]),
@@ -707,7 +711,7 @@ const shortRibs: CookDef = {
       c.single ? ' Cut between the bones into single ribs.' : ''
     }`;
     const salt = 'coarse cooking or kosher salt (half as much if it’s fine table salt)';
-    const saltAndPepper = `${salt} and coarse cracked pepper, about half and half: Weber AU uses 1½ tbsp salt and 1 tbsp pepper for two racks`;
+    const saltAndPepper = `${salt} and coarse cracked pepper, about equal parts or a little more salt: Weber AU uses 1½ tbsp salt to 1 tbsp pepper for two racks`;
     const rub = mustard
       ? `then smear a thin coat of plain yellow mustard over the meat side and edges, thin enough to see the meat through. ${
           night ? 'Then the pepper, pressed on: it’s salted already.' : `Shake on ${saltAndPepper}. Press it on.`
@@ -845,7 +849,7 @@ const shortRibs: CookDef = {
         },
         {
           title: 'Let it settle',
-          text: `Grate in, lid on, vents open, and clip a probe at grate level in the centre. Give it up to an hour to settle at ${grill}. ${
+          text: `Grate in, lid on, vents open, and clip a probe at grate level in the centre. Turn the lid vent over the centre, where the ribs will go. Give it up to an hour to settle at ${grill}. ${
             c.hot
               ? 'Leave the lid vent wide open. If it sits under 135 °C, open the bottom vents fully; if it creeps past 150 °C, ease them towards the smoke setting.'
               : 'Once it’s sitting in that range, close the lid vent halfway. Bottom vents open, or on the smoke setting if it keeps creeping up.'
@@ -882,7 +886,7 @@ const shortRibs: CookDef = {
           title: 'Rest, then shut down',
           text: `${
             c.wrap ? 'Rest them wrapped' : 'Wrap them in butcher paper or foil now and rest them'
-          } for 30–60 minutes, then slice between the bones. Finished early? Wrapped in towels in a dry esky they hold 2–4 hours; check they stay above 60 °C. Close every vent; leftover beads are good for next time.`,
+          } for 30–60 minutes, then slice between the bones. Finished early? Wrapped in towels in a dry esky they hold 2–4 hours; check they stay at 60 °C or above. Once they drop below 60 °C, eat them within 2 hours or get them in the fridge. Close every vent; leftover beads are good for next time.`,
           change: { ...SHUT, burn: 0.84 },
           timer: { minutes: 45, label: 'Rest' },
           minutes: 60,
