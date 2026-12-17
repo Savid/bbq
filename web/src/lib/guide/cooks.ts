@@ -511,29 +511,37 @@ const shortRibs: CookDef = {
     }`;
     const salt = 'coarse cooking or kosher salt (half as much if it’s fine table salt)';
     const saltAndPepper = `${salt} and coarse cracked pepper, about equal parts or a little more salt: Weber AU uses 1½ tbsp salt to 1 tbsp pepper for two racks`;
-    const rub = mustard
-      ? `then smear a thin coat of plain yellow mustard over the meat side and edges, thin enough to see the meat through. ${
-          night ? 'Then the pepper, pressed on: it’s salted already.' : `Shake on ${saltAndPepper}. Press it on.`
-        } The mustard only holds the rub on: you won’t taste it once it’s cooked.`
-      : `then coat the meat side and edges with ${saltAndPepper}.`;
+    // The rub is whatever goes on the meat: salt and pepper, or just pepper on meat salted the night before.
+    const bought = night
+      ? 'Using a store-bought rub instead? Most are mostly salt and this meat is salted already, so dust it on lightly.'
+      : 'Using a store-bought rub instead? Most are mostly salt, so use it in place of the salt, not on top of it.';
+    const rubOn = night
+      ? 'Then the rub, shaken over the meat side and edges and pressed on. The meat was salted overnight, so the rub is just coarse cracked pepper.'
+      : `Then the rub, shaken over the meat side and edges and pressed on. The rub is ${saltAndPepper}.`;
     // Seasoned on the day, the rub goes on while the beads light and sits about an hour as the kettle settles.
     const season: Step | undefined =
       night && !mustard
         ? undefined
         : {
-            title: mustard ? (night ? 'Mustard, then the pepper' : 'Mustard, then the rub') : 'Salt and pepper',
-            text: `While the ${fuel.beads} light, pat the meat dry with paper towel, ${rub} No need to season the bone side; it sits while the kettle settles.`,
+            title: mustard ? 'Mustard, then the rub' : 'Pat dry, then the rub',
+            text: `While the ${fuel.beads} light, pat the meat dry with paper towel.${
+              mustard
+                ? ' Smear a thin coat of plain yellow mustard over the meat side and edges, thin enough to see the meat through.'
+                : ''
+            } ${rubOn}${
+              mustard ? ' The mustard only holds the rub on: you won’t taste it once it’s cooked.' : ''
+            } ${bought} No need to season the bone side; it sits while the kettle settles.`,
             change: {},
             prep: true,
             minutes: 10,
           };
     const prep: Step = night
       ? {
-          title: mustard ? 'Trim and salt, then the fridge' : 'Trim and season, then the fridge',
+          title: mustard ? 'Trim and salt, then the fridge' : 'Trim and rub, then the fridge',
           text: `${trim} ${
             mustard
-              ? `Salt the meat side and edges with ${salt}: the mustard and pepper go on tomorrow, just before it cooks.`
-              : `Coat the meat side and edges with ${saltAndPepper}.`
+              ? `Salt the meat side and edges with ${salt}. The mustard and the rub go on tomorrow while the ${fuel.beads} light; with the salt on now, the rub will be just pepper.`
+              : `Then the rub, over the meat side and edges and pressed on. The rub is ${saltAndPepper}. Using a store-bought rub instead? Most are mostly salt, so use it in place of the salt, not on top of it.`
           } Into the fridge uncovered overnight.`,
           change: {},
           prep: true,

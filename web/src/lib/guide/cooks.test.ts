@@ -78,9 +78,14 @@ describe('cooks', () => {
     const mustard = titles({ mustard: 'yes' });
     expect(mustard.indexOf('Mustard, then the rub')).toBe(mustard.indexOf('Light about 15 beads') + 1);
     expect(mustard.indexOf('Mustard, then the rub')).toBe(mustard.indexOf('Lit beads onto the head') - 1);
-    // Salted the night before, only the pepper goes on with the mustard.
-    expect(titles({ mustard: 'yes', season: 'night' })).toContain('Mustard, then the pepper');
-    expect(titles({ season: 'night' }).some(t => /pepper|rub/i.test(t))).toBe(false);
+    // Salted the night before, the rub is just pepper, but the step still calls it the rub.
+    const night = cookFor('short-ribs', { mustard: 'yes', season: 'night' }).steps.find(
+      s => s.title === 'Mustard, then the rub'
+    );
+    expect(night?.text).toContain('the rub is just coarse cracked pepper');
+    expect(night?.text).not.toContain('kosher salt');
+    // Salted and rubbed the night before, nothing more goes on in the morning.
+    expect(titles({ season: 'night' }).filter(t => /rub/i.test(t))).toEqual(['Trim and rub, then the fridge']);
   });
 
   it('takes each short-rib shortcut off the clock, and the drawings follow it', () => {
@@ -178,7 +183,7 @@ describe('cooks', () => {
       'coals: Build the snake',
       'wood: Cherry chunks on the top row',
       'chimney: Light about 15 beads',
-      'prep: Salt and pepper',
+      'prep: Pat dry, then the rub',
       'fire: Lit beads onto the head',
       'pan: Water pan in the middle',
       'lid: Let it settle',
