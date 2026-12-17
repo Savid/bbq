@@ -1,7 +1,9 @@
 /**
  * Steak, tailored to how thick it is and how it's liked. Times are Weber
  * Australia's: its barbecue guide by thickness (for medium) and its
- * reverse-seared rib eye for the thickest. Temperatures are the cheat sheet's.
+ * reverse-seared rib eye for the thickest. Rested temperatures are Weber AU's;
+ * the steak comes off 3 °C under them, the low end of the 3–6 °C Weber says it
+ * climbs while it rests. Salt is America's Test Kitchen's 5 g a pound.
  */
 import type { Answers, Question, Step, Tailored } from './cooks';
 import { amountOf, lightStep, type Fuel } from './fuel';
@@ -106,23 +108,27 @@ export function steakCook(answers: Answers, fuel: Fuel): Tailored {
   const marinated = answers.kind === 'marinated';
   const done = marinated ? MARINATED : (STEAK_DONENESS.find(d => d.value === answers.doneness) ?? STEAK_DONENESS[1]);
   const method = thick.value === '5' || (thick.value === '4' && answers.method === 'reverse') ? 'reverse' : 'sear';
+  // Weber's times are for medium, which rests to 60 °C.
   const rarer = done.final < 60;
+  const medium = done.final === 60;
   const doneName = marinated ? 'safe for a marinated steak' : done.label.toLowerCase();
   const tip = marinated ? undefined : TIP_MARINATED;
   const order = `${thick.cm} cm · ${done.label}${thick.value === '4' ? ` · ${method === 'reverse' ? 'reverse sear' : 'sear first'}` : ''}`;
-  // Salted about 45 minutes before it goes on: the fire takes 40 of them.
+  // Salted at least 45 minutes before it goes on: the fire takes 40 of them. Serious Eats: between about 5 and 45
+  // minutes the salt sits on the surface as brine, so it's that or straight before the grill.
   const salt: Step = {
     title: 'Salt the steaks',
-    text: 'Both sides, then leave them on a plate, uncovered, while the fire gets going: about 45 minutes before they go on.',
+    text: 'About 5 g of salt per 500 g of steak, a little under a level teaspoon of fine salt, spread over both sides. Leave them on a plate, uncovered, while the fire gets going: at least 45 minutes before they go on. Short of time? Salt them just before they go on instead: in between, the salt sits on the surface as brine and the crust suffers.',
     change: {},
     prep: true,
-    minutes: 5,
+    // Lighting, spreading and preheating take fuel.wait + 10: pad the salt so it gets its 45 minutes.
+    minutes: Math.max(5, 35 - fuel.wait),
   };
   const rest: Step = {
     title: 'Rest, then shut down',
     text: marinated
       ? 'Rest 5 minutes: it came off at 75 °C in the centre, the food-safety number for marinated or tenderised steak. Then close every vent.'
-      : `Rest 5 minutes; it climbs 3–6 °C to about ${done.final} °C, ${doneName}. Then close every vent.`,
+      : `Rest 5 minutes; it climbs about 3 °C to ${done.final} °C, ${doneName}. Then close every vent.`,
     change: SHUT,
     tip,
     timer: { minutes: 5, label: 'Rest' },
@@ -130,7 +136,9 @@ export function steakCook(answers: Answers, fuel: Fuel): Tailored {
   };
 
   if (method === 'reverse') {
-    const pull = done.final - 10;
+    // Weber pulls 10 °C under and lets the sear add the rest. 90 seconds a side won't carry a marinated steak's centre
+    // to 75 °C, so it gets there on the cool side and the sear is only for the crust.
+    const pull = marinated ? done.final : done.final - 10;
     const five = thick.value === '5';
     return {
       order,
@@ -139,9 +147,9 @@ export function steakCook(answers: Answers, fuel: Fuel): Tailored {
           label: 'Off the cool side at',
           value: `${pull} °C`,
           target: true,
-          note: `the sear takes it to ${done.final} °C`,
+          note: marinated ? 'the sear is just for the crust' : `the sear takes it to ${done.final} °C`,
         },
-        { label: 'Slow roast', value: five ? 'about 40 min' : 'under 40 min' },
+        { label: 'Slow roast', value: marinated ? 'up to an hour' : five ? 'about 40 min' : 'under 40 min' },
         { label: 'Then sear', value: '90 s a side' },
       ],
       stats: [
@@ -168,17 +176,19 @@ export function steakCook(answers: Answers, fuel: Fuel): Tailored {
         },
         {
           title: 'Steak on the cool side',
-          text: `Pat it dry, then over the drip tray, lid on. Take it to ${pull} °C inside: 10 °C under the ${done.final} °C you want, since the sear adds the rest. Weber gives a 5 cm rib eye about 40 minutes${five ? '' : '; a 4 cm steak gets there sooner'}.`,
+          text: marinated
+            ? `Pat it dry, then over the drip tray, lid on. Take it all the way to 75 °C inside, the food-safety number for marinated or tenderised steak: a 90-second sear won’t carry the centre there. That takes longer than the 40 minutes Weber gives a 5 cm rib eye for medium-rare, so plan on up to an hour.`
+            : `Pat it dry, then over the drip tray, lid on. Take it to ${pull} °C inside: 10 °C under the ${done.final} °C you want, since the sear adds the rest. Weber gives a 5 cm rib eye about 40 minutes${five ? '' : '; a 4 cm steak gets there sooner'}.`,
           change: { food: 'steakR' },
           tip: 'Probe from the side into the very centre. A leave-in probe makes this step easy.',
           timer: { minutes: five ? 30 : 20, label: 'First probe check' },
-          minutes: five ? 40 : 30,
+          minutes: marinated ? (five ? 60 : 45) : five ? 40 : 30,
           grill: '110–130 °C',
           target: `${pull} °C`,
         },
         {
           title: 'Off, and fire it up',
-          text: 'Steak off onto a plate to rest. Pull the drip tray out, open the lid vent and the bottom vents fully, lid on: 5–10 minutes until the grate is roaring.',
+          text: 'Steak off onto a plate to rest. Pull the drip tray out and open the lid vent and the bottom vents fully. Lid on but propped slightly ajar, as Weber does, so the coals get all the air they want: 5–10 minutes until the grate is roaring.',
           change: { food: null, pan: null, lv: 'open' },
           timer: { minutes: 5, label: 'Heat up for the sear' },
           minutes: 8,
@@ -187,7 +197,7 @@ export function steakCook(answers: Answers, fuel: Fuel): Tailored {
         {
           title: 'Sear hard',
           text: marinated
-            ? 'Straight over the coals, lid down: about 90 seconds a side, until the crust is how you like it and the centre reads 75 °C.'
+            ? 'Straight over the coals, lid down: about 90 seconds a side, until the crust is how you like it. The centre reached 75 °C on the cool side.'
             : 'Straight over the coals, lid down: about 90 seconds a side, until the crust is how you like it.',
           change: { food: 'steakL' },
           timer: { minutes: 1.5, label: 'Sear, first side' },
@@ -209,9 +219,16 @@ export function steakCook(answers: Answers, fuel: Fuel): Tailored {
   const [lo, hi] = thick.sear;
   const side: [number, number] = [lo / 2, hi / 2];
   const sideText = `${range(side)} minutes`;
-  const probeEarly = rarer
-    ? 'Weber’s times are for medium, so start probing at the short end.'
-    : 'Weber’s times are for medium, so expect the long end or a little more.';
+  // How this doneness sits against Weber's times, which are for medium.
+  const forMedium = marinated
+    ? 'Weber’s times are for medium and 75 °C is well past it, so expect several minutes more.'
+    : rarer
+      ? 'Weber’s times are for medium, so start probing at the short end.'
+      : medium
+        ? 'Weber’s times are for medium: start probing at the short end.'
+        : 'Weber’s times are for medium, so expect the long end or a little more.';
+  // Planned minutes on the cool side after the sear: more the further past medium it goes.
+  const extra = marinated ? 3 : rarer ? 0 : medium ? 1 : 2;
 
   if (thick.value === '4') {
     return {
@@ -223,7 +240,7 @@ export function steakCook(answers: Answers, fuel: Fuel): Tailored {
           target: true,
           note: marinated ? 'food-safety advice' : `rests to ${done.final} °C`,
         },
-        { label: 'On the grill', value: '14–21 min' },
+        { label: 'On the grill', value: '14–21 min', note: 'Weber’s, for medium' },
         { label: 'Each side', value: `${range(side)} min` },
       ],
       stats: [
@@ -254,10 +271,10 @@ export function steakCook(answers: Answers, fuel: Fuel): Tailored {
         },
         {
           title: 'Finish on the cool side',
-          text: `Slide it across over the empty half, lid on with the vent above it. Weber gives it 10–15 minutes; ${probeEarly.charAt(0).toLowerCase()}${probeEarly.slice(1)} Off at ${done.off} °C.`,
+          text: `Slide it across over the empty half, lid on with the vent above it. Weber gives it 10–15 minutes here. ${forMedium} Probe from the side into the centre: off at ${done.off} °C.`,
           change: { food: 'steakR' },
           timer: { minutes: 10, label: 'First probe check' },
-          minutes: rarer ? 12 : 16,
+          minutes: 12 + extra * 2,
           grill: '190–230 °C',
           target: `${done.off} °C`,
         },
@@ -275,7 +292,7 @@ export function steakCook(answers: Answers, fuel: Fuel): Tailored {
         target: true,
         note: marinated ? 'food-safety advice' : `rests to ${done.final} °C`,
       },
-      { label: 'On the grill', value: `${range([lo, hi])} min` },
+      { label: 'On the grill', value: `${range([lo, hi])} min`, note: 'Weber’s, for medium' },
       { label: 'Each side', value: `${range(side)} min` },
     ],
     stats: [
@@ -298,7 +315,7 @@ export function steakCook(answers: Answers, fuel: Fuel): Tailored {
       },
       {
         title: 'Flip, sear the second side',
-        text: `Turn it once, lid down, another ${sideText}. ${probeEarly}`,
+        text: `Turn it once, lid down, another ${sideText}. ${forMedium}`,
         change: {},
         timer: { minutes: side[0], label: 'Sear, second side' },
         minutes: side[1],
@@ -308,7 +325,7 @@ export function steakCook(answers: Answers, fuel: Fuel): Tailored {
         title: `Probe: off at ${done.off} °C`,
         text: `Probe from the side into the centre. At ${done.off} °C it comes off. Still under, or flaring up? Slide it to the cool side, lid on, and probe again every minute or two.`,
         change: { food: 'steakR' },
-        minutes: rarer ? 2 : 5,
+        minutes: [2, 3, 5, 8][extra] ?? 5,
         target: `${done.off} °C`,
       },
       rest,

@@ -4,11 +4,8 @@ import { MEAT_TEMPS } from '@/lib/guide/reference';
 
 /** The meat-temperature rows, sorted into what you'd say is on the grill. */
 const KINDS: readonly { name: string; prefix: RegExp; rows: (food: string) => boolean }[] = [
-  {
-    name: 'Steak or lamb',
-    prefix: /^Steak or lamb, /,
-    rows: f => f.startsWith('Steak or lamb') || f.startsWith('Marinated'),
-  },
+  { name: 'Steak', prefix: /^Steak, /, rows: f => f.startsWith('Steak') || f.startsWith('Marinated') },
+  { name: 'Lamb', prefix: /^Lamb, /, rows: f => f.startsWith('Lamb') },
   { name: 'Chicken', prefix: /^Chicken(, )?/, rows: f => f.startsWith('Chicken') },
   { name: 'Pork', prefix: /^Pork, /, rows: f => /^Pork(,| belly)/.test(f) },
   { name: 'Mince', prefix: /^$/, rows: f => f.startsWith('Burgers') },

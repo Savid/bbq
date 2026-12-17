@@ -1,18 +1,21 @@
 /**
  * Corn on the cob, husked or in the husk, on a two-zone fire at medium. Times
- * are Weber's: husked cobs over direct medium heat for 10–15 minutes, turning
- * (a quarter turn every 3 minutes, Weber AU); in the husk about 25 minutes
- * over the coals, turning 3 times (Weber AU; shown as 25–30, for the 5 more
- * minutes the check can call for), or 35–40 minutes beside them (Weber's
- * grill masters). Soaking only helps dry husks: The Kitchn and
- * Epicurious found it changed nothing for fresh ones, and Food Network soaks
- * only husks that are dry or yellowing.
+ * are Weber's: husked cobs over direct medium heat for 10–15 minutes (Weber AU's
+ * Mexican corn cobs), a quarter turn every 3 minutes (Weber AU's street corn
+ * salad); in the husk about 25 minutes over the coals, turning 3 times (Weber
+ * AU; shown as 25–30, for the 5 more minutes the check can call for), or 35–40
+ * minutes beside them at indirect medium (Weber's grill masters). Soaking only
+ * helps dry husks: The Kitchn and Epicurious found it changed nothing for fresh
+ * ones, and Food Network soaks only husks that are dry or yellowing. The
+ * chilli-lime butter is Weber's chipotle-lime butter.
  */
 import type { Answers, Question, Step, Tailored } from './cooks';
 import { amountOf, lightStep, type Fuel } from './fuel';
 
 const SHUT = { food: null, vents: 'closed', lv: 'closed' } as const;
-const GRILL = '180–230 °C';
+/** Weber AU's direct medium heat for corn, and its indirect medium. */
+const DIRECT = '180–230 °C';
+const INDIRECT = '190–230 °C';
 
 const HUSK: Question = {
   key: 'husk',
@@ -67,12 +70,13 @@ export function CORN_QUESTIONS(answers: Answers): readonly Question[] {
 }
 
 const BUTTER_MASH =
-  'Soften 85 g of butter and mash in 3 tbsp chopped coriander, 2 tsp grated lime zest, 2 tsp honey, 1 tsp chopped chipotle in adobo (or a pinch of chilli flakes) and ½ tsp salt. Enough for 4 cobs. It keeps a day in the fridge; let it soften again before it goes on.';
+  'Soften 85 g of unsalted butter and mash in 3 tbsp finely chopped coriander, 2 tsp finely grated lime zest, 2 tsp honey, 1 tsp minced chipotle in adobo (from a tin), ½ tsp salt and ⅛ tsp ground black pepper. Enough for 4 cobs. It keeps a day in the fridge; let it soften again before it goes on.';
 
 /** The corn's steps, numbers and order for its answers. */
 export function cornCook(answers: Answers, fuel: Fuel): Tailored {
   const husk = answers.husk === 'on';
   const indirect = husk && answers.zone === 'indirect';
+  const grill = indirect ? INDIRECT : DIRECT;
   const soak = husk && answers.soak === 'yes';
   const chilli = answers.butter === 'chilli';
   const butter = chilli
@@ -88,7 +92,7 @@ export function cornCook(answers: Answers, fuel: Fuel): Tailored {
       title: 'Shuck the corn',
       text: `Pull off the husks and silk; a dry tea towel rubs away the last strands. ${
         chilli
-          ? 'Spread each cob thinly with 1–2 tsp of the chilli-lime butter; keep the rest for after.'
+          ? 'Spread each cob thinly with 1–2 tsp of the chilli-lime butter, as Weber does: its pinch of salt is fine, just add no more. Keep the rest for after.'
           : 'Rub each cob with a little olive oil and pepper. Hold the salt until it’s off the grill.'
       }`,
       change: {},
@@ -127,11 +131,11 @@ export function cornCook(answers: Answers, fuel: Fuel): Tailored {
       title: 'Grate on, lid on, preheat',
       text: `Every vent open, the lid vent turned over the ${
         indirect ? 'empty side' : 'coals'
-      }, where the corn goes. 5–10 minutes to 180–230 °C on the lid thermometer, then brush the grate.`,
+      }, where the corn goes. 5–10 minutes to ${grill} on the lid thermometer, then brush the grate.`,
       change: { grate: true, lid: 'on', vent: indirect ? 'r' : 'l' },
       timer: { minutes: 5, label: 'Preheat' },
       minutes: 8,
-      grill: GRILL,
+      grill,
     },
   ];
 
@@ -147,7 +151,7 @@ export function cornCook(answers: Answers, fuel: Fuel): Tailored {
       change: i === 0 ? { food, char: 0.2 } : { char: 0.2 + i * 0.2 },
       timer: { minutes, label: i === 3 ? 'Last side' : 'Quarter turn' },
       minutes,
-      grill: GRILL,
+      grill,
     }));
 
   const peel: Step = {
@@ -186,7 +190,7 @@ export function cornCook(answers: Answers, fuel: Fuel): Tailored {
             change: { food: 'huskR', char: 0.15 },
             timer: { minutes: 18, label: 'Turn the corn' },
             minutes: 18,
-            grill: GRILL,
+            grill,
           },
           {
             title: 'Turn them over',
@@ -194,7 +198,7 @@ export function cornCook(answers: Answers, fuel: Fuel): Tailored {
             change: { char: 0.3 },
             timer: { minutes: 17, label: 'Check the corn' },
             minutes: 17,
-            grill: GRILL,
+            grill,
           },
           peel,
           shuck,
@@ -218,7 +222,7 @@ export function cornCook(answers: Answers, fuel: Fuel): Tailored {
     ].join(' · '),
     readouts: [
       { label: 'On the grill', value: time, target: true },
-      { label: 'Grill', value: GRILL },
+      { label: 'Grill', value: grill },
       { label: 'Turn', value: husk ? (indirect ? 'once, half way' : 'every 6 min') : 'every 3 min' },
     ],
     stats: [

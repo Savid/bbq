@@ -13,6 +13,7 @@ import {
   type CookKey,
 } from './cooks';
 import { FUEL_KEYS, FUELS, type FuelKey } from './fuel';
+import { MEAT_TEMPS } from './reference';
 
 /** Every set of answers a cook can be given, following questions that depend on earlier answers. */
 function everyAnswer(key: CookKey, fuel: FuelKey = 'classic'): Answers[] {
@@ -191,6 +192,20 @@ describe('cooks', () => {
     // Australian Lamb: medium-rare 60–65 °C, well done 75 °C.
     expect(lamb({ doneness: 'medium-rare' }).readouts[0]).toMatchObject({ value: '60 °C', note: 'rests to 63 °C' });
     expect(lamb({ doneness: 'well' }).readouts[0]?.value).toBe('72 °C');
+    // The temperature cheat sheet gives lamb the same numbers as the cook.
+    const rows = MEAT_TEMPS.filter(t => t.food.startsWith('Lamb, '));
+    expect(rows).toHaveLength(5);
+    ['rare', 'medium-rare', 'medium', 'medium-well', 'well'].forEach((doneness, i) => {
+      expect(lamb({ doneness }).readouts[0]).toMatchObject({
+        value: rows[i]?.off,
+        note: `rests to ${rows[i]?.target}`,
+      });
+    });
+    // Weber gives 4 cm loin chops 8–10 minutes for medium-rare.
+    expect(lamb({ thickness: '4' }).readouts[1]).toMatchObject({
+      value: '9–12 min',
+      note: expect.stringContaining('medium-rare'),
+    });
     // Weber: a 2 cm chop 4–6 minutes, turning once; loin chops start at 2.5 cm, cutlets at 2.
     expect(lamb({ cut: 'cutlet' }).order).toBe('Cutlets · 2 cm · Medium-rare');
     expect(lamb({ cut: 'cutlet' }).steps.find(s => s.title === 'Sear the first side')?.timer?.minutes).toBe(2);
@@ -243,6 +258,16 @@ describe('cooks', () => {
     expect(sear('2')).toContain('2–3 minutes');
     expect(sear('3')).toContain('4–5 minutes');
     expect(cookFor('steak', { thickness: '3' }).readouts[1]?.value).toBe('8–10 min');
+    // Salt goes on at least 45 minutes ahead, never in the 5–45 minute window, whatever the fuel takes to light.
+    for (const fuel of FUEL_KEYS) {
+      for (const key of ['steak', 'lamb-chops'] as const) {
+        const cook = cookFor(key, {}, fuel);
+        const on = cook.steps.findIndex(s => s.change.food);
+        expect(cook.steps.slice(0, on).reduce((sum, s) => sum + s.minutes, 0)).toBeGreaterThanOrEqual(45);
+      }
+    }
+    // A marinated steak reaches 75 °C on the cool side: a 90-second sear can't carry the centre there.
+    expect(cookFor('steak', { thickness: '5', kind: 'marinated' }).readouts[0]?.value).toBe('75 °C');
     // Bad stored answers fall back to the defaults.
     expect(cookFor('steak', { thickness: '9', doneness: 'blue' }).order).toBe('2.5 cm · Medium-rare');
   });

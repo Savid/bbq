@@ -43,9 +43,11 @@ export function TempsPage(): JSX.Element {
             </tbody>
           </table>
           <p className="mt-2 text-caption text-muted">
-            Steak numbers are Weber’s. Australian Beef’s chart runs warmer (medium-rare 60–65 °C), so pick the one that
-            matches how you like it. Chicken, pork mince and sausages follow FSANZ: 75 °C in the centre; 70 °C is its
-            general rule for other meat.
+            Steak’s rested numbers are Weber AU’s, and it comes off 3 °C under them. Australian Beef’s chart runs warmer
+            (medium-rare 60–65 °C), so pick the one that matches how you like it. Lamb follows Australian Lamb, whose
+            chart is the same as Australian Beef’s. Whole steaks and chops can be pink inside; marinated or tenderised
+            from the shop, chicken, mince and sausages go to 75 °C in the centre (FSANZ and the Food Safety Information
+            Council).
           </p>
         </section>
         <div className="flex flex-col gap-6 xl:col-span-5">

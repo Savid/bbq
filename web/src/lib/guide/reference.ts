@@ -104,22 +104,37 @@ export interface MeatTemp {
 }
 
 export const MEAT_TEMPS: readonly MeatTemp[] = [
-  { food: 'Steak or lamb, rare', off: '46 °C', target: '49 °C', note: 'Rest 5 minutes' },
-  { food: 'Steak or lamb, medium-rare', off: '51 °C', target: '54 °C', note: 'Rest 5 minutes' },
-  { food: 'Steak or lamb, medium', off: '57 °C', target: '60 °C', note: 'Rest 5 minutes' },
-  { food: 'Steak or lamb, medium-well', off: '63 °C', target: '66 °C', note: 'Rest 5 minutes' },
-  { food: 'Steak or lamb, well done', off: '65 °C', target: '68 °C+', note: 'Rest 5 minutes' },
+  { food: 'Steak, rare', off: '46 °C', target: '49 °C', note: 'Rest 5 minutes (Weber AU)' },
+  { food: 'Steak, medium-rare', off: '51 °C', target: '54 °C', note: 'Rest 5 minutes (Weber AU)' },
+  { food: 'Steak, medium', off: '57 °C', target: '60 °C', note: 'Rest 5 minutes (Weber AU)' },
+  { food: 'Steak, medium-well', off: '63 °C', target: '66 °C', note: 'Rest 5 minutes (Weber AU)' },
+  { food: 'Steak, well done', off: '65 °C', target: '68 °C+', note: 'Rest 5 minutes (Weber AU)' },
   {
     food: 'Marinated or tenderised steak',
     off: '75 °C',
     target: '75 °C',
-    note: 'Needle-tenderised or moisture-enhanced meat too',
+    note: 'Bought that way, or needle-tenderised or moisture-enhanced',
   },
+  { food: 'Lamb, rare', off: '57 °C', target: '60 °C', note: 'Rest 5 minutes (Australian Lamb)' },
+  { food: 'Lamb, medium-rare', off: '60 °C', target: '63 °C', note: 'Rest 5 minutes; Australian Lamb’s 60–65 °C' },
+  {
+    food: 'Lamb, medium',
+    off: '63 °C',
+    target: '66 °C',
+    note: 'Rest 5 minutes; Australian Lamb’s 65–70 °C. Forequarter at least this',
+  },
+  { food: 'Lamb, medium-well', off: '67 °C', target: '70 °C', note: 'Rest 5 minutes (Australian Lamb)' },
+  { food: 'Lamb, well done', off: '72 °C', target: '75 °C', note: 'Rest 5 minutes (Australian Lamb)' },
   { food: 'Pork, medium-rare', off: '63 °C', target: '63 °C', note: 'Rest 3 minutes (Australian Pork)' },
   { food: 'Pork, medium', off: '71 °C', target: '71 °C', note: 'Australian Pork' },
   { food: 'Pork belly, or pork well done', off: '77 °C', target: '77 °C', note: 'Australian Pork’s minimum for belly' },
   { food: 'Burgers, sausages, mince', off: '75 °C', target: '75 °C', note: 'Cooked right through' },
-  { food: 'Chicken, whole or pieces', off: '75 °C', target: '75 °C', note: 'Thickest part of the thigh, off the bone' },
+  {
+    food: 'Chicken, whole or pieces',
+    off: '75 °C',
+    target: '75 °C',
+    note: 'Thickest part of the thigh, not touching bone',
+  },
   { food: 'Chicken wings', off: '77–80 °C', target: '77–80 °C', note: '75 °C is safe; hotter is more tender' },
   { food: 'Pork shoulder, pulled', off: '93–95 °C', target: 'Probe-tender', note: 'Weber AU’s range' },
   { food: 'Beef short ribs', off: '94–97 °C', target: 'Probe-tender', note: 'Rest wrapped 30–60 minutes' },
@@ -135,8 +150,14 @@ export const PIT_TEMPS: readonly { range: string; name: string; text: string; he
   {
     range: '250–290 °C',
     name: 'Direct high heat',
-    text: 'Steak, burgers, sausages. A full chimney on one side.',
+    text: 'Steak. A full chimney on one side.',
     heat: 'high',
+  },
+  {
+    range: '180–250 °C',
+    name: 'Direct medium heat',
+    text: 'Corn and sausages at the low end, burgers and lamb chops at the top. A chimney not quite full, on one side.',
+    heat: 'medium',
   },
   {
     range: '190–230 °C',
@@ -198,14 +219,6 @@ export const WOODS: readonly Wood[] = [
     native: true,
   },
   {
-    name: 'Yellow box, sugar gum',
-    strength: 'Mild',
-    level: 2,
-    bestWith: 'Chicken, pork, lamb',
-    text: 'Clean, mild smoke.',
-    native: true,
-  },
-  {
     name: 'Oak',
     strength: 'Medium',
     level: 3,
@@ -233,8 +246,16 @@ export const WOODS: readonly Wood[] = [
     name: 'Red box',
     strength: 'Medium',
     level: 3,
-    bestWith: 'Lamb, pork',
-    text: 'Slow-burning, caramel-like smoke that colours meat dark red.',
+    bestWith: 'Pork',
+    text: 'Slow-burning, and colours meat red.',
+    native: true,
+  },
+  {
+    name: 'Yellow box, sugar gum',
+    strength: 'Medium',
+    level: 3,
+    bestWith: 'Lamb, beef',
+    text: 'Dense and long-burning with a sweet smoke, but reports call both too strong in quantity: one chunk at a time.',
     native: true,
   },
   {
@@ -299,8 +320,8 @@ export const WOOD_HOW_TO: readonly string[] = [
 export const WOOD_NEVER: readonly string[] = [
   'Treated or painted timber. CCA-treated pine puts arsenic in the smoke.',
   'Pine, cypress and other softwoods: bitter, resinous, possibly toxic smoke.',
-  'Silky oak (Grevillea robusta): toxic.',
-  'Oleander: every part is poisonous.',
+  'Silky oak (Grevillea robusta): its sap and sawdust irritate skin, and it holds cyanide compounds.',
+  'Oleander: every part is poisonous, and so is its smoke.',
   'Green, wet or mouldy wood, and offcuts you can’t identify.',
 ];
 
@@ -479,7 +500,7 @@ export const SHUTDOWN: readonly { title: string; icon: 'finish' | 'kettle' | 'fl
     icon: 'finish',
     items: [
       'Lid on, then close the lid vent and the bottom vents. No air, no fire.',
-      'Lift the lid off to the side, not straight up: a straight lift sucks ash up onto the food.',
+      'Whenever you lift the lid, now or mid-cook, slide it off to the side, not straight up: a straight lift sucks ash up onto the food.',
       'Unburnt Heat Beads can be used again: shake off the ash next time and top up with fresh ones.',
     ],
   },
@@ -500,7 +521,8 @@ export const SHUTDOWN: readonly { title: string; icon: 'finish' | 'kettle' | 'fl
       'Outdoors only. Burning charcoal makes carbon monoxide: never in a garage, tent or closed-in patio.',
       'Welding gloves for the chimney, baskets and grate.',
       'No lighter fluid on lit coals, ever. Stand the chimney only on the charcoal grate or a paver.',
-      'Level, non-flammable ground, clear of walls, fences and overhangs.',
+      'Level, non-flammable ground, at least 1.5 m from anything that burns, with nothing overhead.',
+      'Never leave it unattended, and keep a garden hose or a bucket of water within reach.',
     ],
   },
 ];
@@ -526,7 +548,7 @@ export const FIRE_BANS: readonly { state: string; rule: string; href?: string; s
   },
   {
     state: 'SA',
-    rule: 'On a Total Fire Ban day: no kettle without a council permit. In the Fire Danger Season: 4 m clear, someone present, and an extinguisher.',
+    rule: 'On a Total Fire Ban day: no kettle without a council permit, which is rarely given. In the Fire Danger Season: 4 m clear, someone present, and an extinguisher.',
     href: 'https://cfs.sa.gov.au/warnings-restrictions/restrictions/what-can-i-do/',
     site: 'cfs.sa.gov.au',
   },
@@ -772,4 +794,40 @@ export const SOURCES: readonly { name: string; href: string }[] = [
     name: 'Australian native smoking woods',
     href: 'https://ausbbq.com.au/2014/08/05/a-guide-to-smoking-with-native-australian-hardwoods',
   },
+  {
+    name: 'America’s Test Kitchen: how to salt meat',
+    href: 'https://www.americastestkitchen.com/articles/162-how-to-salt-a-roast',
+  },
+  {
+    name: 'America’s Test Kitchen: how much salt for steaks and chops',
+    href: 'https://www.americastestkitchen.com/articles/5973-here-s-what-properly-seasoned-steak-looks-like',
+  },
+  { name: 'Serious Eats: when to salt a steak', href: 'https://www.seriouseats.com/perfect-pan-seared-steaks-recipe' },
+  { name: 'Food Safety Information Council: red meat', href: 'https://www.foodsafety.asn.au/red-meat/' },
+  {
+    name: 'Food Safety Information Council: safe cooking temperatures',
+    href: 'https://www.foodsafety.asn.au/safe-cooking-temperatures',
+  },
+  {
+    name: 'Weber AU lamb barbecue guide',
+    href: 'https://content-images.weber.com/downloads/Grill-Skill-Lamb-bbq-guide.pdf',
+  },
+  {
+    name: 'America’s Test Kitchen grilled lamb shoulder chops',
+    href: 'https://www.americastestkitchen.com/recipes/14063-grilled-lamb-shoulder-chops-with-zucchini-and-corn-salad',
+  },
+  {
+    name: 'Weber owner’s guide: lid off to the side, clearances',
+    href: 'https://content-images.weber.com/downloads/User-Guides/Owners/51866_090619.pdf',
+  },
+  {
+    name: 'Le Creuset enamelware care: no cold water in a hot pan',
+    href: 'https://www.lecreuset.com/care-and-use.html',
+  },
+  {
+    name: 'Queensland Poisons Information Centre: silky oak',
+    href: 'https://www.poisonsinfo.health.qld.gov.au/plants-and-mushrooms/silky-oak-grevillea-robusta',
+  },
+  { name: 'NSW WeedWise: oleander', href: 'https://weeds.dpi.nsw.gov.au/Weeds/Oleander' },
+  { name: 'Aussie BBQ Smoke: red box, yellow box', href: 'https://aussiebbqsmoke.com/product/1kg-retail-bag-chunks' },
 ];

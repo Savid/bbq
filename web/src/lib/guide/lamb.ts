@@ -1,10 +1,12 @@
 /**
  * Lamb chops, tailored to the chop, how thick it is and how it's liked. Times
- * are Weber Australia's barbecue guide for trimmed chops and cutlets over
- * direct medium heat (for medium), and its 4 cm loin chops; temperatures are
- * Australian Lamb's, taken off 3 °C under, the small end of the 3–6 °C it
- * says lamb climbs while it rests. Forequarter chops are cooked past medium,
- * which their fat and connective tissue need.
+ * are Weber Australia's barbecue guide for trimmed chops and cutlets (2 and
+ * 2.5 cm, for medium) at 210–250 °C, and its 4 cm loin chops (8–10 minutes for
+ * medium-rare); searing those, then finishing them on the cool side, is ours,
+ * to keep the flare-ups down. Temperatures are Australian Lamb's, taken off
+ * 3 °C under, the small end of the 3–6 °C it says lamb climbs while it rests.
+ * Forequarter chops start at medium: they're tough any pinker (America's Test
+ * Kitchen). The marinade is Weber AU's for six cutlets.
  */
 import type { KettleState } from './kettle';
 import type { Answers, Question, Step, Tailored } from './cooks';
@@ -17,8 +19,8 @@ type Chop = KettleState['chop'];
 /**
  * Each doneness: what it's called, the centre once rested (Australian Lamb:
  * rare 60, medium-rare 60–65, medium 65–70, medium-well 70, well done 75 °C)
- * and when it comes off. The values match the steak's, so the docket draws
- * each as the steak of the same name.
+ * and when it comes off. The keys match the steak's, so the docket draws each
+ * as the steak of the same name.
  */
 const LAMB_DONENESS = [
   { value: 'rare', label: 'Rare', off: 57, final: 60 },
@@ -31,6 +33,10 @@ const LAMB_DONENESS = [
 /** Forequarter is shoulder: too chewy pink, so it starts at medium. */
 const PAST_MEDIUM = new Set<string>(['medium', 'medium-well', 'well']);
 
+/** The rested temperature Weber's times are for: medium (66 °C) for 2 and 2.5 cm, medium-rare (63 °C) for 4 cm. */
+const timedFor = (cm: string): { final: number; name: string } =>
+  cm === '4' ? { final: 63, name: 'medium-rare' } : { final: 66, name: 'medium' };
+
 const CUT: Question = {
   key: 'cut',
   label: 'Which chop?',
@@ -42,7 +48,10 @@ const CUT: Question = {
   ],
 };
 
-/** Weber's minutes over direct medium heat, turning once, for medium; 4 cm is seared, then finished on the cool side. */
+/**
+ * Weber's minutes over the coals, turning once: 2 and 2.5 cm for medium. 4 cm is seared for half of Weber's 8–10
+ * minutes for medium-rare, then finished on the cool side.
+ */
 const THICKNESS = [
   { value: '2', cm: '2', sear: [4, 6] },
   { value: '2.5', cm: '2.5', sear: [6, 8] },
@@ -57,7 +66,7 @@ const thick = (initial: string): Question => ({
   options: [
     { value: '2', label: '2 cm', note: '4–6 min' },
     { value: '2.5', label: '2.5 cm', note: '6–8 min' },
-    { value: '4', label: '4 cm', note: '8–12 min' },
+    { value: '4', label: '4 cm', note: '8–10 min' },
   ],
 });
 
@@ -109,7 +118,7 @@ const SPREAD: Step = {
 
 const PREHEAT: Step = {
   title: 'Grate on, lid on, preheat',
-  text: 'Every vent fully open, lid vent turned over the empty side. 5–10 minutes to about 210–250 °C, Weber’s direct medium heat for chops, then brush the grate.',
+  text: 'Every vent fully open, lid vent turned over the empty side. 5–10 minutes to about 210–250 °C, the heat Weber gives chops, then brush the grate.',
   change: { grate: true, lid: 'on' },
   timer: { minutes: 5, label: 'Preheat' },
   minutes: 8,
@@ -127,30 +136,35 @@ export function lambCook(answers: Answers, fuel: Fuel): Tailored {
   const doneness =
     allowed.find(d => d.value === answers.doneness) ?? (forequarter ? LAMB_DONENESS[3] : LAMB_DONENESS[1]);
   const marinated = answers.seasoning === 'marinated';
-  const rarer = doneness.final < 66;
-  const finished = doneness.final > 66;
   const thickCut = size.value === '4';
+  // Against the doneness Weber's times are for: medium for 2 and 2.5 cm, medium-rare for 4 cm.
+  const base = timedFor(size.value);
+  const rarer = doneness.final < base.final;
+  const finished = doneness.final > base.final;
   const name = NAMES[chop];
   const order = `${name} · ${size.cm} cm · ${doneness.label}${marinated ? ' · marinated' : ''}`;
 
-  // Salted or marinated about 45 minutes before they go on: the fire takes 40 of them.
+  // Salted or marinated at least 45 minutes before they go on: the fire takes 40 of them. Salt is America's Test
+  // Kitchen's 5 g a pound, as for the steak.
   const trim = `Trim the hard fat back to about 5 mm: Weber says chops with a lot of fat belong on a hotplate, not the grill.${
     chop === 'cutlet' ? '' : ' Snip through the fat edge every 2–3 cm so they don’t curl up.'
   }`;
   const prep: Step = marinated
     ? {
         title: 'Trim and marinate',
-        text: `${trim} Then into a dish with olive oil, lemon juice and grated rind, crushed garlic and oregano, turned to coat. They sit in it while the fire gets going; salt and pepper go on just before the grill.`,
+        text: `${trim} Weber’s marinade, for every 6 chops: 1 tbsp olive oil, 1 tbsp lemon juice, 1 tsp finely grated lemon rind, 1 crushed garlic clove and 1 tbsp chopped oregano, fresh or dried. Turn them in it in a shallow dish, then into the fridge while the fire gets going. Salt and pepper go on just before the grill.`,
         change: {},
+        tip: 'Marinated at home, a whole chop can still be served pink. Bought already marinated or tenderised is different: food-safety advice is 75 °C in the centre, so pick well done.',
         prep: true,
         minutes: 10,
       }
     : {
         title: 'Trim and season',
-        text: `${trim} Pat them dry, rub with a little oil, then salt and pepper both sides. Leave them on a plate while the fire gets going: about 45 minutes before they go on.`,
+        text: `${trim} Pat them dry and rub with a little oil. Salt both sides, about 5 g per 500 g of chops (a little under a level teaspoon of fine salt), and pepper them. Leave them on a plate, uncovered, while the fire gets going: at least 45 minutes before they go on.`,
         change: {},
         prep: true,
-        minutes: 5,
+        // Lighting, spreading and preheating take fuel.wait + 10: pad the salt so it gets its 45 minutes.
+        minutes: Math.max(5, 35 - fuel.wait),
       };
 
   const on = { food: 'chopsL', chop } as const;
@@ -178,15 +192,12 @@ export function lambCook(answers: Answers, fuel: Fuel): Tailored {
   const [lo, hi] = size.sear;
   const side: [number, number] = [lo / 2, hi / 2];
   const sideText = `${range(side)} minutes`;
-  const probeAt = forequarter
-    ? 'Weber’s times are for medium and forequarter goes past it, so expect a few minutes more.'
-    : rarer
-      ? 'Weber’s times are for medium, so start probing at the short end.'
-      : finished
-        ? 'Weber’s times are for medium, so expect a few minutes more.'
-        : 'Weber’s times are for medium, so expect the long end.';
-  const probe = `Probe from the side into the middle of the thickest chop, clear of the bone: bone reads hot.`;
+  const probeAt = `Weber’s times are for ${base.name}, so ${
+    rarer ? 'start probing at the short end' : finished ? 'expect a few minutes more' : 'expect the long end'
+  }.`;
+  const probe = `Probe from the side into the middle of the thickest chop, clear of the bone: bone throws the reading off.`;
   const [fatLo, fatHi] = fat.length ? [1, 2] : [0, 0];
+  const timesNote = `Weber’s, for ${base.name}${fat.length ? ', with the fat edge' : ''}`;
 
   const rest: Step = {
     title: 'Rest, then shut down',
@@ -206,7 +217,7 @@ export function lambCook(answers: Answers, fuel: Fuel): Tailored {
   };
   const stats = [
     { label: 'Fuel', value: amountOf(fuel, 'medium').short },
-    { label: 'Grill', value: thickCut ? 'direct medium, then the cool side' : 'direct medium, 210–250 °C' },
+    { label: 'Grill', value: thickCut ? 'direct, then the cool side' : 'direct, 210–250 °C' },
     { label: 'Flare-ups', value: 'lid on, cool side' },
   ];
 
@@ -215,7 +226,7 @@ export function lambCook(answers: Answers, fuel: Fuel): Tailored {
       order,
       readouts: [
         offAt,
-        { label: 'On the grill', value: `${8 + fatLo}–${12 + fatHi} min`, note: 'Weber’s, for medium' },
+        { label: 'On the grill', value: `${8 + fatLo}–${10 + fatHi} min`, note: timesNote },
         { label: 'Each side', value: `${range(side)} min`, note: 'then the cool side' },
       ],
       stats,
@@ -243,10 +254,10 @@ export function lambCook(answers: Answers, fuel: Fuel): Tailored {
         },
         {
           title: 'Finish on the cool side',
-          text: `Slide them across over the empty half, lid on with the vent above them. Weber gives 4 cm loin chops 8–10 minutes all up; ${probeAt.charAt(0).toLowerCase()}${probeAt.slice(1)} ${probe} Off at ${doneness.off} °C.`,
+          text: `Slide them across over the empty half, lid on with the vent above them. Weber gives 4 cm loin chops 8–10 minutes all up, which leaves about 4 here. ${probeAt} ${probe} Off at ${doneness.off} °C.`,
           change: { food: 'chopsR' },
           timer: { minutes: 4, label: 'First probe check' },
-          minutes: rarer ? 5 : finished ? 10 : 7,
+          minutes: rarer ? 4 : finished ? (doneness.final > 66 ? 10 : 7) : 5,
           target: `${doneness.off} °C`,
         },
         rest,
@@ -261,7 +272,7 @@ export function lambCook(answers: Answers, fuel: Fuel): Tailored {
       {
         label: 'On the grill',
         value: `${lo + fatLo}–${hi + fatHi} min`,
-        note: 'Weber’s, for medium',
+        note: timesNote,
       },
       { label: 'Each side', value: `${range(side)} min` },
     ],

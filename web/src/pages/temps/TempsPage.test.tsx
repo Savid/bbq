@@ -25,6 +25,10 @@ describe('TempsPage', () => {
     const quick = (): HTMLElement => screen.getByRole('list', { name: /temperatures$/ });
     expect(quick()).toHaveTextContent('medium-rare51 °Crests to 54 °C');
 
+    // Lamb has its own numbers, Australian Lamb's, not the steak's.
+    fireEvent.click(screen.getByRole('button', { name: 'Lamb' }));
+    expect(quick()).toHaveTextContent('medium-rare60 °Crests to 63 °C');
+
     fireEvent.click(screen.getByRole('button', { name: 'Chicken' }));
     expect(quick()).toHaveTextContent('whole or pieces75 °C');
     expect(quick()).not.toHaveTextContent('medium-rare');
