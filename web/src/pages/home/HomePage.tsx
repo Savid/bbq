@@ -11,7 +11,7 @@ import type { KettleState } from '@/lib/guide/kettle';
 import { lesson, type LessonKey } from '@/lib/guide/lessons';
 import { readSession } from '@/lib/guide/session';
 
-const COOK_TILES: readonly CookKey[] = ['steak', 'lamb-chops', 'wings', 'chicken', 'short-ribs', 'corn'];
+const COOK_TILES: readonly CookKey[] = ['steak', 'lamb-chops', 'chicken', 'short-ribs', 'corn'];
 
 const LOOK_UP: readonly { key: LessonKey; blurb: string }[] = [
   { key: 'temps', blurb: 'Doneness and safe temperatures' },

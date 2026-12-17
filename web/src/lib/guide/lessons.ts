@@ -5,7 +5,6 @@ export type LessonKey =
   | 'light'
   | 'steak'
   | 'lamb-chops'
-  | 'wings'
   | 'chicken'
   | 'short-ribs'
   | 'corn'
@@ -22,7 +21,6 @@ export type IconName =
   | 'light'
   | 'steak'
   | 'lamb'
-  | 'wings'
   | 'chicken'
   | 'ribs'
   | 'corn'
@@ -47,7 +45,6 @@ type LessonPath =
   | '/light'
   | '/steak'
   | '/lamb-chops'
-  | '/wings'
   | '/chicken'
   | '/short-ribs'
   | '/corn'
@@ -72,7 +69,6 @@ const LESSONS: readonly Lesson[] = [
   { key: 'light', name: 'Light it', icon: 'light', path: '/light' },
   { key: 'steak', name: 'Steak', icon: 'steak', path: '/steak' },
   { key: 'lamb-chops', name: 'Lamb chops', icon: 'lamb', path: '/lamb-chops' },
-  { key: 'wings', name: 'Wings', icon: 'wings', path: '/wings' },
   { key: 'chicken', name: 'Chicken', icon: 'chicken', path: '/chicken' },
   { key: 'short-ribs', name: 'Short ribs', icon: 'ribs', path: '/short-ribs' },
   { key: 'corn', name: 'Corn', icon: 'corn', path: '/corn' },
@@ -99,7 +95,7 @@ export const GROUPS: readonly Group[] = [
     key: 'cook',
     name: 'Cook',
     icon: 'flame',
-    lessons: ['steak', 'lamb-chops', 'wings', 'chicken', 'short-ribs', 'corn'],
+    lessons: ['steak', 'lamb-chops', 'chicken', 'short-ribs', 'corn'],
   },
   { key: 'basics', name: 'Basics', icon: 'kettle', lessons: ['light', 'kettle', 'drip-tray', 'heat', 'finish'] },
   { key: 'look', name: 'Look up', icon: 'book', lessons: ['temps', 'wood', 'fix'] },

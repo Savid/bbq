@@ -6,6 +6,7 @@ import {
   BOWL_RY,
   CX,
   GROUND,
+  isChicken,
   LID_PATH,
   lidY,
   RIM,
@@ -13,6 +14,7 @@ import {
   VENT_DX,
   type Paint,
 } from './geometry';
+import { ChickenSide } from './chicken';
 import { BowlFittings, HangingLid, Lid, Undercarriage } from './Kettle';
 import { CHAIN, Chimney, Chunk, Coal, HIDDEN, Note, Rising, THICK, THIN } from './paint';
 import { compose, contBetween, type Cont, type Layer } from './tween';
@@ -62,14 +64,17 @@ function FoodShape({
   food,
   wrapped,
   chop,
+  coat,
   char,
 }: {
   food: Food;
   wrapped: boolean;
   chop: KettleState['chop'];
+  coat: KettleState['coat'];
   char: number;
-}): JSX.Element {
+}): JSX.Element | null {
   const x = SIDE_FOOD_X[food];
+  if (isChicken(food)) return <ChickenSide food={food} x={x} coat={coat} char={char} />;
   // Single ribs stand one behind the other, so side on they look like the rack. In paper, the meat is hidden.
   if ((food === 'ribs' || food === 'ribsCut') && wrapped) {
     return (
@@ -102,15 +107,6 @@ function FoodShape({
     case 'steakL':
     case 'steakR':
       return <rect x={x - 45} y="259" width="90" height="20" rx="6" strokeWidth={THICK} className={FOOD} />;
-    case 'wingsL':
-    case 'wingsR':
-      return (
-        <g strokeWidth={THICK} className={FOOD}>
-          {[-34, 0, 34].map((d, i) => (
-            <ellipse key={d} cx={x + d} cy={268 + (i % 2) * 2} rx="16" ry="9" />
-          ))}
-        </g>
-      );
     case 'chopsL':
     case 'chopsR': {
       const w = CHOP_WIDTH[chop];
@@ -147,13 +143,6 @@ function FoodShape({
           />
         </g>
       );
-    case 'chicken':
-      return (
-        <g strokeWidth={THICK} className={FOOD}>
-          <ellipse cx="320" cy="252" rx="56" ry="27" />
-          <ellipse cx="268" cy="268" rx="17" ry="8" />
-        </g>
-      );
     case 'cornL':
     case 'huskL':
     case 'huskR':
@@ -165,6 +154,8 @@ function FoodShape({
           ))}
         </g>
       );
+    default:
+      return null;
   }
 }
 
@@ -467,7 +458,7 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
       travel: 30,
       node: s.food && (
         <g transform={foodDx ? `translate(${foodDx.toFixed(1)} 0)` : undefined}>
-          <FoodShape food={s.food} wrapped={s.wrapped} chop={s.chop} char={c.char} />
+          <FoodShape food={s.food} wrapped={s.wrapped} chop={s.chop} coat={s.coat} char={c.char} />
         </g>
       ),
     },

@@ -252,6 +252,52 @@ describe('cooks', () => {
     expect(soaked.steps.slice(soak, corn).reduce((sum, s) => sum + s.minutes, 0)).toBeGreaterThanOrEqual(60);
   });
 
+  it('sets the chicken’s fire by the cut, and keeps sugar and crumb off the coals', () => {
+    const chicken = (answers: Answers): Cook => cookFor('chicken', answers);
+    const placed = (answers: Answers): string[] =>
+      cookStates(chicken(answers))
+        .map(s => s.food)
+        .filter((f): f is NonNullable<typeof f> => !!f);
+    const coals = (answers: Answers): string | null | undefined =>
+      cookStates(chicken(answers)).find(s => s.food)?.coals;
+
+    // A whole bird roasts between two baskets; bone-in pieces beside one; boneless grill over half a grate.
+    expect(coals({})).toBe('b2');
+    expect(coals({ cut: 'marylands' })).toBe('b1');
+    expect(coals({ cut: 'breast' })).toBe('bank');
+    expect(placed({ cut: 'breast' })[0]).toBe('breastL');
+    // A crumb bakes on the cool side, so boneless pieces move to a basket.
+    expect(coals({ cut: 'breast', prep: 'crumbed' })).toBe('b1');
+    // Nothing crumbed or sweet sits over the coals until it's cooked: crumbed never, sweet only for a last glaze.
+    for (const answers of everyAnswer('chicken')) {
+      const foods = placed(answers);
+      if (answers.prep === 'crumbed') expect(foods.every(f => !f.endsWith('L'))).toBe(true);
+      if (answers.sugar === 'sweet') expect(foods[0]?.endsWith('L')).toBe(false);
+      // Everything reaches the Food Safety Information Council's 75 °C.
+      expect(Number(chicken(answers).readouts[0]?.value.match(/\d+/)?.[0])).toBeGreaterThanOrEqual(75);
+    }
+    // A crumb won't stay on a whole bird.
+    const prep = (answers: Answers): string[] =>
+      COOKS.chicken
+        .questions(answers, FUELS.classic)
+        .find(q => q.key === 'prep')
+        ?.options.map(o => o.value) ?? [];
+    expect(prep({})).toEqual(['plain', 'marinated']);
+    expect(prep({ cut: 'wings' })).toEqual(['plain', 'marinated', 'crumbed']);
+    expect(chicken({ prep: 'crumbed' }).order).toBe('Whole, under 2 kg · plain');
+
+    // Weber AU: a bird under 2 kg 60–75 minutes, wings 25–35 on the cool side then a crisp, tender ones longer.
+    expect(chicken({}).readouts[1]?.value).toBe('1–1¼ h');
+    expect(chicken({ size: 'large' }).readouts[1]?.value).toBe('1¼–1½ h');
+    expect(chicken({ cut: 'wings', done: 'safe' }).readouts).toMatchObject([
+      { value: '75 °C' },
+      { value: '30–40 min' },
+      {},
+    ]);
+    expect(chicken({ cut: 'wings' }).readouts[0]?.value).toBe('77–80 °C');
+    expect(chicken({ cut: 'drumsticks' }).readouts[0]?.value).toBe('80–85 °C');
+  });
+
   it('times the steak by Weber’s thickness chart', () => {
     const sear = (thickness: string): string | undefined =>
       cookFor('steak', { thickness }).steps.find(s => s.title === 'Sear the first side')?.text;

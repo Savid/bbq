@@ -239,10 +239,14 @@ function Wrap({ t }: { t: number }): JSX.Element {
 /** 60 °C to 85 °C along the probe's scale. */
 const probeX = (celsius: number): number => 11 + (celsius - 60) * 1.84;
 
-/** A thermometer filling to the take-off temperature, with the target marked over it: 77–80 °C, or 75 °C. */
-function Probe({ t }: { t: number }): JSX.Element {
-  const lo = lerp(77, 75, t);
-  const hi = lerp(80, 75, t);
+/**
+ * A thermometer filling to the take-off temperature, with the target marked
+ * over it: tender, `from`–`to` °C (wings 77–80, the rest of the dark meat
+ * 80–85), or just done at 75 °C.
+ */
+function Probe({ t, from = 77, to = 80 }: { t: number; from?: number; to?: number }): JSX.Element {
+  const lo = lerp(from, 75, t);
+  const hi = lerp(to, 75, t);
   return (
     <>
       <rect x={10} y={11} width={50} height={4} rx={2} {...ink} className="fill-art-fill stroke-art-ink" />
@@ -285,6 +289,41 @@ function Bird({ t }: { t: number }): JSX.Element {
         strokeLinecap="round"
         className="stroke-art-ink"
       />
+    </>
+  );
+}
+
+/**
+ * A drumstick and what's in its marinade: no sugar, a lemon wedge beside it;
+ * sweet, honey drips off a dipper and the glaze darkens it.
+ */
+function Sugar({ t }: { t: number }): JSX.Element {
+  const sweet = cue(t, 0.2, 0.8);
+  return (
+    <>
+      <g transform="translate(26 15)">
+        <path d={DRUMSTICK} {...ink} className="fill-art-food stroke-art-ink" />
+        <path d={DRUMSTICK} opacity={n(0.3 + 0.45 * sweet)} className="fill-art-wood" />
+        <path d={DRUMSTICK} {...ink} className="fill-none stroke-art-ink" />
+      </g>
+      <g opacity={n(1 - sweet)} transform={`translate(${n(lerp(52, 60, sweet))} 15)`}>
+        <path d="M-6 0a6 6 0 0 0 12 0z" {...ink} className="fill-art-corn stroke-art-ink" />
+        <path d="M0 0v4.6M0 0l-3.4 3.2M0 0l3.4 3.2" {...ink} className="stroke-art-ink-soft" />
+      </g>
+      <g opacity={n(sweet)} transform={`translate(0 ${n(lerp(-4, 0, sweet))})`}>
+        <path d="M46 2.5l8-2" strokeWidth={1.2} strokeLinecap="round" className="stroke-art-ink" />
+        <rect x={52} y={-1.5} width={6} height={5} rx={1.6} {...ink} className="fill-art-mustard stroke-art-ink" />
+        <path
+          d="M55 3.5v4.4"
+          strokeWidth={1.4}
+          strokeLinecap="round"
+          pathLength={1}
+          strokeDasharray="1 1"
+          strokeDashoffset={n(1 - sweet)}
+          className="stroke-art-mustard"
+        />
+        <circle cx={55} cy={n(lerp(4, 9.6, sweet))} r={1.2} className="fill-art-mustard" />
+      </g>
     </>
   );
 }
@@ -536,7 +575,9 @@ const DRAWINGS: Record<Art, (props: { t: number }) => JSX.Element> = {
   heat: Heat,
   wrap: Wrap,
   probe: Probe,
+  probeLeg: ({ t }) => <Probe t={t} from={80} to={85} />,
   bird: Bird,
+  sugar: Sugar,
   marinade: Marinade,
   sear: Sear,
   beads: Beads,
@@ -671,6 +712,97 @@ export function ChopArt({ chop }: { chop: string }): JSX.Element {
           <path d="M20.4 5.6h2.4V19h-2.4zM16 3.4h11.2v2.4H16z" {...ink} className={bone} />
         </>
       )}
+    </svg>
+  );
+}
+
+/** A drumstick about (0, 0), meaty end left, 30 across: the bone's knuckle is drawn separately. */
+const DRUMSTICK = 'M-12 0c0-4.6 3.4-6.6 7.6-6.6 3.6 0 5.6 2.6 8.6 4l5 1v3.2l-5 1c-3 1.4-5 4-8.6 4-4.2 0-7.6-2-7.6-6.6z';
+
+/** Each cut of chicken from above, raw, about 48 × 24: skin pale, meat without it pink, bone white. */
+const PIECES: Record<string, readonly { d: string; skin?: boolean; bone?: boolean }[]> = {
+  whole: [
+    { d: 'M8 9.5a4.5 2.6 0 1 0 9 0 4.5 2.6 0 1 0-9 0z', skin: true },
+    { d: 'M8 14.5a4.5 2.6 0 1 0 9 0 4.5 2.6 0 1 0-9 0z', skin: true },
+    { d: 'M13 12c0-6 6-9 14-9s14 3 14 9-6 9-14 9-14-3-14-9z', skin: true },
+  ],
+  spatchcock: [
+    { d: 'M4 6.6c0-2 2-3 4-2.6l9 2.2v4L8 9.6c-2 .4-4-.6-4-3z', skin: true },
+    { d: 'M4 17.4c0 2.6 2 3.4 4 3l9-2v-4L8 14.6c-2-.4-4 .6-4 2.8z', skin: true },
+    { d: 'M14 4c8-2.4 20-2 25 2 4 3.4 4 8.6 0 12-5 4-17 4.4-25 2-3-2-3-14 0-16z', skin: true },
+    { d: 'M36 4.6l7-2.4c1.6-.4 2.4 1.4 1 2.4l-5 3.4zM36 19.4l7 2.4c1.6.4 2.4-1.4 1-2.4l-5-3.4z', skin: true },
+  ],
+  wings: [
+    { d: 'M5 13c2-5 9-6 13-3l6 1c4 1 4 4 1 5l-6 1c-3 3-10 4-13 1-1.6-1.6-1.6-3.4-1-5z', skin: true },
+    { d: 'M24 12l8-6c3-2 9-1 11 2s1 6-2 7l-10 2c-3 .4-6-1.6-7-5z', skin: true },
+  ],
+  drumsticks: [
+    { d: 'M6 12c0-5 4-8 10-8 5 0 8 3 12 5l9 1.4v3.2l-9 1.4c-4 2-7 5-12 5-6 0-10-3-10-8z', skin: true },
+    { d: 'M36 9.4a3 3 0 1 1 0 5.2 3 3 0 1 1 0-5.2z', bone: true },
+  ],
+  marylands: [
+    { d: 'M4 9c2-5 12-6 16-1 2 1.4 4 2 7 2.4l9 .8v3.6l-9 .8c-3 .4-5 1-7 2.4-4 5-14 4-16-1-1-2-1-5 0-8z', skin: true },
+    { d: 'M35 9.4a3 3 0 1 1 0 5.2 3 3 0 1 1 0-5.2z', bone: true },
+  ],
+  thighs: [{ d: 'M12 6c4-4 18-4 22 0 3 4 2 10-1 13-6 3-16 3-20-1-3-3-4-8-1-12z', skin: true }],
+  fillets: [{ d: 'M10 7c5-4 15-5 23-2s11 7 8 12-11 6-19 5-14-4-14-8 0-5 2-7z' }],
+  breast: [{ d: 'M5 12c0-6 7-9 15-9 10 0 20 4 24 9-4 5-14 9-24 9-8 0-15-3-15-9z' }],
+  tenders: [
+    { d: 'M6 8c0-2.4 3-3.4 8-3.4h12c5 0 9 1.4 9 3.4s-4 3.4-9 3.4H14c-5 0-8-1-8-3.4z' },
+    { d: 'M13 16c0-2.4 3-3.4 8-3.4h12c5 0 9 1.4 9 3.4s-4 3.4-9 3.4H21c-5 0-8-1-8-3.4z' },
+  ],
+};
+
+/** One cut of chicken, raw, for the docket's cut question. */
+export function PieceArt({ cut }: { cut: string }): JSX.Element {
+  return (
+    <svg viewBox="0 0 48 24" aria-hidden="true" className="h-6 w-12 overflow-visible">
+      {(PIECES[cut] ?? []).map(p => (
+        <path
+          key={p.d}
+          d={p.d}
+          {...ink}
+          className={clsx(
+            'stroke-art-ink',
+            p.bone ? 'fill-art-fill' : p.skin ? 'fill-art-food' : 'fill-doneness-medium'
+          )}
+        />
+      ))}
+    </svg>
+  );
+}
+
+const CRUMB_SPECKS = [
+  [-6, -2.6],
+  [-2, 2.4],
+  [2, -3],
+  [-9, 1.4],
+  [5, 1],
+  [-4, -0.4],
+] as const;
+
+/** A drumstick as it goes on: plain with salt and pepper on it, in a pool of marinade, or golden in crumb. */
+export function CoatArt({ coat }: { coat: string }): JSX.Element {
+  const crumbed = coat === 'crumbed';
+  return (
+    <svg viewBox="0 0 48 24" aria-hidden="true" className="h-6 w-12 overflow-visible">
+      {coat === 'marinated' && (
+        <path d="M6 19.5h36" strokeWidth={4} strokeLinecap="round" className="stroke-art-wood" />
+      )}
+      <g transform="translate(22 12) scale(1.15)">
+        <path d={DRUMSTICK} {...ink} className={crumbed ? 'fill-art-corn' : 'fill-art-food'} />
+        {coat === 'marinated' && <path d={DRUMSTICK} opacity={0.45} className="fill-art-wood" />}
+        {crumbed &&
+          CRUMB_SPECKS.map(([x, y]) => <circle key={`${x},${y}`} cx={x} cy={y} r={0.75} className="fill-art-wood" />)}
+        <path d={DRUMSTICK} {...ink} className="fill-none stroke-art-ink" />
+        <path d="M8.4-2.4a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 1 1 0-4.8z" {...ink} className="fill-art-fill stroke-art-ink" />
+      </g>
+      {coat === 'plain' &&
+        SPECKS.slice(3, 8).map((x, i) => (
+          <g key={x} transform={`translate(${x - 9} ${i % 2 ? 4 : 5.4})`}>
+            <Speck pepper={i % 2 === 1} />
+          </g>
+        ))}
     </svg>
   );
 }

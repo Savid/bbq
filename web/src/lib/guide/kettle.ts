@@ -23,6 +23,8 @@ export interface KettleState {
   food: null | Food;
   /** Which lamb chops are on: the drawings show their shape. */
   chop: 'loin' | 'cutlet' | 'forequarter';
+  /** What's on the chicken: the drawings tint it with the marinade or the crumb. */
+  coat: 'plain' | 'marinated' | 'sweet' | 'crumbed';
   /** The food is wrapped in butcher paper. */
   wrapped: boolean;
   /** How browned the food is, 0 to 1: char on bare corn, a blackened husk. */
@@ -39,13 +41,28 @@ export interface KettleState {
 /**
  * `ribs` is a whole rack; `ribsCut` the same rack cut into single ribs. `chops`
  * are lamb chops, shaped by `chop`. `corn` is husked cobs, `husk` cobs in their
- * husks. L is over the coals, R the cool side.
+ * husks. `chicken` is a whole bird in the middle; `spatch` a spatchcocked one,
+ * and the rest chicken pieces. L is over the coals, R the cool side.
  */
 export type Food =
   | 'steakL'
   | 'steakR'
   | 'wingsR'
   | 'wingsL'
+  | 'spatchR'
+  | 'spatchL'
+  | 'drumsR'
+  | 'drumsL'
+  | 'marylR'
+  | 'marylL'
+  | 'thighsR'
+  | 'thighsL'
+  | 'filletsR'
+  | 'filletsL'
+  | 'breastR'
+  | 'breastL'
+  | 'tendersR'
+  | 'tendersL'
   | 'chopsL'
   | 'chopsR'
   | 'ribs'
@@ -71,6 +88,7 @@ export const BASE: KettleState = {
   pan: null,
   food: null,
   chop: 'loin',
+  coat: 'plain',
   wrapped: false,
   char: 0,
   chim: null,

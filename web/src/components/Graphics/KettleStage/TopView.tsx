@@ -1,6 +1,7 @@
 import type { JSX, ReactNode } from 'react';
 import { snakeLook, snakeSweep, SNAKE_START, SNAKE_SWEEP, type Food, type KettleState } from '@/lib/guide/kettle';
-import { C, polar, ventAt } from './geometry';
+import { ChickenTop } from './chicken';
+import { C, isChicken, polar, ventAt } from './geometry';
 import { CHAIN, Chunk, Coal, HIDDEN, THICK, THIN } from './paint';
 import { compose, contBetween, type Cont, type Layer } from './tween';
 
@@ -52,6 +53,20 @@ const TOP_FOOD_AT: Partial<Record<Food, [number, number]>> = {
   steakR: [292, 215],
   wingsL: [100, 210],
   wingsR: [292, 228],
+  spatchL: [128, 214],
+  spatchR: [300, 224],
+  drumsL: [107, 213],
+  drumsR: [297, 231],
+  marylL: [113, 214],
+  marylR: [301, 226],
+  thighsL: [107, 212],
+  thighsR: [297, 232],
+  filletsL: [110, 213],
+  filletsR: [298, 233],
+  breastL: [112, 216],
+  breastR: [303, 238],
+  tendersL: [111, 209],
+  tendersR: [299, 229],
   chopsL: [104, 200],
   chopsR: [292, 232],
 };
@@ -61,22 +76,6 @@ function SteakTop({ x, y }: { x: number; y: number }): JSX.Element {
     <g transform={`translate(${x} ${y}) rotate(-12)`}>
       <ellipse rx="38" ry="26" strokeWidth={THICK} className={FOOD} />
       <path d="M-28 8c10-24 42-30 56-12" fill="none" strokeWidth={THIN} className="stroke-art-ink" />
-    </g>
-  );
-}
-
-function WingsTop({ at }: { at: [number, number][] }): JSX.Element {
-  return (
-    <g>
-      {at.map(([x, y], i) => (
-        <path
-          key={`${x},${y}`}
-          transform={`translate(${x} ${y}) rotate(${i % 2 ? -28 : 24})`}
-          d="M-20-4c6-9 20-9 26-2l12 2c5 2 5 8 0 10l-12 2c-6 7-20 7-26-2z"
-          strokeWidth={THIN}
-          className={FOOD}
-        />
-      ))}
     </g>
   );
 }
@@ -243,13 +242,16 @@ function FoodTop({
   food,
   wrapped,
   chop,
+  coat,
   char,
 }: {
   food: Food;
   wrapped: boolean;
   chop: KettleState['chop'];
+  coat: KettleState['coat'];
   char: number;
-}): JSX.Element {
+}): JSX.Element | null {
+  if (isChicken(food)) return <ChickenTop food={food} coat={coat} char={char} />;
   switch (food) {
     case 'chopsL':
       return <ChopsTop x={104} y={200} chop={chop} />;
@@ -259,35 +261,6 @@ function FoodTop({
       return <SteakTop x={118} y={178} />;
     case 'steakR':
       return <SteakTop x={292} y={215} />;
-    case 'wingsR':
-      return (
-        <WingsTop
-          at={[
-            [247, 174],
-            [292, 174],
-            [337, 174],
-            [247, 228],
-            [292, 228],
-            [337, 228],
-            [247, 282],
-            [292, 282],
-            [337, 282],
-          ]}
-        />
-      );
-    case 'wingsL':
-      return (
-        <WingsTop
-          at={[
-            [78, 150],
-            [122, 150],
-            [78, 210],
-            [122, 210],
-            [78, 270],
-            [122, 270],
-          ]}
-        />
-      );
     case 'ribs':
       return (
         <g>
@@ -325,15 +298,6 @@ function FoodTop({
           ))}
         </g>
       );
-    case 'chicken':
-      return (
-        <g className={FOOD}>
-          <ellipse cx="160" cy="192" rx="19" ry="9" strokeWidth={THIN} />
-          <ellipse cx="160" cy="228" rx="19" ry="9" strokeWidth={THIN} />
-          <ellipse cx="216" cy="210" rx="50" ry="38" strokeWidth={THICK} />
-          <path d="M196 196c10 8 30 8 40 0" strokeWidth={THIN} fill="none" />
-        </g>
-      );
     case 'cornL':
     case 'huskL':
     case 'huskR':
@@ -344,6 +308,8 @@ function FoodTop({
           ))}
         </g>
       );
+    default:
+      return null;
   }
 }
 
@@ -622,7 +588,7 @@ function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): L
       key: s.food ? `food:${s.food.slice(0, 4)}${s.wrapped ? ':paper' : ''}` : '',
       node: s.food && (
         <g transform={shift[0] || shift[1] ? `translate(${shift[0].toFixed(1)} ${shift[1].toFixed(1)})` : undefined}>
-          <FoodTop food={s.food} wrapped={s.wrapped} chop={s.chop} char={c.char} />
+          <FoodTop food={s.food} wrapped={s.wrapped} chop={s.chop} coat={s.coat} char={c.char} />
         </g>
       ),
     },

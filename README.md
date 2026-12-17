@@ -2,7 +2,8 @@
 
 A field guide to the 57 cm Weber Master-Touch charcoal kettle, written for
 Australia (Heat Beads, °C, en-AU). It steps through lighting a chimney, steak,
-lamb chops, chicken wings, a whole roast chicken, cherry-smoked beef short ribs
+lamb chops, chicken (every cut from a whole bird to tenderloins, plain, marinated or crumbed),
+cherry-smoked beef short ribs
 and corn on the cob, tailored to your answers (a steak's thickness and doneness, say) and timed to
 the clock, with side-cutaway and top-down drawings of the kettle that change
 at every step, one-tap timers, and arrow-key and swipe stepping. Beside the cooks: a parts
@@ -22,7 +23,7 @@ one static binary. Rules and layout: [AGENTS.md](AGENTS.md),
   `web/src/lib/guide/`, with its sources listed in `reference.ts` (`SOURCES`;
   the site doesn't show them, and has no footer). A cook asks a few questions and builds its steps
   from the answers (`cooks.ts`; steak by thickness and doneness in
-  `steak.ts`). Each step is a change to the kettle's state (`kettle.ts`),
+  `steak.ts`; chicken by cut and coating in `chicken.ts`). Each step is a change to the kettle's state (`kettle.ts`),
   which the drawings render, and its planned minutes, which the run sheet
   turns into clock times (`planner.ts`).
 - **Fuel.** One choice for the whole site, in the header and on every

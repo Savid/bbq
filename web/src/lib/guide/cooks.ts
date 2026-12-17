@@ -1,10 +1,10 @@
+import { chickenCook, CHICKEN_QUESTIONS } from './chicken';
 import { cornCook, CORN_QUESTIONS } from './corn';
 import {
   amountOf,
   DEFAULT_FUEL,
   firelighters,
   FUELS,
-  lightStep,
   readyWhen,
   snakeLighting,
   snakeWait,
@@ -16,7 +16,7 @@ import { lambCook, LAMB_QUESTIONS } from './lamb';
 import { duration } from './planner';
 import { steakCook, STEAK_QUESTIONS } from './steak';
 
-export type CookKey = 'light' | 'steak' | 'lamb-chops' | 'wings' | 'chicken' | 'short-ribs' | 'corn';
+export type CookKey = 'light' | 'steak' | 'lamb-chops' | 'chicken' | 'short-ribs' | 'corn';
 
 export interface Step {
   title: string;
@@ -48,8 +48,13 @@ export interface Question {
   key: string;
   label: string;
   options: readonly Option[];
-  /** Draw the options as a picture: steak cross-sections, slabs to scale, where the coals go, or each lamb chop. */
-  look?: 'doneness' | 'thickness' | 'fire' | 'chop';
+  /**
+   * Draw the options as a picture: steak cross-sections, slabs to scale, where
+   * the coals go, each lamb chop, each cut of chicken, or what's on it.
+   */
+  look?: 'doneness' | 'thickness' | 'fire' | 'chop' | 'piece' | 'coat';
+  /** Lay the options out in rows of this many, when there are too many for one. */
+  columns?: number;
   /** A drawing beside the question that shows the picked answer. */
   art?: QuestionArt;
   /** The answer until one is picked, if not the first option. */
@@ -68,7 +73,9 @@ export type QuestionArt =
   | 'heat'
   | 'wrap'
   | 'probe'
+  | 'probeLeg'
   | 'bird'
+  | 'sugar'
   | 'marinade'
   | 'sear'
   | 'beads'
@@ -261,217 +268,6 @@ const light: CookDef = {
           change: { chim: null, grate: true, lid: 'on', ...(snake ? { pan: 'water' as const } : {}) },
           timer: snake ? { minutes: 60, label: 'Settling' } : { minutes: 5, label: 'Preheat' },
           minutes: snake ? 60 : 8,
-        },
-      ],
-    };
-  },
-};
-
-/* ---------- Wings ---------- */
-
-const WINGS_DONE: Question = {
-  key: 'done',
-  label: 'How do you like them?',
-  art: 'probe',
-  options: [
-    { value: 'tender', label: 'Tender', note: '77–80 °C' },
-    { value: 'safe', label: 'Just done', note: '75 °C' },
-  ],
-};
-
-const wings: CookDef = {
-  key: 'wings',
-  title: 'Chicken wings',
-  summary: 'One basket of hot coals, wings on the other side over a drip tray, then a quick crisp over the fire.',
-  finish: 'Eat',
-  questions: () => [WINGS_DONE, SEASON],
-  build: (answers, fuel) => {
-    const tender = pick(WINGS_DONE, answers) === 'tender';
-    const night = pick(SEASON, answers) === 'night';
-    const off = tender ? '77–80 °C' : '75 °C';
-    const toss =
-      'Pat the wings very dry, then toss with salt, spices and about 1 tsp aluminium-free baking powder (not bicarb) per 500 g.';
-    return {
-      order: `${tender ? 'Tender, 77–80 °C' : 'Just done, 75 °C'}${night ? ' · seasoned overnight' : ''}`,
-      readouts: [
-        { label: 'Off at', value: off, target: true },
-        { label: 'On the grill', value: '40–50 min' },
-        { label: 'Grill', value: '190–220 °C' },
-      ],
-      stats: [
-        { label: 'Fuel', value: amountOf(fuel, 'basket').short },
-        { label: 'Grill', value: 'about 190–220 °C' },
-        { label: 'Drip tray', value: 'yes, empty foil tray' },
-      ],
-      steps: [
-        night
-          ? {
-              title: 'Season, then the fridge overnight',
-              text: `${toss} Spread them out and into the fridge uncovered overnight: the skin dries and crisps better.`,
-              change: {},
-              prep: true,
-              minutes: OVERNIGHT,
-            }
-          : {
-              title: 'Dry and season the wings',
-              text: toss,
-              change: {},
-              prep: true,
-              minutes: 10,
-            },
-        lightStep(fuel, 'basket'),
-        {
-          title: 'One basket, one drip tray',
-          text: 'Pour into one Char-Basket against the wall. An empty foil tray on the other side catches the fat: fewer flare-ups, cleaner kettle.',
-          change: { chim: null, coals: 'b1', pan: 'dripR' },
-          minutes: 3,
-        },
-        {
-          title: 'Grate on, lid on, preheat',
-          text: 'A hinged side of the grate over the basket, so you can add coals later. 5–10 minutes, both vents open, lid vent over the empty side.',
-          change: { grate: true, lid: 'on' },
-          timer: { minutes: 5, label: 'Preheat' },
-          minutes: 10,
-          grill: '190–220 °C',
-        },
-        {
-          title: 'Wings on the cool side',
-          text: 'One layer over the drip tray, thick ends toward the coals. Lid on for 20 minutes. No peeking.',
-          change: { food: 'wingsR' },
-          timer: { minutes: 20, label: 'Wings, first side' },
-          minutes: 20,
-          grill: '190–220 °C',
-        },
-        {
-          title: 'Flip, then 20 more minutes',
-          text: 'Turn every wing over. Hot is good here: the skin needs about 190–220 °C to render and crisp.',
-          change: {},
-          timer: { minutes: 20, label: 'Wings, second side' },
-          minutes: 22,
-          grill: '190–220 °C',
-        },
-        {
-          title: 'Crisp over the coals',
-          text: 'About 5 minutes over the fire, turning often, until the skin blisters. They flare, so stay right there.',
-          change: { food: 'wingsL' },
-          timer: { minutes: 5, label: 'Crisp' },
-          minutes: 7,
-          target: off,
-        },
-        {
-          title: 'Check, sauce, shut down',
-          text: tender
-            ? 'Probe the thickest wing: 77–80 °C is where the joints go tender. 75 °C is the Australian food-safety number, so anything past it is safe. Toss in sauce off the grill, then close every vent.'
-            : 'Probe the thickest wing: 75 °C is the Australian food-safety number. Wings get more tender up to about 77–80 °C, if you can wait. Toss in sauce off the grill, then close every vent.',
-          change: SHUT,
-          minutes: 5,
-          target: off,
-        },
-      ],
-    };
-  },
-};
-
-/* ---------- Whole chicken ---------- */
-
-const CHICKEN_SIZE: Question = {
-  key: 'size',
-  label: 'How big is the bird?',
-  art: 'bird',
-  options: [
-    { value: 'small', label: '1.8–2 kg', note: 'about 1–1½ h' },
-    { value: 'large', label: '2–2.5 kg', note: '1¼–1½ h' },
-  ],
-};
-
-const chicken: CookDef = {
-  key: 'chicken',
-  title: 'Whole roast chicken',
-  summary:
-    'Weber’s classic indirect setup: a basket of coals each side, a drip tray in the middle, the chicken over the tray.',
-  finish: 'Carve',
-  questions: () => [CHICKEN_SIZE, SEASON],
-  build: (answers, fuel) => {
-    const large = pick(CHICKEN_SIZE, answers) === 'large';
-    const night = pick(SEASON, answers) === 'night';
-    const first = large ? 75 : 60;
-    const prep: Step[] = night
-      ? [
-          {
-            title: 'Dry and salt, then the fridge overnight',
-            text: 'Pat the chicken dry inside and out and salt it all over. Into the fridge uncovered overnight: the skin dries and crisps better.',
-            change: {},
-            prep: true,
-            minutes: OVERNIGHT,
-          },
-          {
-            title: 'Oil and pepper',
-            text: 'Out of the fridge: rub it with oil and pepper. It’s salted already.',
-            change: {},
-            prep: true,
-            minutes: 5,
-          },
-        ]
-      : [
-          {
-            title: 'Dry and season the chicken',
-            text: 'Pat the chicken dry inside and out, then rub with oil, salt and pepper.',
-            change: {},
-            prep: true,
-            minutes: 10,
-          },
-        ];
-    return {
-      order: `${large ? '2–2.5 kg bird' : '1.8–2 kg bird'}${night ? ' · salted overnight' : ''}`,
-      readouts: [
-        { label: 'Off at', value: '75 °C', target: true },
-        { label: 'On the grill', value: large ? '1¼–1½ h' : 'about 1–1½ h' },
-        { label: 'Grill', value: '190–230 °C' },
-      ],
-      stats: [
-        { label: 'Fuel', value: amountOf(fuel, 'baskets').short },
-        { label: 'Grill', value: 'indirect medium, 190–230 °C' },
-        { label: 'Drip tray', value: 'yes, between the baskets' },
-      ],
-      steps: [
-        ...prep,
-        { ...lightStep(fuel, 'baskets'), minutes: fuel.wait + 3 },
-        {
-          title: 'A basket each side, tray between',
-          text: 'Pour into both Char-Baskets and push them against the wall on opposite sides. A foil drip tray goes on the charcoal grate in the middle.',
-          change: { chim: null, coals: 'b2', pan: 'dripC' },
-          minutes: 5,
-        },
-        {
-          title: 'Grate on, lid on, preheat',
-          text: 'Grate handles over the baskets, so the hinged sides sit above the coals. Lid on with the vent centred over the middle, not over a basket. 5–10 minutes, then brush.',
-          change: { grate: true, lid: 'on', vent: 'c' },
-          timer: { minutes: 5, label: 'Preheat' },
-          minutes: 10,
-          grill: '190–230 °C',
-        },
-        {
-          title: 'Chicken in the middle',
-          text: `Breast up, straight over the drip tray. Lid on, and leave it alone for the first ${large ? '1¼ hours' : 'hour'}.`,
-          change: { food: 'chicken' },
-          timer: { minutes: first, label: 'First probe check' },
-          minutes: first,
-          grill: '190–230 °C',
-        },
-        {
-          title: `Check at ${large ? '1¼ hours' : '1 hour'}`,
-          text: 'Probe the thickest part of the thigh, away from the bone. Under 75 °C? Lid back on and check every 10 minutes.',
-          change: {},
-          timer: { minutes: 10, label: 'Check again' },
-          minutes: large ? 15 : 20,
-          target: '75 °C',
-        },
-        {
-          title: 'Rest, then carve',
-          text: '10–15 minutes loosely covered; it climbs a few degrees. Close every vent to put the fire out. The drippings in the tray make the gravy.',
-          change: SHUT,
-          timer: { minutes: 15, label: 'Rest' },
-          minutes: 15,
         },
       ],
     };
@@ -941,6 +737,18 @@ const lambChops: CookDef = {
   build: lambCook,
 };
 
+/* ---------- Chicken ---------- */
+
+const chicken: CookDef = {
+  key: 'chicken',
+  title: 'Chicken',
+  summary:
+    'Whole, spatchcocked or in pieces; plain, marinated or crumbed. Pick the cut and it sets the fire, the times and when it comes off.',
+  finish: 'Eat',
+  questions: CHICKEN_QUESTIONS,
+  build: chickenCook,
+};
+
 /* ---------- Corn ---------- */
 
 const corn: CookDef = {
@@ -956,7 +764,6 @@ export const COOKS: Record<CookKey, CookDef> = {
   light,
   steak,
   'lamb-chops': lambChops,
-  wings,
   chicken,
   'short-ribs': shortRibs,
   corn,

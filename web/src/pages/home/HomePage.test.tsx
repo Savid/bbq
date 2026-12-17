@@ -17,7 +17,6 @@ describe('HomePage', () => {
     expect(tiles.map(t => t.getAttribute('href'))).toEqual([
       '/steak',
       '/lamb-chops',
-      '/wings',
       '/chicken',
       '/short-ribs',
       '/corn',
@@ -25,7 +24,7 @@ describe('HomePage', () => {
     expect(tiles[0]).toHaveTextContent('4 cm · Rare · sear first');
     expect(tiles[0]).toHaveTextContent('46 °C');
     expect(tiles[0]).toHaveTextContent('On the grill · step 1 of 8');
-    expect(tiles[4]).toHaveTextContent('Left off · step 6 of 13');
+    expect(tiles[3]).toHaveTextContent('Left off · step 6 of 13');
     expect(tiles[1]).not.toHaveTextContent('step');
   });
 });

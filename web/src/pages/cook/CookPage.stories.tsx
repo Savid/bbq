@@ -43,9 +43,21 @@ export const LambChops: Story = {
   },
 };
 
-export const Wings: Story = { args: { cook: 'wings' } };
-
 export const Chicken: Story = { args: { cook: 'chicken' } };
+
+/** Every cut on one page: pieces in rows of three, and a crumb that takes away the coals and the doneness question. */
+export const ChickenPieces: Story = {
+  args: { cook: 'chicken' },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('radio', { name: /^Drumsticks/ }));
+    await expect(canvas.getByRole('radio', { name: /^Drumsticks/ })).toBeChecked();
+    await expect(canvas.getByRole('group', { name: 'How do you like them?' })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('radio', { name: /^Crumbed/ }));
+    await expect(canvas.queryByRole('group', { name: 'How do you like them?' })).not.toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: /Crumb the drumsticks/ })).toBeInTheDocument();
+    await expect(canvas.queryByRole('button', { name: /Crisp over the coals/ })).not.toBeInTheDocument();
+  },
+};
 
 export const ShortRibs: Story = {
   args: { cook: 'short-ribs' },

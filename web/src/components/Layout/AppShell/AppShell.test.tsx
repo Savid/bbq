@@ -16,7 +16,6 @@ const LESSON_PATHS = [
   '/light',
   '/steak',
   '/lamb-chops',
-  '/wings',
   '/chicken',
   '/short-ribs',
   '/corn',
@@ -58,14 +57,14 @@ describe('AppShell', () => {
   });
 
   it('lists every lesson, marks the current one and says where you are', async () => {
-    renderAt('/wings');
+    renderAt('/chicken');
 
     expect(await screen.findByText('page body')).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Sections' });
-    expect(within(nav).getAllByRole('link')).toHaveLength(15);
-    expect(within(nav).getByRole('link', { name: 'Wings' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getAllByRole('link')).toHaveLength(14);
+    expect(within(nav).getByRole('link', { name: 'Chicken' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Steak' })).not.toHaveAttribute('aria-current');
-    expect(screen.getByRole('banner')).toHaveTextContent('Cook/Wings');
+    expect(screen.getByRole('banner')).toHaveTextContent('Cook/Chicken');
   });
 
   it('ends at the page: no footer, sources or server status', async () => {

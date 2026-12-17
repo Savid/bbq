@@ -805,6 +805,23 @@ export const SOURCES: readonly { name: string; href: string }[] = [
   { name: 'Serious Eats: when to salt a steak', href: 'https://www.seriouseats.com/perfect-pan-seared-steaks-recipe' },
   { name: 'Food Safety Information Council: red meat', href: 'https://www.foodsafety.asn.au/red-meat/' },
   {
+    name: 'Weber AU poultry barbecuing guide',
+    href: 'https://content-images.weber.com/downloads/Grill-Skill-poultry-bbq-guide.pdf',
+  },
+  { name: 'Weber AU simple roast chicken', href: 'https://anz.weber.com/en-au/blogs/recipes/simple-roast-chicken' },
+  {
+    name: 'Weber AU 57 cm kettle indirect setup',
+    href: 'https://www.weber.com/AU/en/grill-skills/mastering-charcoal/weber-kettle/57cm-kettle-charcoal-barbecue-setup-indirect-cooking/weber-1527473.html',
+  },
+  {
+    name: 'Weber AU chermoula chicken (butterflied, on a kettle)',
+    href: 'https://www.weber.com/AU/en/recipes/poultry/chermoula-chicken-with-coriander-yoghurt/weber-199696.html',
+  },
+  {
+    name: 'Weber AU crumbed buttermilk chicken',
+    href: 'https://www.weber.com/AU/en/recipes/poultry/crumbed-buttermilk-chicken/weber-2118147.html',
+  },
+  {
     name: 'Food Safety Information Council: safe cooking temperatures',
     href: 'https://www.foodsafety.asn.au/safe-cooking-temperatures',
   },
@@ -830,4 +847,23 @@ export const SOURCES: readonly { name: string; href: string }[] = [
   },
   { name: 'NSW WeedWise: oleander', href: 'https://weeds.dpi.nsw.gov.au/Weeds/Oleander' },
   { name: 'Aussie BBQ Smoke: red box, yellow box', href: 'https://aussiebbqsmoke.com/product/1kg-retail-bag-chunks' },
+  {
+    name: 'America’s Test Kitchen: chicken thigh and drumstick temperatures',
+    href: 'https://www.americastestkitchen.com/articles/3115-best-internal-temp-chicken-thighs-drumsticks',
+  },
+  {
+    name: 'America’s Test Kitchen grilled drumsticks',
+    href: 'https://www.americastestkitchen.com/articles/457-grilled-chicken-drumsticks',
+  },
+  {
+    name: 'RecipeTin Eats baked crumbed chicken tenders',
+    href: 'https://www.recipetineats.com/truly-golden-crunchy-baked-chicken-tenders-less-mess',
+  },
+  { name: 'RecipeTin Eats oven baked schnitzel', href: 'https://www.recipetineats.com/oven-baked-chicken-schnitzel' },
+  { name: 'BBQ Report: marinating chicken by cut', href: 'https://bbqreport.com/how-to-marinate-chicken' },
+  { name: 'Pro Grill: sugar in marinades', href: 'https://www.progrill.com/articles/better-marinade-better-for-you/' },
+  {
+    name: 'USDA FSIS: basting, brining and marinating poultry',
+    href: 'https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/poultry/poultry-basting-brining-and-marinating',
+  },
 ];

@@ -99,6 +99,20 @@ export const SIDE_FOOD_X: Record<Food, number> = {
   steakR: 410,
   wingsR: 410,
   wingsL: 230,
+  spatchR: 400,
+  spatchL: 236,
+  drumsR: 410,
+  drumsL: 232,
+  marylR: 410,
+  marylL: 234,
+  thighsR: 410,
+  thighsL: 232,
+  filletsR: 410,
+  filletsL: 232,
+  breastR: 410,
+  breastL: 234,
+  tendersR: 410,
+  tendersL: 232,
   chopsL: 232,
   chopsR: 410,
   ribs: 318,
@@ -108,6 +122,10 @@ export const SIDE_FOOD_X: Record<Food, number> = {
   huskL: 240,
   huskR: 410,
 };
+
+/** Whether a food is chicken, which `chicken.tsx` draws: a whole bird, a spatchcock or pieces. */
+export const isChicken = (food: Food): boolean =>
+  food === 'chicken' || /^(spatch|wings|drums|maryl|thighs|fillets|breast|tenders)[LR]$/.test(food);
 
 /** The top view's centre. */
 export const C = 210;

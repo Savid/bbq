@@ -4,7 +4,7 @@ import { SteakSection } from '@/components/Graphics/SteakSection';
 import { fireStep, pick, type Answers, type Cook, type Option, type Question } from '@/lib/guide/cooks';
 import { parseTime, type Schedule, type When } from '@/lib/guide/planner';
 import { STEAK_DONENESS } from '@/lib/guide/steak';
-import { ChopArt, ClockArt, CoalPlan, QuestionArt } from './QuestionArt';
+import { ChopArt, ClockArt, CoalPlan, CoatArt, PieceArt, QuestionArt } from './QuestionArt';
 import { Ticker } from './Ticker';
 
 interface DocketProps {
@@ -46,11 +46,28 @@ const copyLeftClasses = ['left-0', '-left-full', '-left-2/1', '-left-3/1', '-lef
 const copyWidthClasses: Readonly<Record<number, string>> = { 2: 'w-2/1', 3: 'w-3/1', 4: 'w-4/1', 5: 'w-5/1' };
 const slideClasses = 'motion-safe:transition-all motion-safe:duration-500 motion-safe:ease-spring';
 
+/*
+ * Answers laid out in rows of three: the thumb moves down as well as across.
+ * Its window is exactly one cell, so the copy inside is set back by whole
+ * cells, and a border in the track's colour over it draws the thumb's inset.
+ */
+const GRID_COLUMNS = 3;
+const gridClasses = 'grid-cols-3 auto-rows-fr';
+const gridCellClasses = 'nth-[3n+1]:border-l-0 nth-[n+4]:border-t';
+const windowTopClasses: Readonly<Record<number, readonly string[]>> = {
+  2: ['top-0', 'top-1/2'],
+  3: ['top-0', 'top-1/3', 'top-2/3'],
+};
+const windowHeightClasses: Readonly<Record<number, string>> = { 2: 'h-1/2', 3: 'h-1/3' };
+const copyTopClasses = ['top-0', '-top-full', '-top-2/1'];
+const copyHeightClasses: Readonly<Record<number, string>> = { 2: 'h-2/1', 3: 'h-3/1' };
+
 /** A segmented control: its answers in a row, and the thumb over the picked one. */
 function Track({
   label,
   index,
   count,
+  rows = 1,
   grid,
   className,
   faces,
@@ -60,6 +77,8 @@ function Track({
   label?: string;
   index: number;
   count: number;
+  /** More than one row: the answers sit in rows of three. */
+  rows?: number;
   /** How the answers sit in the row. */
   grid: string;
   className: string;
@@ -68,6 +87,9 @@ function Track({
   children: ReactNode;
 }): JSX.Element {
   const at = Math.max(index, 0);
+  const inRows = rows > 1;
+  const column = inRows ? at % GRID_COLUMNS : at;
+  const row = inRows ? Math.floor(at / GRID_COLUMNS) : 0;
   return (
     <div
       role={label ? 'group' : undefined}
@@ -82,23 +104,31 @@ function Track({
       <div
         aria-hidden="true"
         className={clsx(
-          'pointer-events-none absolute inset-y-0 overflow-hidden rounded-md border-2 border-transparent',
-          windowClasses[count]?.[at],
-          windowWidthClasses[count],
+          'pointer-events-none absolute overflow-hidden rounded-md',
+          inRows
+            ? [
+                windowClasses[GRID_COLUMNS]?.[column],
+                windowWidthClasses[GRID_COLUMNS],
+                windowTopClasses[rows]?.[row],
+                windowHeightClasses[rows],
+              ]
+            : ['inset-y-0 border-2 border-transparent', windowClasses[count]?.[at], windowWidthClasses[count]],
           slideClasses
         )}
       >
         <div
           className={clsx(
-            'absolute -inset-y-0.5 grid bg-foreground text-background',
-            copyLeftClasses[at],
-            copyWidthClasses[count],
+            'absolute grid bg-foreground text-background',
+            inRows
+              ? [copyLeftClasses[column], copyTopClasses[row], copyWidthClasses[GRID_COLUMNS], copyHeightClasses[rows]]
+              : ['-inset-y-0.5', copyLeftClasses[at], copyWidthClasses[count]],
             slideClasses,
             grid
           )}
         >
           {faces}
         </div>
+        {inRows && <div className="absolute inset-0 rounded-md border-2 border-surface" />}
       </div>
     </div>
   );
@@ -146,6 +176,8 @@ function Picture({
   }
   if (question.look === 'fire') return <CoalPlan layout={option.value} lit={picked} />;
   if (question.look === 'chop') return <ChopArt chop={option.value} />;
+  if (question.look === 'piece') return <PieceArt cut={option.value} />;
+  if (question.look === 'coat') return <CoatArt coat={option.value} />;
   return null;
 }
 
@@ -180,6 +212,9 @@ function Ask({
 }): JSX.Element {
   const nameId = useId();
   const wide = isWide(question);
+  // Too many answers for one row go in rows of three.
+  const rows = question.columns ? Math.ceil(question.options.length / GRID_COLUMNS) : 1;
+  const cell = rows > 1 ? gridCellClasses : undefined;
   return (
     <div
       role="group"
@@ -197,16 +232,17 @@ function Ask({
       <Track
         index={question.options.findIndex(o => o.value === value)}
         count={question.options.length}
-        grid="auto-cols-fr grid-flow-col"
+        rows={rows}
+        grid={rows > 1 ? gridClasses : 'auto-cols-fr grid-flow-col'}
         className="min-w-0 flex-1"
         faces={question.options.map(option => (
-          <span key={option.value} className={clsx(faceClasses, 'border-transparent font-semibold')}>
+          <span key={option.value} className={clsx(faceClasses, cell, 'border-transparent font-semibold')}>
             <Face question={question} option={option} picked />
           </span>
         ))}
       >
         {question.options.map(option => (
-          <label key={option.value} className={segmentClasses}>
+          <label key={option.value} className={clsx(segmentClasses, cell)}>
             <input
               type="radio"
               name={nameId}
