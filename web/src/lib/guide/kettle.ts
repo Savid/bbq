@@ -29,6 +29,8 @@ export interface KettleState {
   coat: 'plain' | 'marinated' | 'sweet' | 'crumbed';
   /** The food is wrapped in butcher paper. */
   wrapped: boolean;
+  /** Short ribs laid out to scale from above, when there's a count of them; else the drawing's own rack. */
+  ribs: readonly Piece[];
   /** How browned the food is, 0 to 1: char on bare corn, a blackened husk. */
   char: number;
   chim: null | 'ground' | 'groundLit' | 'on' | 'onLit' | 'pour';
@@ -38,6 +40,22 @@ export interface KettleState {
   mid: boolean;
   /** Hide the lid vent marker (the parts diagram numbers it instead). */
   noVentMark?: boolean;
+}
+
+/** One piece of meat from above, centred (x, y) top-view units from the kettle's centre, turned `angle` degrees. */
+export interface Piece {
+  x: number;
+  y: number;
+  /** Across the bones, and along them. */
+  w: number;
+  l: number;
+  angle: number;
+  /** Which end the bones stick out of, along the length. */
+  tip: 1 | -1;
+  /** How far the bones stick out. */
+  bone: number;
+  /** How many bones: 1 for a single rib, 3 or 4 for a rack. */
+  bones: number;
 }
 
 /**
@@ -93,6 +111,7 @@ export const BASE: KettleState = {
   chop: 'loin',
   coat: 'plain',
   wrapped: false,
+  ribs: [],
   char: 0,
   chim: null,
   cubes: 0,
@@ -107,12 +126,59 @@ export function isHot(s: KettleState): boolean {
 
 export type CoalLook = 'hot' | 'unlit' | 'ash';
 
-/** The snake starts at this angle (degrees, clockwise from 3 o'clock) and runs this far round. */
+/** The snake starts at this angle (degrees, clockwise from 3 o'clock); `sweep` says how far round it runs. */
 export const SNAKE_START = 200;
-export const SNAKE_SWEEP = 190;
 
 /** How far round this snake runs, in degrees. */
 export const snakeSweep = (s: KettleState): number => s.sweep;
+
+/**
+ * The top-down drawing's scale: the 43 cm charcoal grate (Weber part 7441)
+ * is drawn 300 units across, about 7 units a centimetre. The snake and the
+ * meat on the grate are both drawn at it, so what fits on the drawing fits in
+ * the kettle.
+ */
+export const TOP_UNITS_PER_CM = 300 / 43.2;
+/** The cooking grate's radius in those units: 54.6 cm across (Weber part 7436). */
+export const GRATE_R = (54.6 / 2) * TOP_UNITS_PER_CM;
+/** Where the snake's outside edge sits, leaning on the bowl just past the charcoal grate's rim. */
+const SNAKE_OUTER = 157;
+
+/** The snake's rings from above, in units from the centre: its base rows, the rows on top, and its inside edge. */
+export interface SnakeRings {
+  /** A briquette's radius from above: about 3.7 cm across leaning, 4.2 cm for the bigger ones. */
+  r: number;
+  base: readonly number[];
+  tops: readonly number[];
+  /** The inside edge of the snake: the meat should stay inside this, or over the open end. */
+  inner: number;
+}
+
+export function snakeRings(s: Pick<KettleState, 'big' | 'snakeBase' | 'snakeTop'>): SnakeRings {
+  const r = (s.big ? 4.2 : 3.7) * TOP_UNITS_PER_CM * 0.5;
+  const base = Array.from({ length: s.snakeBase }, (_, i) => SNAKE_OUTER - r - 2 * r * i);
+  // One on top sits in the dip between two; two on a two-wide base stack straight up; two on three sit in its dips.
+  const dips = base.slice(1).map((b, i) => (b + (base[i] ?? b)) / 2);
+  const tops =
+    s.snakeTop === 0
+      ? []
+      : s.snakeTop === 1
+        ? [dips[Math.floor((dips.length - 1) / 2)] ?? 0]
+        : s.snakeBase === 2
+          ? base
+          : dips;
+  return { r, base, tops, inner: Math.min(...base) - r };
+}
+
+/**
+ * About how many briquettes a snake takes: each row's length round the ring
+ * over a briquette's width, less the 4 left bare at the head of each top row.
+ */
+export function snakeBeads(s: Pick<KettleState, 'big' | 'snakeBase' | 'snakeTop' | 'sweep'>): number {
+  const { r, base, tops } = snakeRings(s);
+  const along = (radius: number): number => Math.round((((s.sweep * Math.PI) / 180) * radius) / (2 * r));
+  return base.reduce((n, b) => n + along(b), 0) + tops.reduce((n, t) => n + along(t) - 4, 0);
+}
 
 /** A snake briquette at fraction p along it, when the fire has reached `burn`. */
 export function snakeLook(p: number, burn: number): CoalLook {

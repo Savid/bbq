@@ -1,5 +1,5 @@
 import type { JSX, ReactNode } from 'react';
-import { snakeLook, snakeSweep, SNAKE_START, SNAKE_SWEEP, type Food, type KettleState } from '@/lib/guide/kettle';
+import { snakeLook, snakeRings, snakeSweep, SNAKE_START, type Food, type KettleState } from '@/lib/guide/kettle';
 import { ChickenTop } from './chicken';
 import { C, isChicken, polar, ventAt } from './geometry';
 import { CHAIN, Chunk, Coal, HIDDEN, THICK, THIN } from './paint';
@@ -238,15 +238,71 @@ function Cob({ x, y, i, husk, char }: { x: number; y: number; i: number; husk: b
   );
 }
 
+/**
+ * Short ribs laid out to scale from above: each piece's meat, its bones
+ * sticking out one end, or a paper parcel once it's wrapped.
+ */
+function RibPieces({ ribs, wrapped }: { ribs: KettleState['ribs']; wrapped: boolean }): JSX.Element {
+  return (
+    <g>
+      {ribs.map(p => {
+        const across = p.w / p.bones;
+        return (
+          <g
+            key={`${p.x.toFixed(1)},${p.y.toFixed(1)}`}
+            transform={`translate(${(C + p.x).toFixed(1)} ${(C + p.y).toFixed(1)}) rotate(${p.angle.toFixed(1)})`}
+          >
+            {Array.from({ length: p.bones }, (_, j) => (
+              <rect
+                key={j}
+                x={p.tip > 0 ? p.l / 2 - 4 : -p.l / 2 - p.bone}
+                y={-p.w / 2 + across * (j + 0.3)}
+                width={p.bone + 4}
+                height={across * 0.4}
+                rx={across * 0.2}
+                strokeWidth={THIN}
+                className="fill-surface stroke-art-ink"
+              />
+            ))}
+            {wrapped ? (
+              <rect
+                x={-p.l / 2 - 3}
+                y={-p.w / 2 - 3}
+                width={p.l + 6}
+                height={p.w + 6}
+                rx="3"
+                strokeWidth={THICK}
+                className="fill-surface stroke-art-ink"
+              />
+            ) : (
+              <rect
+                x={-p.l / 2}
+                y={-p.w / 2}
+                width={p.l}
+                height={p.w}
+                rx={Math.min(6, p.w / 4)}
+                strokeWidth={THICK}
+                className={FOOD}
+              />
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 function FoodTop({
   food,
   wrapped,
+  ribs,
   chop,
   coat,
   char,
 }: {
   food: Food;
   wrapped: boolean;
+  ribs: KettleState['ribs'];
   chop: KettleState['chop'];
   coat: KettleState['coat'];
   char: number;
@@ -262,6 +318,7 @@ function FoodTop({
     case 'steakR':
       return <SteakTop x={292} y={215} />;
     case 'ribs':
+      if (ribs.length) return <RibPieces ribs={ribs} wrapped={wrapped} />;
       return (
         <g>
           {[C - 26, C - 4, C + 18].map(y => (
@@ -283,6 +340,7 @@ function FoodTop({
         </g>
       );
     case 'ribsCut':
+      if (ribs.length) return <RibPieces ribs={ribs} wrapped={wrapped} />;
       // The same rack cut between the bones, a finger's width apart.
       return (
         <g>
@@ -313,7 +371,6 @@ function FoodTop({
   }
 }
 
-const SNAKE_COUNT = 24;
 /** The top row skips this many at the head, so the fire starts on a single layer. */
 const BARE_HEAD = 4;
 /** Where the chunks sit, in beads along the snake: between top-row beads, three beads apart. */
@@ -321,34 +378,27 @@ const CHUNKS = [BARE_HEAD + 1, BARE_HEAD + 4, BARE_HEAD + 7, BARE_HEAD + 10];
 
 function Snake({ s, burn }: { s: KettleState; burn: number }): JSX.Element {
   const sweep = snakeSweep(s);
-  const scale = s.big ? 1.12 : 1;
-  // The same spacing however far round it runs; bigger briquettes, fewer of them.
-  const count = Math.round((SNAKE_COUNT * sweep) / SNAKE_SWEEP / scale);
+  // Drawn to scale: briquettes their real width, round the rings the snake sits on.
+  const rings = snakeRings(s);
+  const mid = rings.base.reduce((a, b) => a + b, 0) / rings.base.length;
+  const count = Math.max(2, Math.round((((sweep * Math.PI) / 180) * mid) / (2 * rings.r)) + 1);
   const coals: ReactNode[] = [];
-  // Two rows round the edge, or three for a wide snake, with its top rows in the dips between them.
-  const wide = s.snakeBase === 3;
-  for (const r of wide ? [138, 157, 176] : [147, 170]) {
+  for (const r of rings.base) {
     for (let i = 0; i < count; i++) {
       const [x, y] = polar(SNAKE_START - (i * sweep) / (count - 1), r);
-      coals.push(<Coal key={`${r}-${i}`} x={x} y={y} r={10 * scale} look={snakeLook(i / (count - 1), burn)} />);
+      coals.push(<Coal key={`${r}-${i}`} x={x} y={y} r={rings.r} look={snakeLook(i / (count - 1), burn)} />);
     }
   }
-  // The rows on top: none for Weber's own snake, one, or two for a hotter one.
-  const tops = s.snakeTop === 2 ? (wide ? [147.5, 166.5] : [151, 166]) : s.snakeTop === 1 ? [158.5] : [];
-  for (const r of tops) {
-    for (let i = BARE_HEAD; i < count; i++) {
+  // The rows on top, in the dips of the base or stacked on it; none for Weber's own snake.
+  for (const r of rings.tops) {
+    for (let i = BARE_HEAD; i < count - 1; i++) {
       const [x, y] = polar(SNAKE_START - ((i + 0.5) * sweep) / (count - 1), r);
       coals.push(
-        <Coal
-          key={`top-${r}-${i}`}
-          x={x}
-          y={y}
-          r={(s.snakeTop === 2 ? 8 : 9) * scale}
-          look={snakeLook((i + 0.5) / (count - 1), burn)}
-        />
+        <Coal key={`top-${r}-${i}`} x={x} y={y} r={rings.r * 0.88} look={snakeLook((i + 0.5) / (count - 1), burn)} />
       );
     }
   }
+  const chunkR = rings.tops.length ? rings.tops.reduce((a, b) => a + b, 0) / rings.tops.length : mid;
   return (
     <g>
       {coals}
@@ -357,7 +407,7 @@ function Snake({ s, burn }: { s: KettleState; burn: number }): JSX.Element {
           // On the top row, in the dip between two of its beads: the first just past the bare head, then a gap.
           // With no top row (Weber's own snake), at the front just past where the lit ones are heaped, in the groove.
           const p = (s.snakeTop ? n : n - 1) / (count - 1);
-          const [x, y] = polar(SNAKE_START - p * sweep, 158);
+          const [x, y] = polar(SNAKE_START - p * sweep, chunkR);
           return <Chunk key={n} x={x} y={y} burnt={p < burn - 0.1} />;
         })}
     </g>
@@ -587,10 +637,10 @@ function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): L
     },
     {
       id: 'food',
-      key: s.food ? `food:${s.food.slice(0, 4)}${s.wrapped ? ':paper' : ''}` : '',
+      key: s.food ? `food:${s.food.slice(0, 4)}${s.ribs.length}${s.wrapped ? ':paper' : ''}` : '',
       node: s.food && (
         <g transform={shift[0] || shift[1] ? `translate(${shift[0].toFixed(1)} ${shift[1].toFixed(1)})` : undefined}>
-          <FoodTop food={s.food} wrapped={s.wrapped} chop={s.chop} coat={s.coat} char={c.char} />
+          <FoodTop food={s.food} wrapped={s.wrapped} ribs={s.ribs} chop={s.chop} coat={s.coat} char={c.char} />
         </g>
       ),
     },

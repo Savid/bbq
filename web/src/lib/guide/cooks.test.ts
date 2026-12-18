@@ -25,9 +25,15 @@ function everyAnswer(key: CookKey, fuel: FuelKey = 'classic'): Answers[] {
   for (let round = 0; round < 3; round++) {
     all = unique(
       all.flatMap(a =>
-        COOKS[key]
-          .questions(a, FUELS[fuel])
-          .reduce<Answers[]>((acc, q) => acc.flatMap(x => q.options.map(o => ({ ...x, [q.key]: o.value }))), [a])
+        COOKS[key].questions(a, FUELS[fuel]).reduce<Answers[]>(
+          // After the first round, only a question whose answer isn't one of its options yet (one that depends on
+          // an earlier answer) branches again.
+          (acc, q) =>
+            round > 0 && q.options.some(o => o.value === a[q.key])
+              ? acc
+              : acc.flatMap(x => q.options.map(o => ({ ...x, [q.key]: o.value }))),
+          [a]
+        )
       )
     );
   }
@@ -112,6 +118,39 @@ describe('cooks', () => {
     expect(cookStates(ribs({}))[settle]).toMatchObject({ vents: 'smoke', lv: 'half' });
     expect(ribs({}).steps[settle]?.text).toContain('Wait 15 minutes before the next change');
     expect(cookStates(ribs({ heat: 'hot' }))[settle]).toMatchObject({ vents: 'smoke', lv: 'open' });
+  });
+
+  it('lays out how many ribs, says when they won’t fit, and adds time for a big load', () => {
+    const note = (answers: Answers, value: string): string | undefined =>
+      COOKS['short-ribs']
+        .questions(answers, FUELS.classic)
+        .find(q => q.key === 'count')
+        ?.options.find(o => o.value === value)?.note;
+    // The big snake leaves room for one plate rack with its ends in foil, not two.
+    expect(note({}, '2')).toBe('won’t fit');
+    expect(note({ cut: 'single' }, '8')).toBe('won’t fit');
+    // Chuck ribs are shorter: 8 go on with the ends nearest the snake in foil, an hour longer.
+    expect(note({ rack: 'chuck', cut: 'single' }, '8')).toBe('ends in foil, +1 h');
+    expect(note({ rack: 'chuck', cut: 'single', base: 'two' }, '6')).toBe('fits, +1 h');
+    const hours = (answers: Answers): string | undefined => cookFor('short-ribs', answers).readouts[1]?.value;
+    expect(hours({ rack: 'chuck', cut: 'single', count: '8' })).toBe('5–8 h');
+    expect(hours({ rack: 'chuck', cut: 'single', count: '4' })).toBe('5–7 h');
+    // The drawing gets every rib, laid out to scale.
+    const eight = cookFor('short-ribs', { rack: 'chuck', cut: 'single', count: '8' });
+    const on = eight.steps.findIndex(st => st.title === 'Ribs on');
+    expect(cookStates(eight)[on]?.ribs).toHaveLength(8);
+    expect(eight.steps[on]?.text).toContain('shield them with foil');
+    expect(eight.steps[on]?.text).toContain('a second in a rib nearest the snake');
+  });
+
+  it('builds the default snake a row wider and half as long again', () => {
+    const snake = cookStates(cookFor('short-ribs', {})).find(st => st.coals === 'snake');
+    expect(snake).toMatchObject({ snakeBase: 3, snakeTop: 2, sweep: 285 });
+    const build = cookFor('short-ribs', {}).steps.find(st => st.title === 'Build the snake')?.text;
+    expect(build).toMatch(
+      /half as long again as Heat Beads’ own snake half way round, and a row wider, about 2\.5 times the fuel/
+    );
+    expect(build).toContain('about 20 cm between the tail and the head');
   });
 
   it('takes each short-rib shortcut off the clock, and the drawings follow it', () => {

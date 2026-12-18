@@ -1,10 +1,11 @@
 import type { JSX, ReactNode } from 'react';
-import { isHot, snakeLook, type Food, type KettleState } from '@/lib/guide/kettle';
+import { isHot, snakeLook, TOP_UNITS_PER_CM, type Food, type KettleState } from '@/lib/guide/kettle';
 import {
   BOWL_PATH,
   BOWL_RX,
   BOWL_RY,
   CX,
+  SIDE_UNITS_PER_CM,
   GROUND,
   isChicken,
   LID_PATH,
@@ -60,21 +61,69 @@ function CobEnd({ x, husk, char }: { x: number; husk: boolean; char: number }): 
 /** Lamb chops lie flat, three in a row side on: cutlets are the smallest, forequarter the biggest. */
 const CHOP_WIDTH: Record<KettleState['chop'], number> = { cutlet: 30, loin: 36, forequarter: 40 };
 
+/**
+ * The ribs laid out from above, seen side on: each piece's front-to-back
+ * extent, to the side view's scale, with its bones where they point this way.
+ */
+function RibsSide({ ribs, wrapped }: { ribs: KettleState['ribs']; wrapped: boolean }): JSX.Element {
+  const k = SIDE_UNITS_PER_CM / TOP_UNITS_PER_CM;
+  const seen = new Map<string, JSX.Element>();
+  ribs.forEach(p => {
+    const t = (p.angle * Math.PI) / 180;
+    const hx = Math.abs(Math.cos(t)) * (p.l / 2) + Math.abs(Math.sin(t)) * (p.w / 2);
+    const x0 = CX + (p.x - hx) * k;
+    const w = 2 * hx * k;
+    const key = `${Math.round(x0)}-${Math.round(w)}`;
+    if (seen.has(key)) return;
+    const along = Math.abs(Math.cos(t)) > 0.7;
+    const end = Math.cos(t) * p.tip > 0 ? x0 + w - 4 : x0 - p.bone * k;
+    seen.set(
+      key,
+      <g key={key}>
+        {along && !wrapped && (
+          <rect
+            x={end}
+            y="258"
+            width={p.bone * k + 4}
+            height="9"
+            rx="4.5"
+            strokeWidth={THIN}
+            className="fill-surface stroke-art-ink"
+          />
+        )}
+        <rect
+          x={x0}
+          y={wrapped ? 245 : 248}
+          width={w}
+          height={wrapped ? 35 : 31}
+          rx={wrapped ? 5 : 8}
+          strokeWidth={THICK}
+          className={wrapped ? 'fill-surface stroke-art-ink' : FOOD}
+        />
+      </g>
+    );
+  });
+  return <g>{[...seen.values()]}</g>;
+}
+
 function FoodShape({
   food,
   wrapped,
+  ribs,
   chop,
   coat,
   char,
 }: {
   food: Food;
   wrapped: boolean;
+  ribs: KettleState['ribs'];
   chop: KettleState['chop'];
   coat: KettleState['coat'];
   char: number;
 }): JSX.Element | null {
   const x = SIDE_FOOD_X[food];
   if (isChicken(food)) return <ChickenSide food={food} x={x} coat={coat} char={char} />;
+  if ((food === 'ribs' || food === 'ribsCut') && ribs.length) return <RibsSide ribs={ribs} wrapped={wrapped} />;
   // Single ribs stand one behind the other, so side on they look like the rack. In paper, the meat is hidden.
   if ((food === 'ribs' || food === 'ribsCut') && wrapped) {
     return (
@@ -579,11 +628,11 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
     },
     {
       id: 'food',
-      key: s.food ? `food:${s.food.slice(0, 4)}${s.wrapped ? ':paper' : ''}` : '',
+      key: s.food ? `food:${s.food.slice(0, 4)}${s.ribs.length}${s.wrapped ? ':paper' : ''}` : '',
       travel: 30,
       node: s.food && (
         <g transform={foodDx ? `translate(${foodDx.toFixed(1)} 0)` : undefined}>
-          <FoodShape food={s.food} wrapped={s.wrapped} chop={s.chop} coat={s.coat} char={c.char} />
+          <FoodShape food={s.food} wrapped={s.wrapped} ribs={s.ribs} chop={s.chop} coat={s.coat} char={c.char} />
         </g>
       ),
     },

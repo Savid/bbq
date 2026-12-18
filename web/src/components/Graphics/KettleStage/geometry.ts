@@ -26,6 +26,8 @@ export interface NoteSpec {
 
 /** The side view's centre line, the rim, and the ground. */
 export const CX = 320;
+/** The side view's scale: 6.55 units a centimetre, off Weber's photos. */
+export const SIDE_UNITS_PER_CM = 6.55;
 export const RIM = 235;
 export const GROUND = 765;
 /** Half the rim's width, and the bowl's depth below it. */

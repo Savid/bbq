@@ -295,10 +295,10 @@ export function snakeLighting(fuel: Fuel): { where: string; wait: string; stuck:
  * be, so they sit on and touch unlit ones. Weber's snake has no top row, so
  * they're heaped on and against one end, some touching the unlit ones.
  */
-export function snakeHead(fuel: Fuel, top: SnakeTop, base: 2 | 3 = 2): string {
+export function snakeHead(fuel: Fuel, top: SnakeTop, base: 2 | 3 = 2, count?: string): string {
   const rest = 'The rest go in your lidded metal ash bucket, and the chimney onto a paver to cool.';
   const wide = base === 3;
-  const head = wide ? fuel.headWide : fuel.head;
+  const head = count ?? (wide ? fuel.headWide : fuel.head);
   if (top === 0) {
     return `Tongs and gloves. Weber’s snake has no top row, so there’s no bare head: heap ${head} lit briquettes on top of the first 3 or 4 briquettes at one end${
       wide ? ', all three rows of them' : ''
