@@ -72,6 +72,7 @@ export type QuestionArt =
   | 'season'
   | 'mustard'
   | 'heat'
+  | 'snake'
   | 'wrap'
   | 'probe'
   | 'probeLeg'
@@ -305,6 +306,17 @@ const RIBS_HEAT: Question = {
   ],
 };
 
+/** A snake three wide, for when two wide runs cold: Heat Beads reckon each bead across adds about 25 °C. */
+const RIBS_BASE: Question = {
+  key: 'base',
+  label: 'Snake base?',
+  art: 'snake',
+  options: [
+    { value: 'two', label: '2 wide', note: 'the usual' },
+    { value: 'three', label: '3 wide', note: 'cold or windy' },
+  ],
+};
+
 const RIBS_WRAP: Question = {
   key: 'wrap',
   label: 'At the stall?',
@@ -330,6 +342,8 @@ interface RibsChoice {
   single: boolean;
   hot: boolean;
   wrap: boolean;
+  /** A snake three wide at the base. */
+  wide: boolean;
 }
 
 const ribsChoice = (answers: Answers): RibsChoice => ({
@@ -337,6 +351,7 @@ const ribsChoice = (answers: Answers): RibsChoice => ({
   single: pick(RIBS_CUT, answers) === 'single',
   hot: pick(RIBS_HEAT, answers) === 'hot',
   wrap: pick(RIBS_WRAP, answers) === 'paper',
+  wide: pick(RIBS_BASE, answers) === 'three',
 });
 
 /**
@@ -373,8 +388,15 @@ function ribsTimes(c: RibsChoice): { from: number; to: number; stall: number; wr
   };
 }
 
-/** Rows on top of the snake's base, for this fuel and heat. */
-const snakeTopOf = (fuel: Fuel, c: RibsChoice): 0 | 1 | 2 => (c.hot ? fuel.snakeTop.hot : fuel.snakeTop.low);
+/**
+ * Rows on top of the snake's base, for this fuel and heat. Three wide, a
+ * snake with a top keeps its pyramid: two on top, each in a dip of the three
+ * below. Weber's own snake stays flat, now three rows side by side.
+ */
+function snakeTopOf(fuel: Fuel, c: RibsChoice): 0 | 1 | 2 {
+  const top = c.hot ? fuel.snakeTop.hot : fuel.snakeTop.low;
+  return c.wide && top > 0 ? 2 : top;
+}
 
 /** 330 → "5:30". */
 const clock = (minutes: number): string => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
@@ -449,7 +471,7 @@ export function ribsDay(
       {
         at: '−1:00',
         title: 'Fire on, settle',
-        text: `${fuel.head} lit ${fuel.beads} on the ${snakeTopOf(fuel, c) ? 'head' : 'end'} of the snake, water pan in, grate and lid on. Up to an hour to settle at ${grill}. ${
+        text: `${c.wide ? fuel.headWide : fuel.head} lit ${fuel.beads} on the ${snakeTopOf(fuel, c) ? 'head' : 'end'} of the snake, water pan in, grate and lid on. Up to an hour to settle at ${grill}. ${
           c.hot
             ? 'The lid vent stays open; steer with the bottom vents, fully open if it sits under 135 °C.'
             : 'Close the lid vent halfway once it holds there.'
@@ -493,7 +515,7 @@ const shortRibs: CookDef = {
         return { ...o, note: `${from}–${to} h` };
       }),
     });
-    return [timed(RIBS_RACK), timed(RIBS_CUT), SEASON, RIBS_MUSTARD, timed(RIBS_HEAT), timed(RIBS_WRAP)];
+    return [timed(RIBS_RACK), timed(RIBS_CUT), SEASON, RIBS_MUSTARD, timed(RIBS_HEAT), RIBS_BASE, timed(RIBS_WRAP)];
   },
   build: (answers, fuel) => {
     const c = ribsChoice(answers);
@@ -560,22 +582,33 @@ const shortRibs: CookDef = {
       burn < 0.42 ? 'about a third of the way' : burn < 0.6 ? 'about half way' : 'about two-thirds of the way';
     // A low snake for 9 hours or more runs two-thirds round: half way gives Heat Beads 6–10 hours.
     // Weber gets 8–12 hours from its own snake half way round, so it never needs to run further at 110–135 °C.
-    const sweep = c.hot ? 270 : !fuel.byCount && t.to >= 9 * 60 ? 240 : 190;
+    // A wide snake burns hotter and so faster along its length: it runs at least two-thirds round, three-quarters
+    // for 9 hours or more.
+    const sweep = c.hot ? 270 : c.wide ? (t.to >= 9 * 60 ? 270 : 240) : !fuel.byCount && t.to >= 9 * 60 ? 240 : 190;
     const top = snakeTopOf(fuel, c);
     const lit = amountOf(fuel, 'snake');
     const light = snakeLighting(fuel);
     const { bead, beads } = fuel;
-    const extent = c.hot ? 'three-quarters' : sweep > 190 ? 'two-thirds' : 'half';
+    const extent = sweep >= 270 ? 'three-quarters' : sweep > 190 ? 'two-thirds' : 'half';
+    const head = c.wide ? fuel.headWide : fuel.head;
+    // Why three wide, in plain words, and what it does on a mild day.
+    const whyWide = `Three wide is for a cold or windy day, or when a two-wide snake ran under ${
+      c.hot ? '135' : '110'
+    } °C at the grate last time: Heat Beads reckon each ${bead} across adds about 25 °C. On a mild day it can run hot, so be ready to ease the bottom vents.`;
     const layout =
       top === 0
-        ? `Round the outside of the charcoal grate, about ${extent} of the way, lay two rows of Weber briquettes side by side, each leaning on the one before at about 45° so the fire runs along them. That’s Weber’s own snake, with no row on top: their briquettes are bigger, and Weber gets 8–12 hours from it.`
-        : `Round the outside of the charcoal grate, about ${extent} of the way, lay a row two ${beads} wide, then ${
-            top === 2
-              ? `a second row two wide on top. Heat Beads reckon each extra ${bead} across adds about 25 °C, and a hotter snake burns faster, so it runs further round`
-              : c.hot
-                ? `a single row on top, each ${bead} sitting in the dip between the two below: one more across than Weber’s own snake, which Heat Beads reckon adds about 25 °C. A hotter snake burns faster, so it runs further round`
-                : `a single row on top, each ${bead} sitting in the dip between the two below`
-          }. Stop the top ${top === 2 ? 'rows' : 'row'} 4 ${beads} short of the start: that bare head is where the lit ${beads} go.`;
+        ? c.wide
+          ? `Round the outside of the charcoal grate, about ${extent} of the way, lay three rows of Weber briquettes side by side, each leaning on the one before at about 45° so the fire runs along them: Weber’s own snake, one row wider. ${whyWide}`
+          : `Round the outside of the charcoal grate, about ${extent} of the way, lay two rows of Weber briquettes side by side, each leaning on the one before at about 45° so the fire runs along them. That’s Weber’s own snake, with no row on top: their briquettes are bigger, and Weber gets 8–12 hours from it.`
+        : c.wide
+          ? `Round the outside of the charcoal grate, about ${extent} of the way, lay a row three ${beads} wide, then a row two wide on top, each ${bead} sitting in a dip between two below: a pyramid, three then two. ${whyWide} Stop the top rows 4 ${beads} short of the start: that bare head is where the lit ${beads} go.`
+          : `Round the outside of the charcoal grate, about ${extent} of the way, lay a row two ${beads} wide, then ${
+              top === 2
+                ? `a second row two wide on top. Heat Beads reckon each extra ${bead} across adds about 25 °C, and a hotter snake burns faster, so it runs further round`
+                : c.hot
+                  ? `a single row on top, each ${bead} sitting in the dip between the two below: one more across than Weber’s own snake, which Heat Beads reckon adds about 25 °C. A hotter snake burns faster, so it runs further round`
+                  : `a single row on top, each ${bead} sitting in the dip between the two below`
+            }. Stop the top ${top === 2 ? 'rows' : 'row'} 4 ${beads} short of the start: that bare head is where the lit ${beads} go.`;
     const paper = 'unwaxed food-grade (pink) butcher paper (foil works if you can’t get it)';
     const done = `start checking once the probe reads about 90 °C. Most are tender at 94–97 °C; some need up to 99 °C. Go by feel: the probe slides in like soft butter in a few spots between the bones${
       c.single ? ', on every rib, as they don’t all finish together' : ''
@@ -615,6 +648,7 @@ const shortRibs: CookDef = {
         c.single ? 'single ribs' : 'whole rack',
         grill,
         c.wrap ? 'wrapped' : 'unwrapped',
+        ...(c.wide ? ['3-wide snake'] : []),
       ].join(' · '),
       readouts: [
         { label: 'Off at', value: '94–97 °C', target: true },
@@ -622,7 +656,7 @@ const shortRibs: CookDef = {
         { label: 'Grill', value: grill },
       ],
       stats: [
-        { label: 'Fuel', value: `snake, 2 wide${top ? ` + ${top} on top` : ''}` },
+        { label: 'Fuel', value: `snake, ${c.wide ? 3 : 2} wide${top ? ` + ${top} on top` : ''}` },
         { label: 'Grill', value: `${grill} at the grate` },
         { label: 'Water pan', value: 'warm water, top up at 3–4 h' },
       ],
@@ -631,7 +665,7 @@ const shortRibs: CookDef = {
         {
           title: 'Build the snake',
           text: `${fuel.snakeBag(sweep > 190)} ${layout}`,
-          change: { coals: 'snake', lit: false, snakeTop: top, sweep },
+          change: { coals: 'snake', lit: false, snakeTop: top, snakeBase: c.wide ? 3 : 2, sweep },
           minutes: 10,
         },
         top === 0
@@ -651,7 +685,7 @@ const shortRibs: CookDef = {
             },
         {
           title: lit.title,
-          text: `A handful struggles to catch, so light about 15 and put only ${fuel.head} on the snake. ${light.where} ${light.wait} ${light.stuck}`,
+          text: `A handful struggles to catch, so light about 15 and put only ${head} on the snake. ${light.where} ${light.wait} ${light.stuck}`,
           change: { chim: 'onLit', mid: true },
           timer: { minutes: fuel.wait, label: `Lighting ${beads}` },
           minutes: season ? snakeWait(fuel) - season.minutes : snakeWait(fuel),
@@ -659,15 +693,16 @@ const shortRibs: CookDef = {
         ...(season ? [season] : []),
         {
           title: top === 0 ? 'Lit briquettes onto the end' : 'Lit beads onto the head',
-          text: snakeHead(fuel, top),
+          text: snakeHead(fuel, top, c.wide ? 3 : 2),
           change: { chim: null, mid: false, burn: 0.07 },
           minutes: 2,
         },
         {
           title: 'Water pan in the middle',
-          text: c.hot
-            ? 'Now the chimney’s out, your enamel tray on the charcoal grate in the middle, half filled with warm water: a full pan holds the heat down.'
-            : 'Now the chimney’s out, your enamel tray on the charcoal grate in the middle, filled with warm water.',
+          text:
+            c.hot || c.wide
+              ? 'Now the chimney’s out, your enamel tray on the charcoal grate in the middle, half filled with warm water: a full pan holds the heat down.'
+              : 'Now the chimney’s out, your enamel tray on the charcoal grate in the middle, filled with warm water.',
           change: { pan: 'water' },
           minutes: 3,
         },
@@ -676,8 +711,10 @@ const shortRibs: CookDef = {
           text: `Grate in, lid on, vents open, and clip a probe at grate level in the centre. Turn the lid vent over the centre, where the ribs will go. Give it up to an hour to settle at ${grill}. ${
             c.hot
               ? 'Leave the lid vent wide open. If it sits under 135 °C, open the bottom vents fully; if it creeps past 150 °C, ease them towards the smoke setting.'
-              : 'Once it’s sitting in that range, close the lid vent halfway. Bottom vents open, or on the smoke setting if it keeps creeping up.'
-          }`,
+              : `Once it’s sitting in that range, close the lid vent halfway. Bottom vents open, or on the smoke setting if it keeps creeping up${
+                  c.wide ? ', as a three-wide snake can on a mild day' : ''
+                }. If it sits under 110 °C, leave the lid vent open too.`
+          } Go by the grate probe, not the lid’s gauge: Weber warn it reads wrong over the coals, and it can sit well above the grate.`,
           change: { grate: true, lid: 'on', burn: 0.1, ...(c.hot ? {} : { lv: 'half' as const }) },
           timer: { minutes: 60, label: 'Settling' },
           minutes: 60,

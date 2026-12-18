@@ -13,6 +13,7 @@ import {
   type CookKey,
 } from './cooks';
 import { FUEL_KEYS, FUELS, type FuelKey } from './fuel';
+import type { KettleState } from './kettle';
 import { MEAT_TEMPS } from './reference';
 
 /** Every set of answers a cook can be given, following questions that depend on earlier answers. */
@@ -88,6 +89,23 @@ describe('cooks', () => {
     expect(titles({ season: 'night' }).filter(t => /rub/i.test(t))).toEqual(['Trim and rub, then the fridge']);
   });
 
+  it('builds a three-wide snake for a cold day without changing the clock', () => {
+    const ribs = (answers: Answers, fuel: FuelKey = 'classic'): Cook => cookFor('short-ribs', answers, fuel);
+    const snake = (answers: Answers, fuel?: FuelKey): KettleState | undefined =>
+      cookStates(ribs(answers, fuel)).find(s => s.coals === 'snake');
+    // Heat Beads: three wide with two on top, a pyramid, run further round than the two-wide snake.
+    expect(snake({ base: 'three' })).toMatchObject({ snakeBase: 3, snakeTop: 2 });
+    expect(snake({ base: 'three' })?.sweep).toBeGreaterThan(snake({})?.sweep ?? 0);
+    expect(snake({})).toMatchObject({ snakeBase: 2, snakeTop: 1 });
+    // Weber's own flat snake stays flat, one row wider.
+    expect(snake({ base: 'three' }, 'weber')).toMatchObject({ snakeBase: 3, snakeTop: 0 });
+    // It's for holding the heat, so the plan doesn't move; more lit beads go on its wider head.
+    expect(ribs({ base: 'three' }).readouts[1]?.value).toBe(ribs({}).readouts[1]?.value);
+    const head = ribs({ base: 'three' }).steps.find(s => s.title === 'Lit beads onto the head')?.text;
+    expect(head).toContain('Pile 9–12 lit beads');
+    expect(ribs({ base: 'three' }).steps.find(s => s.title === 'Build the snake')?.text).toContain('cold or windy day');
+  });
+
   it('takes each short-rib shortcut off the clock, and the drawings follow it', () => {
     const onGrill = (answers: Answers): string | undefined => cookFor('short-ribs', answers).readouts[1]?.value;
     // Weber AU's 8–10 hours low and unwrapped; 135–150 °C saves about an hour (Franklin's 8–9 at 140 °C); all three
@@ -106,8 +124,10 @@ describe('cooks', () => {
       expect(`${cooking / 60} h`).toBe(ribs.readouts[1]?.value.replace(/^\d+–/, ''));
 
       const states = cookStates(ribs);
-      // Two wide, with a row on top, or two for 135–150 °C.
-      expect(Math.max(...states.map(s => (s.coals === 'snake' ? s.snakeTop : 0)))).toBe(answers.heat === 'hot' ? 2 : 1);
+      // Two wide, with a row on top, or two for 135–150 °C; three wide always has two on top.
+      expect(Math.max(...states.map(s => (s.coals === 'snake' ? s.snakeTop : 0)))).toBe(
+        answers.heat === 'hot' || answers.base === 'three' ? 2 : 1
+      );
       expect(states[on]?.lv).toBe(answers.heat === 'hot' ? 'open' : 'half');
       // The bark needs at least 3 hours before it's wrapped.
       const wrapAt = ribs.steps

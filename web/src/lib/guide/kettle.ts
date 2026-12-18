@@ -14,6 +14,8 @@ export interface KettleState {
   burn: number;
   /** Rows on top of the snake's two-wide base: none for Weber's own snake, two for 135–150 °C. */
   snakeTop: 0 | 1 | 2;
+  /** Beads across the snake's base: two, or three for a cold or windy day. */
+  snakeBase: 2 | 3;
   /** Bigger briquettes than Heat Beads Classic: Heat Beads Competition and Weber's. */
   big: boolean;
   /** How far round the snake runs, in degrees. */
@@ -82,6 +84,7 @@ export const BASE: KettleState = {
   lit: true,
   burn: 0,
   snakeTop: 1,
+  snakeBase: 2,
   big: false,
   sweep: 190,
   chunks: false,

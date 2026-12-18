@@ -567,12 +567,43 @@ function Butter({ t }: { t: number }): JSX.Element {
   );
 }
 
+/**
+ * The snake end on: two beads with one in the dip on top, widening to three
+ * with two on top. The third bead and the second on top fade in as they slide over.
+ */
+function Snake({ t }: { t: number }): JSX.Element {
+  const r = 3.4;
+  const bead = (x: number, y: number, opacity?: number): JSX.Element => (
+    <circle
+      key={`${n(x)}-${y}`}
+      cx={n(x)}
+      cy={y}
+      r={r}
+      opacity={opacity === undefined ? undefined : n(opacity)}
+      {...ink}
+      className="fill-art-fill-strong stroke-art-ink"
+    />
+  );
+  const third = cue(t, 0.2, 0.8);
+  return (
+    <>
+      <path d="M14 22.6H50" {...ink} className="stroke-art-ink-soft" />
+      {bead(lerp(28.6, 25.2, t), 19)}
+      {bead(lerp(35.4, 32, t), 19)}
+      {bead(38.8, 19, third)}
+      {bead(lerp(32, 28.6, t), 13.2)}
+      {bead(35.4, 13.2, third)}
+    </>
+  );
+}
+
 const DRAWINGS: Record<Art, (props: { t: number }) => JSX.Element> = {
   rack: Rack,
   cut: Cut,
   season: Season,
   mustard: Mustard,
   heat: Heat,
+  snake: Snake,
   wrap: Wrap,
   probe: Probe,
   probeLeg: ({ t }) => <Probe t={t} from={80} to={85} />,

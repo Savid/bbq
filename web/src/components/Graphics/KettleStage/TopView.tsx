@@ -325,14 +325,16 @@ function Snake({ s, burn }: { s: KettleState; burn: number }): JSX.Element {
   // The same spacing however far round it runs; bigger briquettes, fewer of them.
   const count = Math.round((SNAKE_COUNT * sweep) / SNAKE_SWEEP / scale);
   const coals: ReactNode[] = [];
-  for (const r of [147, 170]) {
+  // Two rows round the edge, or three for a wide snake, with its top rows in the dips between them.
+  const wide = s.snakeBase === 3;
+  for (const r of wide ? [138, 157, 176] : [147, 170]) {
     for (let i = 0; i < count; i++) {
       const [x, y] = polar(SNAKE_START - (i * sweep) / (count - 1), r);
       coals.push(<Coal key={`${r}-${i}`} x={x} y={y} r={10 * scale} look={snakeLook(i / (count - 1), burn)} />);
     }
   }
   // The rows on top: none for Weber's own snake, one, or two for a hotter one.
-  const tops = s.snakeTop === 2 ? [151, 166] : s.snakeTop === 1 ? [158.5] : [];
+  const tops = s.snakeTop === 2 ? (wide ? [147.5, 166.5] : [151, 166]) : s.snakeTop === 1 ? [158.5] : [];
   for (const r of tops) {
     for (let i = BARE_HEAD; i < count; i++) {
       const [x, y] = polar(SNAKE_START - ((i + 0.5) * sweep) / (count - 1), r);

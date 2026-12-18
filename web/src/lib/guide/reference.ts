@@ -710,6 +710,11 @@ export const SOURCES: readonly { name: string; href: string }[] = [
     href: 'https://www.simplymeatsmoking.com/charcoal-smoker/step-by-step-guide-to-mastering-the-charcoal-snake-method',
   },
   { name: 'Go Shindig: snake method', href: 'https://goshindig.com/snake-method/' },
+  {
+    name: 'Barbecue Bible: testing the snake method',
+    href: 'https://barbecuebible.com/2020/06/09/testing-the-snake-method',
+  },
+  { name: 'Barbecue FAQ: charcoal snake arrangements', href: 'https://barbecuefaq.com/charcoal-snake-method' },
   { name: 'Perth BBQ School: snake method', href: 'https://perthbbqschool.com/how-to-the-snake-method' },
   { name: 'BBQ Revolt: mustard on ribs', href: 'https://bbqrevolt.com/guides/why-do-you-put-mustard-on-ribs' },
   { name: 'BBQ Revolt: mustard or oil binder', href: 'https://bbqrevolt.com/guides/mustard-vs-oil-binder-for-ribs' },

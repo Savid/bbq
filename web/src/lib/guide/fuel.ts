@@ -44,6 +44,8 @@ export interface Fuel {
   big: boolean;
   /** How many lit ones go on the head of a snake: Heat Beads' six or so, Weber's 8–10. */
   head: string;
+  /** The same for a snake three wide, whose head is half as wide again. */
+  headWide: string;
   /** The snake's top rows: for 110–135 °C, and for 135–150 °C. */
   snakeTop: { low: SnakeTop; hot: SnakeTop };
   /** What its maker says about it, in a sentence. */
@@ -68,6 +70,7 @@ export const FUELS: Readonly<Record<FuelKey, Fuel>> = {
     byCount: false,
     big: false,
     head: '6–8',
+    headWide: '9–12',
     snakeTop: HEAT_BEADS_SNAKE,
     about: 'Heat Beads’ all-rounder, and their pick for the snake: even briquettes make an even fuse. 5+ hours a load.',
     snakeBag: long =>
@@ -86,6 +89,7 @@ export const FUELS: Readonly<Record<FuelKey, Fuel>> = {
     byCount: false,
     big: true,
     head: '6–8',
+    headWide: '9–12',
     snakeTop: HEAT_BEADS_SNAKE,
     about:
       'Heat Beads’ pick for low and slow: a bigger briquette, steady heat for 5+ hours and very little ash. Being bigger, it takes about 40 minutes to light.',
@@ -105,6 +109,7 @@ export const FUELS: Readonly<Record<FuelKey, Fuel>> = {
     byCount: false,
     big: false,
     head: '6–8',
+    headWide: '9–12',
     snakeTop: HEAT_BEADS_SNAKE,
     about:
       'Briquettes of pure wood charcoal: lump flavour in an even shape that builds an even fuse. 5+ hours a load, 30–40 minutes to light.',
@@ -126,6 +131,7 @@ export const FUELS: Readonly<Record<FuelKey, Fuel>> = {
     byCount: true,
     big: true,
     head: '8–10',
+    headWide: '12–15',
     snakeTop: { low: 0, hot: 1 },
     about:
       'Weber’s own, counted rather than weighed: they’re bigger than Heat Beads, so a chimney holds fewer. 20–25 minutes to light in a chimney.',
@@ -289,13 +295,19 @@ export function snakeLighting(fuel: Fuel): { where: string; wait: string; stuck:
  * be, so they sit on and touch unlit ones. Weber's snake has no top row, so
  * they're heaped on and against one end, some touching the unlit ones.
  */
-export function snakeHead(fuel: Fuel, top: SnakeTop): string {
+export function snakeHead(fuel: Fuel, top: SnakeTop, base: 2 | 3 = 2): string {
   const rest = 'The rest go in your lidded metal ash bucket, and the chimney onto a paver to cool.';
+  const wide = base === 3;
+  const head = wide ? fuel.headWide : fuel.head;
   if (top === 0) {
-    return `Tongs and gloves. Weber’s snake has no top row, so there’s no bare head: heap ${fuel.head} lit briquettes on top of the first 3 or 4 briquettes at one end, and lean a couple against the end itself, so every lit one sits on or touches an unlit one. The fire creeps along the snake from there. ${rest}`;
+    return `Tongs and gloves. Weber’s snake has no top row, so there’s no bare head: heap ${head} lit briquettes on top of the first 3 or 4 briquettes at one end${
+      wide ? ', all three rows of them' : ''
+    }, and lean a couple against the end itself, so every lit one sits on or touches an unlit one. The fire creeps along the snake from there. ${rest}`;
   }
   const rows = top === 2 ? 'the two top rows' : 'the top row';
-  return `Tongs and gloves. The 4 bare ${fuel.beads} at the start, with no top row on them, are the launching pad. Pile ${fuel.head} lit ${fuel.beads} on top of those 4, filling the gap where ${rows} would be, and push the last one up hard against the first ${fuel.bead} of ${rows}. On top, not just against the end: sitting on and touching unlit ${fuel.beads} is what lets the fire climb onto the snake and creep along it. ${rest}`;
+  return `Tongs and gloves. The ${wide ? '4 bare rows of 3' : '4 bare'} ${fuel.beads} at the start, with no top row on them, are the launching pad. Pile ${head} lit ${fuel.beads} on top of those ${
+    wide ? '12, a few more than a two-wide snake because the head is half as wide again' : '4'
+  }, filling the gap where ${rows} would be, and push the last ones up hard against the first ${fuel.beads} of ${rows}. On top, not just against the end: sitting on and touching unlit ${fuel.beads} is what lets the fire climb onto the snake and creep along it. ${rest}`;
 }
 
 /** Minutes the run sheet gives a snake's start: the fuel's time, and 10 more for a small batch. */

@@ -178,7 +178,15 @@ function BigChunk({ x, y }: { x: number; y: number }): JSX.Element {
  * on that; and along the snake, the bare head where the fire starts, then
  * chunks sitting in the dips of the top row, a gap apart.
  */
-function ChunkCloseUp({ top, big }: { top: KettleState['snakeTop']; big: boolean }): JSX.Element {
+function ChunkCloseUp({
+  top,
+  base,
+  big,
+}: {
+  top: KettleState['snakeTop'];
+  base: KettleState['snakeBase'];
+  big: boolean;
+}): JSX.Element {
   const r = big ? 13 : 12;
   // With no top row the chunks sit in the groove of the two below.
   const dy = top === 0 ? 22 : 0;
@@ -196,8 +204,14 @@ function ChunkCloseUp({ top, big }: { top: KettleState['snakeTop']; big: boolean
       <text x="22" y="66" fontSize={15} dominantBaseline="middle" className="fill-muted font-mono">
         Close-up
       </text>
-      <Coal x={52} y={182} r={r} look="unlit" />
-      <Coal x={76} y={182} r={r} look="unlit" />
+      {base === 3 ? (
+        [40, 64, 88].map(x => <Coal key={x} x={x} y={182} r={r} look="unlit" />)
+      ) : (
+        <>
+          <Coal x={52} y={182} r={r} look="unlit" />
+          <Coal x={76} y={182} r={r} look="unlit" />
+        </>
+      )}
       {top === 2 && (
         <>
           <Coal x={52} y={160} r={r} look="unlit" />
@@ -244,8 +258,21 @@ const headX = (i: number): number => HEAD_X0 + i * HEAD_STEP;
  * Weber's two rows with nothing on top, heaped on and against the end. An
  * arrow shows which way the fire then travels.
  */
-function LitCloseUp({ top, big, paint }: { top: KettleState['snakeTop']; big: boolean; paint: Paint }): JSX.Element {
-  const r = big ? 11 : 10;
+function LitCloseUp({
+  top,
+  base,
+  big,
+  paint,
+}: {
+  top: KettleState['snakeTop'];
+  base: KettleState['snakeBase'];
+  big: boolean;
+  paint: Paint;
+}): JSX.Element {
+  const wide = base === 3;
+  // From above, two rows side by side, or three a little smaller to fit the box.
+  const r = (big ? 11 : 10) * (wide ? 0.85 : 1);
+  const rows = wide ? [183, 200, 217] : [186, 208];
   const along = Array.from({ length: HEAD_N }, (_, i) => i);
   // Where the unlit top row starts: after the 4 bare beads, sitting in the dips of the row below.
   const tops = top > 0 ? along.slice(BARE, -1) : [];
@@ -268,14 +295,13 @@ function LitCloseUp({ top, big, paint }: { top: KettleState['snakeTop']; big: bo
           lit('se0', headX(-1), 146),
           lit('se1', headX(-1), 127),
         ];
-  const aboveTop = top === 2 ? [190, 204] : top === 1 ? [197] : [];
+  const aboveTop = top === 2 ? (wide ? [191.5, 208.5] : [190, 204]) : top === 1 ? [197] : [];
   const aboveLit =
     top > 0
       ? [0, 1, 2, 3].flatMap(i => aboveTop.map(y => lit(`al${i}-${y}`, headX(i) + 11, y, top === 2 ? r * 0.8 : r)))
       : [
-          ...[0, 1, 2].map(i => lit(`al${i}`, headX(i) + 11, 197)),
-          lit('ae0', headX(-1), 186),
-          lit('ae1', headX(-1), 208),
+          ...[0, 1, 2].flatMap(i => (wide ? [191.5, 208.5] : [197]).map(y => lit(`al${i}-${y}`, headX(i) + 11, y))),
+          ...rows.map(y => lit(`ae${y}`, headX(-1), y)),
         ];
   // Drawn a third bigger than the chunk close-up, over the top of the bowl: this is the step that has to be clear.
   return (
@@ -303,8 +329,8 @@ function LitCloseUp({ top, big, paint }: { top: KettleState['snakeTop']; big: bo
       {along.map(i => unlit(`sb${i}`, headX(i), 146))}
       {tops.map(i => unlit(`st${i}`, headX(i) + 11, 127))}
       {sideLit}
-      {/* From above: the two rows side by side, the top row over the dip between them, and the lit pile. */}
-      {along.flatMap(i => [unlit(`ab${i}`, headX(i), 186), unlit(`ac${i}`, headX(i), 208)])}
+      {/* From above: the rows side by side, the top rows over the dips between them, and the lit pile. */}
+      {along.flatMap(i => rows.map(y => unlit(`ab${i}-${y}`, headX(i), y)))}
       {tops.flatMap(i => aboveTop.map(y => unlit(`at${i}-${y}`, headX(i) + 11, y, top === 2 ? r * 0.8 : r * 0.9)))}
       {aboveLit}
       <path d="M262 96H408" strokeWidth={1.4} markerEnd={paint('arrow')} className="fill-none stroke-art-ink" />
@@ -315,7 +341,14 @@ function LitCloseUp({ top, big, paint }: { top: KettleState['snakeTop']; big: bo
         y={84}
         size={16}
       />
-      {top > 0 && <Note text="4 bare beads under them" x={166} y={168} size={13} />}
+      {top > 0 && (
+        <Note
+          text={wide ? '4 bare rows of 3 under them' : '4 bare beads under them'}
+          x={wide ? 176 : 166}
+          y={168}
+          size={13}
+        />
+      )}
     </g>
   );
 }
@@ -401,16 +434,19 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
     coals = s.coals === 'b2' ? [basket(176), basket(364)] : basket(176);
   }
   if (s.coals === 'snake') {
-    // End-on: the head (left) has no top row; the tail (right) is two wide with its top rows on.
+    // End-on: the head (left) has no top row; the tail (right) is two or three wide with its top rows on.
     const head = snakeLook(0.1, c.burn);
     const tail = snakeLook(0.98, c.burn);
     const up = 325 - r * 1.9;
+    const wide = s.snakeBase === 3;
     coals = (
       <>
-        <Coal x={182} y={325} r={r} look={head} />
-        <Coal x={202} y={325} r={r} look={head} />
-        <Coal x={438} y={325} r={r} look={tail} />
-        <Coal x={458} y={325} r={r} look={tail} />
+        {wide && <Coal x={172} y={325} r={r} look={head} />}
+        <Coal x={wide ? 192 : 182} y={325} r={r} look={head} />
+        <Coal x={wide ? 212 : 202} y={325} r={r} look={head} />
+        {wide && <Coal x={428} y={325} r={r} look={tail} />}
+        <Coal x={wide ? 448 : 438} y={325} r={r} look={tail} />
+        <Coal x={wide ? 468 : 458} y={325} r={r} look={tail} />
         {s.snakeTop === 2 && (
           <>
             <Coal x={438} y={up} r={r} look={tail} />
@@ -473,7 +509,7 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
       // While the snake is set up, before the grate hides it or a chimney stands in the way.
       id: 'closeup',
       key: s.coals === 'snake' && s.chunks && s.burn <= 0 && !s.grate && !s.chim ? 'closeup:1' : '',
-      node: <ChunkCloseUp top={s.snakeTop} big={s.big} />,
+      node: <ChunkCloseUp top={s.snakeTop} base={s.snakeBase} big={s.big} />,
     },
     { id: 'stand', key: 'stand:1', node: <Undercarriage handle={270 + 50 * c.vents} part="stand" /> },
     {
@@ -588,7 +624,7 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
       // While the lit beads go on the snake, before the water pan and grate go in: over the bowl, so drawn last.
       id: 'litcloseup',
       key: s.coals === 'snake' && s.burn > 0 && !s.pan && !s.grate && !s.chim ? 'litcloseup:1' : '',
-      node: <LitCloseUp top={s.snakeTop} big={s.big} paint={paint} />,
+      node: <LitCloseUp top={s.snakeTop} base={s.snakeBase} big={s.big} paint={paint} />,
     },
   ];
 }
