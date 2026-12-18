@@ -306,14 +306,20 @@ const RIBS_HEAT: Question = {
   ],
 };
 
-/** A snake three wide, for when two wide runs cold: Heat Beads reckon each bead across adds about 25 °C. */
+/**
+ * How wide the snake's base is. Three wide is the default: build big and
+ * throttle down with the bottom vents, since a fire that runs hot can be
+ * choked down but one that runs cold needs more lit fuel. Heat Beads reckon
+ * each bead across adds about 25 °C. Two wide is for a mild, still day.
+ */
 const RIBS_BASE: Question = {
   key: 'base',
   label: 'Snake base?',
   art: 'snake',
+  initial: 'three',
   options: [
-    { value: 'two', label: '2 wide', note: 'the usual' },
-    { value: 'three', label: '3 wide', note: 'cold or windy' },
+    { value: 'two', label: '2 wide', note: 'mild, still day' },
+    { value: 'three', label: '3 wide', note: 'start big' },
   ],
 };
 
@@ -472,9 +478,13 @@ export function ribsDay(
         at: '−1:00',
         title: 'Fire on, settle',
         text: `${c.wide ? fuel.headWide : fuel.head} lit ${fuel.beads} on the ${snakeTopOf(fuel, c) ? 'head' : 'end'} of the snake, water pan in, grate and lid on. Up to an hour to settle at ${grill}. ${
-          c.hot
-            ? 'The lid vent stays open; steer with the bottom vents, fully open if it sits under 135 °C.'
-            : 'Close the lid vent halfway once it holds there.'
+          c.wide
+            ? `Start big, then throttle down: bottom vents a little towards smoke, 15 minutes between changes, the lid vent ${
+                c.hot ? 'wide open' : 'half open'
+              }.`
+            : c.hot
+              ? 'The lid vent stays open; steer with the bottom vents, fully open if it sits under 135 °C.'
+              : 'Close the lid vent halfway once it holds there.'
         }`,
       },
       {
@@ -591,15 +601,16 @@ const shortRibs: CookDef = {
     const { bead, beads } = fuel;
     const extent = sweep >= 270 ? 'three-quarters' : sweep > 190 ? 'two-thirds' : 'half';
     const head = c.wide ? fuel.headWide : fuel.head;
-    // Why three wide, in plain words, and what it does on a mild day.
-    const whyWide = `Three wide is for a cold or windy day, or when a two-wide snake ran under ${
+    // Why three wide, in plain words: start big, throttle down.
+    const whyWide = `Start big and throttle down: Heat Beads reckon each ${bead} across adds about 25 °C, so this snake has heat to spare, and you bring it down with the bottom vents. It’s far easier to choke a fire down than to build heat back up, which takes more lit ${beads} through the grate.`;
+    const whyNarrow = ` Two wide suits a mild, still day; on a cold or windy one it can sit under ${
       c.hot ? '135' : '110'
-    } °C at the grate last time: Heat Beads reckon each ${bead} across adds about 25 °C. On a mild day it can run hot, so be ready to ease the bottom vents.`;
+    } °C at the grate with the vents wide open, and only more lit ${beads} will fix it.`;
     const layout =
       top === 0
         ? c.wide
           ? `Round the outside of the charcoal grate, about ${extent} of the way, lay three rows of Weber briquettes side by side, each leaning on the one before at about 45° so the fire runs along them: Weber’s own snake, one row wider. ${whyWide}`
-          : `Round the outside of the charcoal grate, about ${extent} of the way, lay two rows of Weber briquettes side by side, each leaning on the one before at about 45° so the fire runs along them. That’s Weber’s own snake, with no row on top: their briquettes are bigger, and Weber gets 8–12 hours from it.`
+          : `Round the outside of the charcoal grate, about ${extent} of the way, lay two rows of Weber briquettes side by side, each leaning on the one before at about 45° so the fire runs along them. That’s Weber’s own snake, with no row on top: their briquettes are bigger, and Weber gets 8–12 hours from it.${whyNarrow}`
         : c.wide
           ? `Round the outside of the charcoal grate, about ${extent} of the way, lay a row three ${beads} wide, then a row two wide on top, each ${bead} sitting in a dip between two below: a pyramid, three then two. ${whyWide} Stop the top rows 4 ${beads} short of the start: that bare head is where the lit ${beads} go.`
           : `Round the outside of the charcoal grate, about ${extent} of the way, lay a row two ${beads} wide, then ${
@@ -608,7 +619,7 @@ const shortRibs: CookDef = {
                 : c.hot
                   ? `a single row on top, each ${bead} sitting in the dip between the two below: one more across than Weber’s own snake, which Heat Beads reckon adds about 25 °C. A hotter snake burns faster, so it runs further round`
                   : `a single row on top, each ${bead} sitting in the dip between the two below`
-            }. Stop the top ${top === 2 ? 'rows' : 'row'} 4 ${beads} short of the start: that bare head is where the lit ${beads} go.`;
+            }. Stop the top ${top === 2 ? 'rows' : 'row'} 4 ${beads} short of the start: that bare head is where the lit ${beads} go.${whyNarrow}`;
     const paper = 'unwaxed food-grade (pink) butcher paper (foil works if you can’t get it)';
     const done = `start checking once the probe reads about 90 °C. Most are tender at 94–97 °C; some need up to 99 °C. Go by feel: the probe slides in like soft butter in a few spots between the bones${
       c.single ? ', on every rib, as they don’t all finish together' : ''
@@ -707,15 +718,23 @@ const shortRibs: CookDef = {
           minutes: 3,
         },
         {
-          title: 'Let it settle',
-          text: `Grate in, lid on, vents open, and clip a probe at grate level in the centre. Turn the lid vent over the centre, where the ribs will go. Give it up to an hour to settle at ${grill}. ${
-            c.hot
-              ? 'Leave the lid vent wide open. If it sits under 135 °C, open the bottom vents fully; if it creeps past 150 °C, ease them towards the smoke setting.'
-              : `Once it’s sitting in that range, close the lid vent halfway. Bottom vents open, or on the smoke setting if it keeps creeping up${
-                  c.wide ? ', as a three-wide snake can on a mild day' : ''
-                }. If it sits under 110 °C, leave the lid vent open too.`
-          } Go by the grate probe, not the lid’s gauge: Weber warn it reads wrong over the coals, and it can sit well above the grate.`,
-          change: { grate: true, lid: 'on', burn: 0.1, ...(c.hot ? {} : { lv: 'half' as const }) },
+          title: c.wide ? 'Let it settle, then throttle down' : 'Let it settle',
+          text: `Grate in, lid on, vents open, and clip a probe at grate level in the centre. Turn the lid vent over the centre, where the ribs will go. Give it up to an hour to settle at ${grill}, going by the grate probe, not the lid’s gauge: Weber warn it reads wrong over the coals, and it can sit well above the grate. ${
+            c.wide
+              ? `Then bring it down. As the grate nears ${c.hot ? '150' : '135'} °C, ${
+                  c.hot ? 'leave the lid vent wide open and' : 'close the lid vent halfway, as Weber do, and'
+                } move the bottom vents a little towards the smoke setting with the One-Touch handle. Wait 15 minutes before the next change: a kettle takes that long to settle. Keep the lid vent at least half open all cook so the smoke stays clean, and never shut either vent. Hot early is normal: the fresh head flares, then calms as the water warms. Still well over after two changes? Lift a lit ${bead} or two off the head into the ash bucket.`
+              : c.hot
+                ? 'Leave the lid vent wide open. If it sits under 135 °C, open the bottom vents fully; if it creeps past 150 °C, ease them towards the smoke setting.'
+                : `Once it’s sitting in that range, close the lid vent halfway. Bottom vents open, or a little towards the smoke setting if it keeps creeping up. If it sits under 110 °C, leave the lid vent open too; if it still won’t come up, only more lit ${beads} will fix it.`
+          }`,
+          change: {
+            grate: true,
+            lid: 'on',
+            burn: 0.1,
+            ...(c.hot ? {} : { lv: 'half' as const }),
+            ...(c.wide ? { vents: 'smoke' as const } : {}),
+          },
           timer: { minutes: 60, label: 'Settling' },
           minutes: 60,
           grill,
@@ -728,7 +747,11 @@ const shortRibs: CookDef = {
               : 'Bone side down in the centre over the water'
           }. Shield any end that hangs over the snake with foil. Push a meat probe in from the side into the thickest meat of ${
             c.single ? 'the biggest rib' : 'the middle rib'
-          }, not touching bone or a seam of fat. Check the grate in 15 minutes: small vent changes, then wait.`,
+          }, not touching bone or a seam of fat. Check the grate in 15 minutes: ${
+            c.wide
+              ? 'too hot, close the bottom vents a little more; too cool, open them a little. One change, then wait 15 minutes'
+              : 'small vent changes, then wait'
+          }.`,
           change: { food: c.single ? 'ribsCut' : 'ribs', burn: burnAt(0) },
           timer: { minutes: 15, label: 'Vent check' },
           minutes: 15,

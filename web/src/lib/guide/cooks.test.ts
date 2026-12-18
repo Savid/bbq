@@ -89,21 +89,29 @@ describe('cooks', () => {
     expect(titles({ season: 'night' }).filter(t => /rub/i.test(t))).toEqual(['Trim and rub, then the fridge']);
   });
 
-  it('builds a three-wide snake for a cold day without changing the clock', () => {
+  it('starts big with a three-wide snake, two wide kept for a mild day, without changing the clock', () => {
     const ribs = (answers: Answers, fuel: FuelKey = 'classic'): Cook => cookFor('short-ribs', answers, fuel);
     const snake = (answers: Answers, fuel?: FuelKey): KettleState | undefined =>
       cookStates(ribs(answers, fuel)).find(s => s.coals === 'snake');
     // Heat Beads: three wide with two on top, a pyramid, run further round than the two-wide snake.
     expect(snake({ base: 'three' })).toMatchObject({ snakeBase: 3, snakeTop: 2 });
-    expect(snake({ base: 'three' })?.sweep).toBeGreaterThan(snake({})?.sweep ?? 0);
-    expect(snake({})).toMatchObject({ snakeBase: 2, snakeTop: 1 });
+    expect(snake({})).toMatchObject({ snakeBase: 3, snakeTop: 2 });
+    expect(snake({ base: 'three', wrap: 'none' })?.sweep).toBeGreaterThan(
+      snake({ base: 'two', wrap: 'none' })?.sweep ?? 0
+    );
+    expect(snake({ base: 'two' })).toMatchObject({ snakeBase: 2, snakeTop: 1 });
     // Weber's own flat snake stays flat, one row wider.
     expect(snake({ base: 'three' }, 'weber')).toMatchObject({ snakeBase: 3, snakeTop: 0 });
     // It's for holding the heat, so the plan doesn't move; more lit beads go on its wider head.
-    expect(ribs({ base: 'three' }).readouts[1]?.value).toBe(ribs({}).readouts[1]?.value);
+    expect(ribs({ base: 'three' }).readouts[1]?.value).toBe(ribs({ base: 'two' }).readouts[1]?.value);
     const head = ribs({ base: 'three' }).steps.find(s => s.title === 'Lit beads onto the head')?.text;
     expect(head).toContain('Pile 9–12 lit beads');
-    expect(ribs({ base: 'three' }).steps.find(s => s.title === 'Build the snake')?.text).toContain('cold or windy day');
+    expect(ribs({}).steps.find(s => s.title === 'Build the snake')?.text).toContain('Start big and throttle down');
+    // It's brought down with the bottom vents, the lid vent left at least half open.
+    const settle = ribs({}).steps.findIndex(s => s.title === 'Let it settle, then throttle down');
+    expect(cookStates(ribs({}))[settle]).toMatchObject({ vents: 'smoke', lv: 'half' });
+    expect(ribs({}).steps[settle]?.text).toContain('Wait 15 minutes before the next change');
+    expect(cookStates(ribs({ heat: 'hot' }))[settle]).toMatchObject({ vents: 'smoke', lv: 'open' });
   });
 
   it('takes each short-rib shortcut off the clock, and the drawings follow it', () => {
@@ -144,14 +152,18 @@ describe('cooks', () => {
 
   it('builds each fuel its own snake, lit by its own count', () => {
     const top = (fuel: FuelKey, heat: string): number =>
-      Math.max(...cookStates(cookFor('short-ribs', { heat }, fuel)).map(s => (s.coals === 'snake' ? s.snakeTop : 0)));
+      Math.max(
+        ...cookStates(cookFor('short-ribs', { heat, base: 'two' }, fuel)).map(s =>
+          s.coals === 'snake' ? s.snakeTop : 0
+        )
+      );
     // Weber's own snake is two rows with nothing on top; Heat Beads put one on top, and one more bead across is
     // about 25 °C hotter.
     expect([top('weber', 'low'), top('weber', 'hot')]).toEqual([0, 1]);
     expect([top('competition', 'low'), top('competition', 'hot')]).toEqual([1, 2]);
     // A handful won't catch in a chimney: about 15 are lit on the charcoal grate, clear of the snake, and only the
     // makers' count goes on the head.
-    const weber = cookFor('short-ribs', {}, 'weber');
+    const weber = cookFor('short-ribs', { base: 'two' }, 'weber');
     const lighting = weber.steps.find(s => s.title === 'Light about 15 briquettes');
     expect(lighting?.text).toContain('2 firelighters');
     expect(lighting?.text).toContain('middle of the charcoal grate');
@@ -160,9 +172,9 @@ describe('cooks', () => {
     expect(weber.steps.find(s => s.title === 'Lit briquettes onto the end')?.text).toContain(
       'heap 8–10 lit briquettes on top of the first 3 or 4 briquettes'
     );
-    expect(cookFor('short-ribs', {}, 'classic').steps.find(s => s.title === 'Lit beads onto the head')?.text).toContain(
-      'Pile 6–8 lit beads on top of those 4, filling the gap where the top row would be'
-    );
+    expect(
+      cookFor('short-ribs', { base: 'two' }, 'classic').steps.find(s => s.title === 'Lit beads onto the head')?.text
+    ).toContain('Pile 6–8 lit beads on top of those 4, filling the gap where the top row would be');
     // The Light it page lights Weber's own snake too.
     const lightWeber = cookFor('light', { for: 'snake' }, 'weber');
     expect(cookStates(lightWeber).at(-1)?.snakeTop).toBe(0);
@@ -206,7 +218,7 @@ describe('cooks', () => {
       'prep: Pat dry, then the rub',
       'fire: Lit beads onto the head',
       'pan: Water pan in the middle',
-      'lid: Let it settle',
+      'lid: Let it settle, then throttle down',
       'food: Ribs on',
       'wait: Hands off, then top up',
       'wrap: Wait for the bark, then wrap',

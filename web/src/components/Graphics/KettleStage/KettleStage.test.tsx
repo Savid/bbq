@@ -24,15 +24,16 @@ describe('KettleStage', () => {
     const { rerender } = render(<KettleStage state={ribs[at('Build the snake')]!} />);
     expect(side()).not.toHaveTextContent('On the top row');
     rerender(<KettleStage state={ribs[at('Cherry chunks on the top row')]!} />);
-    expect(side()).toHaveTextContent('On the top row5 cmEnd onBare head');
-    rerender(<KettleStage state={ribs[at('Let it settle')]!} />);
+    expect(side()).toHaveTextContent('On the top rows5 cmEnd onBare head');
+    rerender(<KettleStage state={ribs[at('Let it settle, then throttle down')]!} />);
     expect(side()).not.toHaveTextContent('Close-up');
   });
 
   it('shows where the lit beads go: on the bare head, or on and against Weber’s end', () => {
     const side = (): HTMLElement => screen.getByRole('group', { name: 'Side cutaway' });
     const { rerender } = render(<KettleStage state={ribs[at('Lit beads onto the head')]!} />);
-    expect(side()).toHaveTextContent('Fire travelsLit, on the bare head4 bare beads under them');
+    // The default snake is three wide, so its head is 4 bare rows of 3.
+    expect(side()).toHaveTextContent('Fire travelsLit, on the bare head4 bare rows of 3 under them');
     const weber = cookFor('short-ribs', {}, 'weber');
     const onEnd = weber.steps.findIndex(s => s.title === 'Lit briquettes onto the end');
     rerender(<KettleStage state={cookStates(weber)[onEnd]!} />);

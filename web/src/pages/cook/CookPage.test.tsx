@@ -117,7 +117,7 @@ describe('CookPage', () => {
     fireEvent.click(screen.getByRole('radio', { name: /^135–150 °C/ }));
     expect(readout('On the grill')).toBe('6–8 h');
     expect(readout('Grill')).toBe('135–150 °C');
-    expect(screen.getByText('snake, 2 wide + 2 on top')).toBeInTheDocument();
+    expect(screen.getByText('snake, 3 wide + 2 on top')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Over about 8 hours/ })).toBeInTheDocument();
   });
 
@@ -126,9 +126,9 @@ describe('CookPage', () => {
     expect(screen.getByRole('radio', { name: /^Classic/ })).toBeChecked();
     expect(screen.getByRole('button', { name: /Light about 15 beads/ })).toBeInTheDocument();
 
-    // Weber's own snake is two rows with nothing on top, lit with its own count.
+    // Weber's own snake has nothing on top, here three rows wide, lit with its own count.
     fireEvent.click(screen.getByRole('radio', { name: /^Weber/ }));
-    expect(screen.getByText('snake, 2 wide')).toBeInTheDocument();
+    expect(screen.getByText('snake, 3 wide')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Light about 15 briquettes/ })).toBeInTheDocument();
     unmount();
 

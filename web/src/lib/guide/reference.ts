@@ -715,6 +715,18 @@ export const SOURCES: readonly { name: string; href: string }[] = [
     href: 'https://barbecuebible.com/2020/06/09/testing-the-snake-method',
   },
   { name: 'Barbecue FAQ: charcoal snake arrangements', href: 'https://barbecuefaq.com/charcoal-snake-method' },
+  {
+    name: 'Kettle Pitmaster BBQ: vent settings',
+    href: 'https://www.kettlepitmasterbbq.com/Charcoal-Amounts-and-Vent-Settings-for-a-Weber-Kettle-Grill.html',
+  },
+  {
+    name: 'The MeatStick: smoking on a Weber kettle',
+    href: 'https://themeatstick.com/blogs/tips-recipes/how-to-smoke-on-a-weber-kettle',
+  },
+  {
+    name: 'Smoked BBQ Source: kettle setup for smoking',
+    href: 'https://www.smokedbbqsource.com/setup-charcoal-grill-for-smoking',
+  },
   { name: 'Perth BBQ School: snake method', href: 'https://perthbbqschool.com/how-to-the-snake-method' },
   { name: 'BBQ Revolt: mustard on ribs', href: 'https://bbqrevolt.com/guides/why-do-you-put-mustard-on-ribs' },
   { name: 'BBQ Revolt: mustard or oil binder', href: 'https://bbqrevolt.com/guides/mustard-vs-oil-binder-for-ribs' },
