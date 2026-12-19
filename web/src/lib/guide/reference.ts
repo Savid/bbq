@@ -927,7 +927,7 @@ export const SOURCES: readonly { name: string; href: string }[] = [
     href: 'https://www.weber.com/cms-remote-assets/2022-Genesis-3-Burner-user-and-recipe-guide-A5-2710-WEB-FINAL.pdf',
   },
   {
-    name: 'Weber AU Summit handbook: thick chops, tenderloin',
+    name: 'Weber AU Summit handbook: thick chops, a whole fillet',
     href: 'https://www.weber.com/cms-remote-assets/Summit-E670-Handbook-R0421-WEB.pdf',
   },
   {
@@ -944,6 +944,10 @@ export const SOURCES: readonly { name: string; href: string }[] = [
   },
   { name: 'Serious Eats grilled pork chops', href: 'https://www.seriouseats.com/how-to-grill-pork-chops' },
   { name: 'Serious Eats: dry brining', href: 'https://www.seriouseats.com/how-to-dry-brine' },
+  {
+    name: 'Serious Eats grilled pork tenderloin (sear, then the cool side)',
+    href: 'https://www.seriouseats.com/grilled-pork-tenderloin-recipe-7505776',
+  },
   {
     name: 'Serious Eats all-belly porchetta (baking powder on the skin)',
     href: 'https://www.seriouseats.com/the-food-lab-how-to-make-all-belly-porchetta-the-ultimate-holiday-roast-italian-roast-pork',

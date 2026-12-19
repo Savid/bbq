@@ -17,6 +17,7 @@ import {
   type Paint,
 } from './geometry';
 import { ChickenSide } from './chicken';
+import { EdgeSide } from './edge';
 import { PorkSide } from './pork';
 import { BowlFittings, HangingLid, Lid, Undercarriage } from './Kettle';
 import { CHAIN, Chimney, Chunk, Coal, HIDDEN, Note, Rising, THICK, THIN } from './paint';
@@ -116,6 +117,7 @@ function FoodShape({
   pork,
   coat,
   char,
+  edge,
 }: {
   food: Food;
   wrapped: boolean;
@@ -124,10 +126,12 @@ function FoodShape({
   pork: KettleState['pork'];
   coat: KettleState['coat'];
   char: number;
+  edge: boolean;
 }): JSX.Element | null {
   const x = SIDE_FOOD_X[food];
   if (isChicken(food)) return <ChickenSide food={food} x={x} coat={coat} char={char} />;
-  if (isPork(food)) return <PorkSide food={food} x={x} pork={pork} coat={coat} char={char} wrapped={wrapped} />;
+  if (isPork(food))
+    return <PorkSide food={food} x={x} pork={pork} coat={coat} char={char} wrapped={wrapped} edge={edge} />;
   if ((food === 'ribs' || food === 'ribsCut') && ribs.length) return <RibsSide ribs={ribs} wrapped={wrapped} />;
   // Single ribs stand one behind the other, so side on they look like the rack. In paper, the meat is hidden.
   if ((food === 'ribs' || food === 'ribsCut') && wrapped) {
@@ -164,6 +168,16 @@ function FoodShape({
     case 'chopsL':
     case 'chopsR': {
       const w = CHOP_WIDTH[chop];
+      if (edge && food === 'chopsL' && chop !== 'cutlet') {
+        return (
+          <EdgeSide
+            x={x}
+            length={w}
+            height={22}
+            body={(d, key) => <path key={key} d={d} strokeWidth={THICK} className={FOOD} />}
+          />
+        );
+      }
       return (
         <g strokeWidth={THICK} className={FOOD}>
           {[-44, 0, 44].map(d => (
@@ -633,7 +647,9 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
     },
     {
       id: 'food',
-      key: s.food ? `food:${s.food.slice(0, 4)}${s.ribs.length}${s.wrapped ? ':paper' : ''}` : '',
+      key: s.food
+        ? `food:${s.food.slice(0, 4)}${s.ribs.length}${s.wrapped ? ':paper' : ''}${s.edge ? ':edge' : ''}`
+        : '',
       travel: 30,
       node: s.food && (
         <g transform={foodDx ? `translate(${foodDx.toFixed(1)} 0)` : undefined}>
@@ -645,6 +661,7 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
             pork={s.pork}
             coat={s.coat}
             char={c.char}
+            edge={s.edge}
           />
         </g>
       ),

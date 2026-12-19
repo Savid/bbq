@@ -29,6 +29,8 @@ export interface KettleState {
   coat: 'plain' | 'marinated' | 'sweet' | 'crumbed';
   /** Which cut of pork is on: the drawings show its shape. */
   pork: PorkShape;
+  /** Chops or steaks stand on their fat edge over the coals, held together in the tongs. */
+  edge: boolean;
   /** The food is wrapped in butcher paper. */
   wrapped: boolean;
   /** Short ribs laid out to scale from above, when there's a count of them; else the drawing's own rack. */
@@ -128,6 +130,7 @@ export const BASE: KettleState = {
   chop: 'loin',
   coat: 'plain',
   pork: 'chop',
+  edge: false,
   wrapped: false,
   ribs: [],
   char: 0,

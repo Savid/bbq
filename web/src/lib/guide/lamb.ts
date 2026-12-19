@@ -181,12 +181,13 @@ export function lambCook(answers: Answers, fuel: Fuel): Tailored {
             text: `${shake}Stand them up on their fat ${
               forequarter ? 'edge' : 'tail'
             } over the coals, leaning on each other or held in the tongs, 1–2 minutes until it starts to melt and colour.`,
-            change: on,
+            change: { ...on, edge: true },
             minutes: 2,
             grill: '210–250 °C',
           },
         ];
-  const onNow = fat.length ? {} : on;
+  // Off the fat edge and flat: the drawings lay them down.
+  const onNow = fat.length ? { edge: false } : on;
   const lead = fat.length ? 'Lay them flat' : `${shake}Lay them`;
 
   const [lo, hi] = size.sear;

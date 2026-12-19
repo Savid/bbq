@@ -16,28 +16,24 @@ import { FUEL_KEYS, FUELS, type FuelKey } from './fuel';
 import type { KettleState } from './kettle';
 import { MEAT_TEMPS } from './reference';
 
-/** Every set of answers a cook can be given, following questions that depend on earlier answers. */
+/**
+ * Every set of answers a cook can be given: each question's every option, in
+ * turn, asking again after each answer since a question can depend on an
+ * earlier one (a cut that asks how thick, a rack that asks how big).
+ */
 function everyAnswer(key: CookKey, fuel: FuelKey = 'classic'): Answers[] {
-  const unique = (list: Answers[]): Answers[] => [
-    ...new Map(list.map(a => [JSON.stringify(settle(key, a, fuel)), settle(key, a, fuel)])).values(),
-  ];
-  let all: Answers[] = [{}];
-  for (let round = 0; round < 3; round++) {
-    all = unique(
-      all.flatMap(a =>
-        COOKS[key].questions(a, FUELS[fuel]).reduce<Answers[]>(
-          // After the first round, only a question whose answer isn't one of its options yet (one that depends on
-          // an earlier answer) branches again.
-          (acc, q) =>
-            round > 0 && q.options.some(o => o.value === a[q.key])
-              ? acc
-              : acc.flatMap(x => q.options.map(o => ({ ...x, [q.key]: o.value }))),
-          [a]
-        )
-      )
-    );
-  }
-  return all;
+  const all = new Map<string, Answers>();
+  const walk = (answers: Answers): void => {
+    const next = COOKS[key].questions(answers, FUELS[fuel]).find(q => !(q.key in answers));
+    if (!next) {
+      const settled = settle(key, answers, fuel);
+      all.set(JSON.stringify(settled), settled);
+      return;
+    }
+    for (const o of next.options) walk({ ...answers, [next.key]: o.value });
+  };
+  walk({});
+  return [...all.values()];
 }
 
 describe('cooks', () => {
@@ -295,6 +291,9 @@ describe('cooks', () => {
     expect(lamb({ cut: 'cutlet' }).order).toBe('Cutlets · 2 cm · Medium-rare');
     expect(lamb({ cut: 'cutlet' }).steps.find(s => s.title === 'Sear the first side')?.timer?.minutes).toBe(2);
     expect(lamb({}).order).toBe('Loin chops · 2.5 cm · Medium-rare');
+    // Loin chops stand on their fat edge first, and the drawings stand them up, then lay them flat.
+    const fatEdge = lamb({}).steps.findIndex(s => s.title === 'Fat edge down first');
+    expect(cookStates(lamb({})).slice(fatEdge, fatEdge + 2)).toMatchObject([{ edge: true }, { edge: false }]);
     // Forequarter isn't served pink: a stored rare falls back to medium-well.
     expect(lamb({ cut: 'forequarter', doneness: 'rare' }).order).toBe('Forequarter chops · 2 cm · Medium-well');
     // Loin and forequarter render the fat first; cutlets go straight on.
@@ -411,7 +410,29 @@ describe('cooks', () => {
         expect(glazed.length).toBeGreaterThan(0);
         expect(glazed.every(s => s.food === 'porkR')).toBe(true);
       }
+      // The run sheet's time with the pork on the grill, rest aside, lands in the readout's span, glaze and all.
+      const states = cookStates(cook);
+      const onGrill = cook.steps
+        .filter((s, i) => states[i]?.food && !/^Rest|^Serve/.test(s.title))
+        .reduce((sum, s) => sum + s.minutes, 0);
+      const [lo = NaN, hi = lo] = (cook.readouts[1]?.value.match(/[\d¼½¾]+/g) ?? []).map(n =>
+        cook.readouts[1]?.value.endsWith(' h')
+          ? 60 * (parseInt(n || '0') + ({ '¼': 0.25, '½': 0.5, '¾': 0.75 }[n.slice(-1)] ?? 0))
+          : Number(n)
+      );
+      expect(onGrill).toBeGreaterThanOrEqual(lo);
+      expect(onGrill).toBeLessThanOrEqual(hi + 2);
     }
+
+    // Stood on the fat edge, lid off, then laid flat with the lid down: the drawings follow the words.
+    for (const cut of ['chops', 'steaks', 'scotch']) {
+      const cook = pork({ cut });
+      const edge = cook.steps.findIndex(s => s.title === 'Fat edge down first');
+      expect(cookStates(cook)[edge]).toMatchObject({ edge: true, lid: 'off', food: 'porkL' });
+      expect(cookStates(cook)[edge + 1]).toMatchObject({ edge: false, lid: 'on' });
+    }
+    // A whole fillet takes Weber's 25-odd minutes, not a steak's ten.
+    expect(pork({ cut: 'fillet' }).readouts[1]?.value).toBe('18–24 min');
 
     // Roasts crackle at indirect high, then the lid vent eases them to roasting heat.
     const roast = pork({ cut: 'loin', size: '10' });

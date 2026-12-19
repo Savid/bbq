@@ -8,7 +8,8 @@
  * 71 °C medium, 77 °C well done and belly's minimum), taken off at the number,
  * except a rolled roast, which FSANZ wants at 75 °C in the centre. Grill times
  * are Weber Australia's barbecue guide (chops) and Australian Pork's barbecue
- * guide (loin and scotch steaks, fillet, belly slices); thick belly strips are
+ * guide (loin and scotch steaks, belly slices); a whole fillet gets Australian
+ * Pork's sear, then Weber's and Serious Eats' time to finish; thick belly strips are
  * Heat Beads' 20 minutes on the cool side at 180 °C, then a crisp over the
  * coals. Roasts are Weber AU's: 20–30 minutes at indirect high heat to crackle,
  * then indirect medium for the rest, a minute a millimetre of thickness (20%
@@ -265,8 +266,17 @@ function span(lo: number, hi: number): string {
   return `${quarters(lo)}–${quarters(hi)} h`;
 }
 
-/** Minutes on the cool side for a fillet after its sear, by doneness. */
-const FILLET_COOL: Record<Done['value'], readonly [number, number]> = { '63': [4, 6], '71': [7, 10], '77': [10, 14] };
+/**
+ * Minutes on the cool side for a whole fillet (300–500 g) after its sear, by
+ * doneness: Weber AU gives a whole 340–450 g fillet 25–30 minutes at indirect
+ * heat, and Serious Eats sears one about 15 minutes before the cool side, so
+ * after a 6-minute sear it wants 12–18 more for 63 °C.
+ */
+const FILLET_COOL: Record<Done['value'], readonly [number, number]> = {
+  '63': [12, 18],
+  '71': [15, 22],
+  '77': [18, 26],
+};
 /** Australian Pork's sear for a fillet: 6 minutes, turning. */
 const FILLET_SEAR = 6;
 
@@ -296,7 +306,8 @@ function grillTotal(c: Choice): readonly [number, number] {
 
 /** What the readout says for the time on the grill. */
 function onGrill(c: Choice): string {
-  const glaze = c.glazed ? 4 : 0;
+  // A glaze after the sides adds its 4 minutes; on a cool-side finish it takes the last 4 of them.
+  const glaze = c.glazed && !c.thick?.cool ? 4 : 0;
   switch (c.cut.kind) {
     case 'grill': {
       const [lo, hi] = grillTotal(c);
@@ -308,7 +319,7 @@ function onGrill(c: Choice): string {
     }
     case 'fillet': {
       const [lo, hi] = FILLET_COOL[c.done.value];
-      return span(FILLET_SEAR + lo + glaze, FILLET_SEAR + hi + glaze);
+      return span(FILLET_SEAR + lo, FILLET_SEAR + hi);
     }
     case 'strips':
       return c.thick?.cm === '1' ? '12 min' : span(25 + (c.glazed ? 2 : 0), 30 + (c.glazed ? 2 : 0));
@@ -545,10 +556,10 @@ function doneWhy(c: Choice): string {
 }
 
 /** A glaze brushed on over the cool side, lid on, so it sets sticky rather than burns. */
-function glazeStep(c: Choice, target: string): Step {
+function glazeStep(c: Choice, target: string, there: boolean): Step {
   return {
     title: 'Glaze on the cool side',
-    text: `Slide them over the empty half and brush the glaze over the tops. Lid on, 2 minutes; turn, glaze the other side, 2 more. Over the coals the sugar burns before it sets: AmazingRibs puts sauce on only in the last few minutes. Probe ${c.cut.probe}: off at ${target}. ${doneWhy(c)}`,
+    text: `${there ? 'Brush' : 'Slide them over the empty half and brush'} the glaze over the tops. Lid on, 2 minutes; turn, glaze the other side, 2 more. Over the coals the sugar burns before it sets: AmazingRibs puts sauce on only in the last few minutes. Probe ${c.cut.probe} as you turn them: off at ${target}, and if they’re there already, glaze the other side and take them straight off. ${doneWhy(c)}`,
     change: { food: 'porkR', coat: 'sweet', char: 0.6 },
     timer: { minutes: 2, label: 'Glaze, first side' },
     minutes: 4,
@@ -569,7 +580,7 @@ function grillSteps(c: Choice): Step[] {
     {
       title: 'Fat edge down first',
       text: `Stand them up on their fat edge over the coals, three or four held together in the tongs, 2–3 minutes until the fat and any rind on it are golden: Australian Pork sears the edges of chops and steaks. It flares, so lid off and stay with them.`,
-      change: { food: 'porkL', pork: c.cut.shape, coat: 'plain', char: 0.1 },
+      change: { food: 'porkL', pork: c.cut.shape, coat: 'plain', char: 0.1, edge: true, lid: 'off' },
       timer: { minutes: 2, label: 'Fat edge' },
       minutes: 3,
       grill: GRILL.direct,
@@ -577,7 +588,7 @@ function grillSteps(c: Choice): Step[] {
     {
       title: 'Sear the first side',
       text: `Lay them flat over the coals, lid down, ${sideText}. ${thick.why}.${thick.cool ? '' : extra} ${FLARE}`,
-      change: { char: 0.35 },
+      change: { char: 0.35, edge: false, lid: 'on' },
       timer: { minutes: side[0], label: 'First side' },
       minutes: side[1],
       grill: GRILL.direct,
@@ -603,22 +614,25 @@ function grillSteps(c: Choice): Step[] {
         c.glazed ? '' : ` ${probe} Still under? Another few minutes, lid on.`
       }`,
       change: { food: 'porkR', char: 0.6 },
-      timer: { minutes: Math.max(2, (c.glazed ? cLo - 4 : cLo) - 1), label: 'First probe check' },
+      timer: {
+        minutes: Math.max(2, (c.glazed ? cLo - 4 : cLo) - 1),
+        label: c.glazed ? 'Cool side' : 'First probe check',
+      },
       minutes: coolFor,
       grill: GRILL.direct,
       ...(c.glazed ? {} : { target: off }),
     });
-    if (c.glazed) steps.push(glazeStep(c, off));
+    if (c.glazed) steps.push(glazeStep(c, off, true));
     return [...steps, REST_GRILL];
   }
-  if (c.glazed) return [...steps, glazeStep(c, off), REST_GRILL];
+  if (c.glazed) return [...steps, glazeStep(c, off, false), REST_GRILL];
   return [
     ...steps,
     {
       title: `Probe: off at ${off}`,
       text: `${probe} Still under? Slide them to the cool side, lid on, and probe again every minute or two.`,
       change: { food: 'porkR' },
-      minutes: 2 + c.done.extra,
+      minutes: 2,
       target: off,
     },
     REST_GRILL,
@@ -633,7 +647,7 @@ function filletSteps(c: Choice): Step[] {
     {
       title: 'Sear all round',
       text: `Over the coals, lid off, turning a quarter turn every minute or so, ${FILLET_SEAR} minutes until browned all over: Australian Pork’s sear for a fillet. Tuck the thin tail under so it cooks as thick as the rest. ${FLARE}`,
-      change: { food: 'porkL', pork: 'fillet', coat: 'plain', char: 0.4 },
+      change: { food: 'porkL', pork: 'fillet', coat: 'plain', char: 0.4, lid: 'off' },
       timer: { minutes: FILLET_SEAR, label: 'Sear' },
       minutes: FILLET_SEAR,
       grill: GRILL.direct,
@@ -643,14 +657,14 @@ function filletSteps(c: Choice): Step[] {
       text: `Slide them over the empty half, lid on with the vent above them, about ${range(lo, hi)} minutes${
         c.glazed ? ', the last 4 of them glazing' : ''
       }.${c.glazed ? '' : ` Probe ${c.cut.probe}: off at ${off}. ${doneWhy(c)} Still under? A couple of minutes more, lid on.`}`,
-      change: { food: 'porkR', char: 0.55 },
-      timer: { minutes: Math.max(2, c.glazed ? lo - 4 : lo), label: 'First probe check' },
+      change: { food: 'porkR', char: 0.55, lid: 'on' },
+      timer: { minutes: Math.max(2, c.glazed ? lo - 4 : lo), label: c.glazed ? 'Cool side' : 'First probe check' },
       minutes: coolFor,
       grill: GRILL.direct,
       ...(c.glazed ? {} : { target: off }),
     },
   ];
-  if (c.glazed) steps.push(glazeStep(c, off));
+  if (c.glazed) steps.push(glazeStep(c, off, true));
   steps.push({
     ...REST_GRILL,
     text: '3 minutes on a rack, loosely covered, then slice it on an angle. Then close every vent.',
@@ -683,8 +697,8 @@ function stripSteps(c: Choice, fuel: Fuel): Step[] {
       PREHEAT_DIRECT,
       {
         title: 'Strips over the coals',
-        text: `Lay them across the bars over the coals and cook 8 minutes, turning several times, until caramelised: Australian Pork’s time for 1 cm belly slices. The fat drips and flares: move any that catch to the empty half, and put the lid on for a moment if it roars.`,
-        change: { food: 'porkL', pork: 'strip', coat: 'plain', char: 0.45 },
+        text: `Lid off. Lay them across the bars over the coals and cook 8 minutes, turning several times, until caramelised: Australian Pork’s time for 1 cm belly slices. The fat drips and flares: move any that catch to the empty half, and put the lid on for a moment if it roars.`,
+        change: { food: 'porkL', pork: 'strip', coat: 'plain', char: 0.45, lid: 'off' },
         timer: { minutes: 8, label: 'Turning' },
         minutes: 8,
         grill: GRILL.direct,
@@ -708,7 +722,11 @@ function stripSteps(c: Choice, fuel: Fuel): Step[] {
             grill: GRILL.direct,
             target: off,
           },
-      { ...REST_GRILL, text: 'A couple of minutes on a rack, then serve. Close every vent.' },
+      {
+        ...REST_GRILL,
+        text: '3 minutes on a rack, then serve. Lid on and close every vent.',
+        change: { ...SHUT, lid: 'on' },
+      },
     ];
   }
   const steps: Step[] = [
@@ -755,14 +773,15 @@ function stripSteps(c: Choice, fuel: Fuel): Step[] {
           ? 'Over the basket for 1–2 minutes a side at most, lid off, watching every second: the glaze burns fast.'
           : 'Over the basket for about 5 minutes, lid off, turning often, until crisp at the edges: Heat Beads’ finish.'
       } They flare: stay with them, and pull any that catch back to the cool side. ${probeText}`,
-      change: { food: 'porkL', char: 0.8 },
+      change: { food: 'porkL', char: 0.8, lid: 'off' },
       timer: { minutes: c.glazed ? 2 : 5, label: 'Crisp' },
       minutes: 5,
       target: off,
     },
     {
       ...REST_GRILL,
-      text: 'A couple of minutes on a rack, then cut them into pieces across the grain. Close every vent.',
+      text: '3 minutes on a rack, then cut them into pieces across the grain. Lid on and close every vent.',
+      change: { ...SHUT, lid: 'on' },
     }
   );
   return steps;

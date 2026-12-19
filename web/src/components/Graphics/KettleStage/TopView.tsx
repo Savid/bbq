@@ -1,6 +1,7 @@
 import type { JSX, ReactNode } from 'react';
 import { snakeLook, snakeRings, snakeSweep, SNAKE_START, type Food, type KettleState } from '@/lib/guide/kettle';
 import { ChickenTop } from './chicken';
+import { EdgeTop } from './edge';
 import { PorkTop } from './pork';
 import { C, isChicken, isPork, polar, ventAt } from './geometry';
 import { CHAIN, Chunk, Coal, HIDDEN, THICK, THIN } from './paint';
@@ -303,6 +304,7 @@ function FoodTop({
   pork,
   coat,
   char,
+  edge,
 }: {
   food: Food;
   wrapped: boolean;
@@ -311,11 +313,23 @@ function FoodTop({
   pork: KettleState['pork'];
   coat: KettleState['coat'];
   char: number;
+  edge: boolean;
 }): JSX.Element | null {
   if (isChicken(food)) return <ChickenTop food={food} coat={coat} char={char} />;
-  if (isPork(food)) return <PorkTop food={food} pork={pork} coat={coat} char={char} wrapped={wrapped} />;
+  if (isPork(food)) return <PorkTop food={food} pork={pork} coat={coat} char={char} wrapped={wrapped} edge={edge} />;
   switch (food) {
     case 'chopsL':
+      if (edge && chop !== 'cutlet') {
+        return (
+          <EdgeTop
+            x={104}
+            y={200}
+            length={chop === 'loin' ? 62 : 56}
+            thick={8}
+            body={(d, key) => <path key={key} d={d} strokeWidth={THICK} className={FOOD} />}
+          />
+        );
+      }
       return <ChopsTop x={104} y={200} chop={chop} />;
     case 'chopsR':
       return <ChopsTop x={292} y={232} chop={chop} />;
@@ -643,7 +657,9 @@ function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): L
     },
     {
       id: 'food',
-      key: s.food ? `food:${s.food.slice(0, 4)}${s.ribs.length}${s.wrapped ? ':paper' : ''}` : '',
+      key: s.food
+        ? `food:${s.food.slice(0, 4)}${s.ribs.length}${s.wrapped ? ':paper' : ''}${s.edge ? ':edge' : ''}`
+        : '',
       node: s.food && (
         <g transform={shift[0] || shift[1] ? `translate(${shift[0].toFixed(1)} ${shift[1].toFixed(1)})` : undefined}>
           <FoodTop
@@ -654,6 +670,7 @@ function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): L
             pork={s.pork}
             coat={s.coat}
             char={c.char}
+            edge={s.edge}
           />
         </g>
       ),

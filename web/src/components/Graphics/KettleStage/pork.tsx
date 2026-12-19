@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import type { Food, KettleState, PorkShape } from '@/lib/guide/kettle';
 import { C, isPork } from './geometry';
+import { EdgeSide, EdgeTop } from './edge';
 import { THICK, THIN } from './paint';
 
 type Coat = KettleState['coat'];
@@ -259,20 +260,39 @@ export function PorkTop({
   coat,
   char,
   wrapped,
+  edge,
 }: {
   food: Food;
   pork: PorkShape;
   coat: Coat;
   char: number;
   wrapped: boolean;
+  edge: boolean;
 }): JSX.Element | null {
   if (!isPork(food)) return null;
   if (food === 'roast') return <RoastTop shape={pork} char={char} />;
   if (food === 'bites') return <Bites coat={coat} char={char} />;
   if (food === 'tray') return <TrayTop wrapped={wrapped} char={char} />;
   const shape: Piece = pork === 'belly' || pork === 'loin' || pork === 'rack' ? 'chop' : pork;
+  if (edge && food === 'porkL' && shape in EDGE) {
+    return (
+      <EdgeTop
+        x={AT.L[0]}
+        y={AT.L[1]}
+        length={EDGE[shape as keyof typeof EDGE].top}
+        body={(d, key) => <Cooked key={key} d={d} coat={coat} char={char} />}
+      />
+    );
+  }
   return <PiecesTop shape={shape} side={food === 'porkL' ? 'L' : 'R'} coat={coat} char={char} />;
 }
+
+/** A chop or steak stood on its fat edge: as long as it is across from above, and as tall side on as it is wide. */
+const EDGE = {
+  chop: { top: 56, side: 42, height: 28 },
+  steak: { top: 48, side: 36, height: 22 },
+  scotch: { top: 48, side: 38, height: 24 },
+} as const;
 
 /** Each piece side on, as it lies on the grate (whose bars are at y 279): offsets along the cut, and its half-size. */
 const SIDE: Record<Piece, { at: readonly number[]; rx: number; ry: number }> = {
@@ -294,6 +314,7 @@ export function PorkSide({
   coat,
   char,
   wrapped,
+  edge,
 }: {
   food: Food;
   x: number;
@@ -301,6 +322,7 @@ export function PorkSide({
   coat: Coat;
   char: number;
   wrapped: boolean;
+  edge: boolean;
 }): JSX.Element | null {
   if (!isPork(food)) return null;
   if (food === 'roast') {
@@ -357,6 +379,17 @@ export function PorkSide({
     );
   }
   const shape: Piece = pork === 'belly' || pork === 'loin' || pork === 'rack' ? 'chop' : pork;
+  if (edge && food === 'porkL' && shape in EDGE) {
+    const { side, height } = EDGE[shape as keyof typeof EDGE];
+    return (
+      <EdgeSide
+        x={x}
+        length={side}
+        height={height}
+        body={(d, key) => <Cooked key={key} d={d} coat={coat} char={char} />}
+      />
+    );
+  }
   const { at, rx, ry } = SIDE[shape];
   return (
     <g>
