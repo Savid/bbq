@@ -1,7 +1,8 @@
 import type { JSX, ReactNode } from 'react';
 import { snakeLook, snakeRings, snakeSweep, SNAKE_START, type Food, type KettleState } from '@/lib/guide/kettle';
 import { ChickenTop } from './chicken';
-import { C, isChicken, polar, ventAt } from './geometry';
+import { PorkTop } from './pork';
+import { C, isChicken, isPork, polar, ventAt } from './geometry';
 import { CHAIN, Chunk, Coal, HIDDEN, THICK, THIN } from './paint';
 import { compose, contBetween, type Cont, type Layer } from './tween';
 
@@ -69,6 +70,8 @@ const TOP_FOOD_AT: Partial<Record<Food, [number, number]>> = {
   tendersR: [299, 229],
   chopsL: [104, 200],
   chopsR: [292, 232],
+  porkL: [104, 200],
+  porkR: [292, 232],
 };
 
 function SteakTop({ x, y }: { x: number; y: number }): JSX.Element {
@@ -297,6 +300,7 @@ function FoodTop({
   wrapped,
   ribs,
   chop,
+  pork,
   coat,
   char,
 }: {
@@ -304,10 +308,12 @@ function FoodTop({
   wrapped: boolean;
   ribs: KettleState['ribs'];
   chop: KettleState['chop'];
+  pork: KettleState['pork'];
   coat: KettleState['coat'];
   char: number;
 }): JSX.Element | null {
   if (isChicken(food)) return <ChickenTop food={food} coat={coat} char={char} />;
+  if (isPork(food)) return <PorkTop food={food} pork={pork} coat={coat} char={char} wrapped={wrapped} />;
   switch (food) {
     case 'chopsL':
       return <ChopsTop x={104} y={200} chop={chop} />;
@@ -640,7 +646,15 @@ function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): L
       key: s.food ? `food:${s.food.slice(0, 4)}${s.ribs.length}${s.wrapped ? ':paper' : ''}` : '',
       node: s.food && (
         <g transform={shift[0] || shift[1] ? `translate(${shift[0].toFixed(1)} ${shift[1].toFixed(1)})` : undefined}>
-          <FoodTop food={s.food} wrapped={s.wrapped} ribs={s.ribs} chop={s.chop} coat={s.coat} char={c.char} />
+          <FoodTop
+            food={s.food}
+            wrapped={s.wrapped}
+            ribs={s.ribs}
+            chop={s.chop}
+            pork={s.pork}
+            coat={s.coat}
+            char={c.char}
+          />
         </g>
       ),
     },

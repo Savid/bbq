@@ -4,7 +4,7 @@ import { SteakSection } from '@/components/Graphics/SteakSection';
 import { fireStep, pick, type Answers, type Cook, type Option, type Question } from '@/lib/guide/cooks';
 import { parseTime, type Schedule, type When } from '@/lib/guide/planner';
 import { STEAK_DONENESS } from '@/lib/guide/steak';
-import { ChopArt, ClockArt, CoalPlan, CoatArt, PieceArt, QuestionArt } from './QuestionArt';
+import { ChopArt, ClockArt, CoalPlan, CoatArt, PieceArt, PorkCutArt, QuestionArt, RoastArt } from './QuestionArt';
 import { Ticker } from './Ticker';
 
 interface DocketProps {
@@ -171,13 +171,16 @@ function Picture({
 }): JSX.Element | null {
   if (question.look === 'thickness') return <Slab cm={Number(option.value)} />;
   if (question.look === 'doneness') {
-    const d = STEAK_DONENESS.find(s => s.value === option.value);
-    return d ? <SteakSection celsius={d.final} className="w-full max-w-16" /> : null;
+    // A steak's doneness by name; pork's by the temperature it comes off at.
+    const celsius = STEAK_DONENESS.find(s => s.value === option.value)?.final ?? Number(option.value);
+    return Number.isFinite(celsius) ? <SteakSection celsius={celsius} className="w-full max-w-16" /> : null;
   }
   if (question.look === 'fire') return <CoalPlan layout={option.value} lit={picked} />;
   if (question.look === 'chop') return <ChopArt chop={option.value} />;
   if (question.look === 'piece') return <PieceArt cut={option.value} />;
   if (question.look === 'coat') return <CoatArt coat={option.value} />;
+  if (question.look === 'porkCut') return <PorkCutArt cut={option.value} />;
+  if (question.look === 'roast') return <RoastArt value={option.value} />;
   return null;
 }
 

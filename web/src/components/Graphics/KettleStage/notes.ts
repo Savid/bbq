@@ -1,6 +1,18 @@
 import { snakeLook, snakeSweep, SNAKE_START, type Food, type KettleState } from '@/lib/guide/kettle';
 import { C, GROUND, polar, SIDE_FOOD_X, ventAt, type NoteSpec } from './geometry';
 
+/** What the side cutaway calls the pork pieces on the grate. */
+const PORK_NAMES: Record<KettleState['pork'], string> = {
+  chop: 'Chops',
+  steak: 'Steaks',
+  scotch: 'Scotch steaks',
+  fillet: 'Fillets',
+  strip: 'Strips',
+  belly: 'Belly',
+  loin: 'Loin',
+  rack: 'Rack',
+};
+
 /** Labels for the side cutaway, with leaders to what they name. */
 export function sideNotes(s: KettleState): NoteSpec[] {
   const notes: NoteSpec[] = [];
@@ -31,36 +43,46 @@ export function sideNotes(s: KettleState): NoteSpec[] {
   }
   if (s.chim === 'pour') notes.push({ text: 'Pour', x: 350, y: 140 });
   if (s.food) {
-    const text = s.wrapped
-      ? 'In butcher paper'
-      : {
-          steakL: 'Sear over the coals',
-          steakR: 'Steak on the cool side',
-          wingsR: 'Wings on the cool side',
-          wingsL: 'Crisp over the coals',
-          spatchR: 'Skin up, cool side',
-          spatchL: 'Skin down over the coals',
-          drumsR: 'Drumsticks, cool side',
-          drumsL: 'Drumsticks over the coals',
-          marylR: 'Marylands, cool side',
-          marylL: 'Marylands over the coals',
-          thighsR: 'Thighs, cool side',
-          thighsL: 'Thighs over the coals',
-          filletsR: 'Fillets, cool side',
-          filletsL: 'Fillets over the coals',
-          breastR: 'Breast, cool side',
-          breastL: 'Breast over the coals',
-          tendersR: 'Tenderloins, cool side',
-          tendersL: 'Tenderloins over the coals',
-          chopsL: 'Chops over the coals',
-          chopsR: 'Chops on the cool side',
-          ribs: 'Short ribs over the water',
-          ribsCut: 'Single ribs over the water',
-          chicken: 'Whole chicken',
-          cornL: 'Corn over the coals',
-          huskL: 'In the husk, over the coals',
-          huskR: 'In the husk, cool side',
-        }[s.food];
+    const piece = PORK_NAMES[s.pork];
+    const text =
+      s.food === 'tray'
+        ? s.wrapped
+          ? 'Tray in foil, over the water'
+          : 'Tray, foil off'
+        : s.wrapped
+          ? 'In butcher paper'
+          : {
+              steakL: 'Sear over the coals',
+              steakR: 'Steak on the cool side',
+              wingsR: 'Wings on the cool side',
+              wingsL: 'Crisp over the coals',
+              spatchR: 'Skin up, cool side',
+              spatchL: 'Skin down over the coals',
+              drumsR: 'Drumsticks, cool side',
+              drumsL: 'Drumsticks over the coals',
+              marylR: 'Marylands, cool side',
+              marylL: 'Marylands over the coals',
+              thighsR: 'Thighs, cool side',
+              thighsL: 'Thighs over the coals',
+              filletsR: 'Fillets, cool side',
+              filletsL: 'Fillets over the coals',
+              breastR: 'Breast, cool side',
+              breastL: 'Breast over the coals',
+              tendersR: 'Tenderloins, cool side',
+              tendersL: 'Tenderloins over the coals',
+              chopsL: 'Chops over the coals',
+              chopsR: 'Chops on the cool side',
+              ribs: 'Short ribs over the water',
+              ribsCut: 'Single ribs over the water',
+              chicken: 'Whole chicken',
+              cornL: 'Corn over the coals',
+              huskL: 'In the husk, over the coals',
+              huskR: 'In the husk, cool side',
+              porkL: `${piece} over the coals`,
+              porkR: `${piece}, cool side`,
+              roast: 'Rind up, over the tray',
+              bites: 'Belly bites over the water',
+            }[s.food];
     notes.push({ text, x: SIDE_FOOD_X[s.food], y: 206, to: [SIDE_FOOD_X[s.food], 250] });
   }
   return notes;
@@ -117,14 +139,16 @@ export function topNotes(s: KettleState): NoteSpec[] {
     chopsL: at('Sear here', [104, 100]),
     chopsR: at('Cool side', [292, 338]),
     huskR: at('Cool side', [308, 306]),
+    porkL: at('Sear here', [104, 100]),
+    porkR: at('Cool side', [292, 338]),
   };
   if (s.food && food[s.food]) notes.push(food[s.food] as NoteSpec);
   if (s.lid === 'on' && !s.noVentMark) {
     const [x, y] = ventAt(s);
     notes.push(
-      s.food === 'ribs' || s.food === 'ribsCut'
+      s.food === 'ribs' || s.food === 'ribsCut' || s.food === 'bites' || s.food === 'tray'
         ? at('Lid vent above', [282, y], 'start')
-        : at('Lid vent above', [x, y - 42])
+        : at('Lid vent above', [x, y - (s.food === 'roast' ? 64 : 42)])
     );
   }
   return notes;

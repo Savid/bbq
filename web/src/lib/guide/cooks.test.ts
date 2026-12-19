@@ -383,6 +383,46 @@ describe('cooks', () => {
     expect(chicken({ cut: 'drumsticks' }).readouts[0]?.value).toBe('80–85 °C');
   });
 
+  it('sets the pork’s fire by the cut, keeps glaze off the coals and every cut at a safe temperature', () => {
+    const pork = (answers: Answers): Cook => cookFor('pork', answers);
+    const firstOn = (answers: Answers): KettleState | undefined => cookStates(pork(answers)).find(s => s.food);
+
+    // Chops and steaks grill over half a grate; thick belly strips render beside one basket; a roast crackles
+    // between two heaped baskets over a drip tray; belly bites go low and slow on a snake over water.
+    expect(firstOn({})).toMatchObject({ coals: 'bank', food: 'porkL', pork: 'chop' });
+    expect(firstOn({ cut: 'strips', thickness: '2' })).toMatchObject({ coals: 'b1', pan: 'dripR', food: 'porkR' });
+    expect(firstOn({ cut: 'strips', thickness: '1' })).toMatchObject({ coals: 'bank', food: 'porkL' });
+    expect(firstOn({ cut: 'belly' })).toMatchObject({ coals: 'b2', pan: 'dripC', food: 'roast', pork: 'belly' });
+    expect(firstOn({ cut: 'bites' })).toMatchObject({ coals: 'snake', pan: 'water', food: 'bites' });
+    expect(pork({ cut: 'rack' }).steps.find(s => s.title.startsWith('Light'))?.text).toContain(
+      '3.5 kg of Heat Beads Classic'
+    );
+
+    for (const answers of everyAnswer('pork')) {
+      const cook = pork(answers);
+      const off = Number(cook.readouts[0]?.value.match(/\d+/)?.[0] ?? NaN);
+      // Australian Pork's 63 °C at the least; FSANZ's 75 °C for a rolled roast; 77 °C for belly.
+      if (answers.cut !== 'bites') expect(off).toBeGreaterThanOrEqual(63);
+      if (answers.cut === 'loin') expect(off).toBe(75);
+      if (answers.cut === 'belly' || answers.cut === 'strips') expect(off).toBeGreaterThanOrEqual(77);
+      // A glaze on chops, steaks or fillet only ever sits on the cool side.
+      if (answers.glaze === 'sweet' && answers.cut !== 'strips') {
+        const glazed = cookStates(cook).filter(s => s.food && s.coat === 'sweet');
+        expect(glazed.length).toBeGreaterThan(0);
+        expect(glazed.every(s => s.food === 'porkR')).toBe(true);
+      }
+    }
+
+    // Roasts crackle at indirect high, then the lid vent eases them to roasting heat.
+    const roast = pork({ cut: 'loin', size: '10' });
+    const on = roast.steps.findIndex(s => s.change.food === 'roast');
+    expect(roast.steps[on]?.grill).toBe('230–260 °C');
+    expect(cookStates(roast)[on + 1]).toMatchObject({ lv: 'half' });
+    // Weber's minute a millimetre: a 10 cm roll is 100 minutes, 20% more for 75 °C.
+    expect(roast.readouts[1]?.value).toBe('1¾–2 h');
+    expect(pork({}).readouts.map(r => r.value)).toEqual(['63 °C', '8–11 min', '200–230 °C']);
+  });
+
   it('times the steak by Weber’s thickness chart', () => {
     const sear = (thickness: string): string | undefined =>
       cookFor('steak', { thickness }).steps.find(s => s.title === 'Sear the first side')?.text;

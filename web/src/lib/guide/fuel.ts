@@ -140,7 +140,7 @@ export const FUELS: Readonly<Record<FuelKey, Fuel>> = {
 };
 
 /** How much fire a step calls for. */
-export type Load = 'high' | 'medium' | 'basket' | 'baskets' | 'lowBasket' | 'snake';
+export type Load = 'high' | 'medium' | 'basket' | 'baskets' | 'hotBaskets' | 'lowBasket' | 'snake';
 
 export interface Amount {
   /** "3 kg of Heat Beads Classic", or "45–50 Weber briquettes". */
@@ -211,6 +211,16 @@ const ROWS: Record<Load, Row> = {
     countWhy: 'Weber’s count for medium indirect heat, 18–20 a Char-Basket',
     cubes: 3,
   },
+  hotBaskets: {
+    kg: '3.5 kg',
+    fill: 'a chimney filled as high as it goes',
+    short: 'both baskets heaped',
+    why: 'both Char-Baskets heaped, Heat Beads’ amount for high indirect heat',
+    count: '44–48',
+    countShort: '22–24 a basket',
+    countWhy: 'Weber’s count for high indirect heat, 22–24 a Char-Basket',
+    cubes: 3,
+  },
   lowBasket: {
     kg: 'about 1 kg',
     fill: 'a chimney about a third full',
@@ -255,8 +265,13 @@ export function amountOf(fuel: Fuel, load: Load): Amount {
       title: `Light ${row.count} briquettes`,
     };
   }
-  // A 3 kg load is a whole bag of Wood Charcoal.
-  const whole = fuel.key === 'wood' && row.kg === '3 kg' ? ', the whole bag' : '';
+  // Wood Charcoal comes in 3 kg bags: a 3 kg load is a whole bag, and 3.5 kg needs some of a second.
+  const whole =
+    fuel.key === 'wood' && row.kg === '3 kg'
+      ? ', the whole bag'
+      : fuel.key === 'wood' && row.kg === '3.5 kg'
+        ? ', a whole bag and some of a second'
+        : '';
   return {
     amount: `${row.kg} of ${fuel.name}${whole}`,
     short: `${row.kg.replace('about ', '')}, ${row.short}`,

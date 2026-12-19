@@ -8,6 +8,7 @@ import {
   SIDE_UNITS_PER_CM,
   GROUND,
   isChicken,
+  isPork,
   LID_PATH,
   lidY,
   RIM,
@@ -16,6 +17,7 @@ import {
   type Paint,
 } from './geometry';
 import { ChickenSide } from './chicken';
+import { PorkSide } from './pork';
 import { BowlFittings, HangingLid, Lid, Undercarriage } from './Kettle';
 import { CHAIN, Chimney, Chunk, Coal, HIDDEN, Note, Rising, THICK, THIN } from './paint';
 import { compose, contBetween, type Cont, type Layer } from './tween';
@@ -111,6 +113,7 @@ function FoodShape({
   wrapped,
   ribs,
   chop,
+  pork,
   coat,
   char,
 }: {
@@ -118,11 +121,13 @@ function FoodShape({
   wrapped: boolean;
   ribs: KettleState['ribs'];
   chop: KettleState['chop'];
+  pork: KettleState['pork'];
   coat: KettleState['coat'];
   char: number;
 }): JSX.Element | null {
   const x = SIDE_FOOD_X[food];
   if (isChicken(food)) return <ChickenSide food={food} x={x} coat={coat} char={char} />;
+  if (isPork(food)) return <PorkSide food={food} x={x} pork={pork} coat={coat} char={char} wrapped={wrapped} />;
   if ((food === 'ribs' || food === 'ribsCut') && ribs.length) return <RibsSide ribs={ribs} wrapped={wrapped} />;
   // Single ribs stand one behind the other, so side on they look like the rack. In paper, the meat is hidden.
   if ((food === 'ribs' || food === 'ribsCut') && wrapped) {
@@ -632,7 +637,15 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
       travel: 30,
       node: s.food && (
         <g transform={foodDx ? `translate(${foodDx.toFixed(1)} 0)` : undefined}>
-          <FoodShape food={s.food} wrapped={s.wrapped} ribs={s.ribs} chop={s.chop} coat={s.coat} char={c.char} />
+          <FoodShape
+            food={s.food}
+            wrapped={s.wrapped}
+            ribs={s.ribs}
+            chop={s.chop}
+            pork={s.pork}
+            coat={s.coat}
+            char={c.char}
+          />
         </g>
       ),
     },

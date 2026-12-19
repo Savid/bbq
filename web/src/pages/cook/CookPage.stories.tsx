@@ -59,6 +59,22 @@ export const ChickenPieces: Story = {
   },
 };
 
+export const Pork: Story = { args: { cook: 'pork' } };
+
+/** The cut sets the fire: a belly roast crackles between heaped baskets, belly bites go low and slow on a snake. */
+export const PorkBelly: Story = {
+  args: { cook: 'pork' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('group', { name: 'How do you like it?' })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('radio', { name: /^Belly roast/ }));
+    await expect(canvas.queryByRole('group', { name: 'How do you like it?' })).not.toBeInTheDocument();
+    await expect(canvas.getByRole('group', { name: 'Dry the rind?' })).toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: /Both baskets heaped, tray between/ })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('radio', { name: /^Belly bites/ }));
+    await expect(canvas.getByRole('button', { name: /Build the snake/ })).toBeInTheDocument();
+  },
+};
+
 export const ShortRibs: Story = {
   args: { cook: 'short-ribs' },
   play: async ({ canvas }) => {

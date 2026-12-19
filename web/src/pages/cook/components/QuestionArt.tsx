@@ -597,6 +597,42 @@ function Snake({ t }: { t: number }): JSX.Element {
   );
 }
 
+/**
+ * A pork chop as it goes on: plain, salt and pepper on top; glazed, a brush
+ * paints the glaze along it and it darkens.
+ */
+function Glaze({ t }: { t: number }): JSX.Element {
+  const sweet = cue(t, 0.15, 0.85);
+  return (
+    <>
+      <rect x={10} y={11} width={40} height={9} rx={3} {...ink} className="fill-art-food stroke-art-ink" />
+      <rect x={10} y={11} width={40} height={9} rx={3} opacity={n(0.65 * sweet)} className="fill-art-wood" />
+      <path d="M13 15.5h3M24 14.5v4M33 15.5h4" {...ink} className="stroke-art-ink-soft" />
+      <path
+        d="M12 10.4h36"
+        pathLength={1}
+        strokeWidth={2.2}
+        strokeLinecap="round"
+        strokeDasharray="1 1"
+        strokeDashoffset={n(1 - sweet)}
+        className="stroke-art-wood"
+      />
+      {SPECKS.slice(1, 8).map((x, i) => (
+        <g key={x} opacity={n(1 - sweet)} transform={`translate(${x + 1} ${n(lerp(9.2, 6.6, sweet))})`}>
+          <Speck pepper={i % 2 === 1} />
+        </g>
+      ))}
+      <g
+        opacity={n(Math.min(1, sweet * 3) * (1 - cue(t, 0.9, 1) * 0.4))}
+        transform={`translate(${n(lerp(12, 48, sweet))} 0)`}
+      >
+        <path d="M1 7 7 .5" strokeWidth={1.4} strokeLinecap="round" className="stroke-art-ink" />
+        <rect x={-3} y={6.4} width={6} height={3.2} rx={1} {...ink} className="fill-art-wood stroke-art-ink" />
+      </g>
+    </>
+  );
+}
+
 const DRAWINGS: Record<Art, (props: { t: number }) => JSX.Element> = {
   rack: Rack,
   cut: Cut,
@@ -616,6 +652,7 @@ const DRAWINGS: Record<Art, (props: { t: number }) => JSX.Element> = {
   zone: Zone,
   soak: Soak,
   butter: Butter,
+  glaze: Glaze,
 };
 
 /** The drawing for a question: `picked` is the answer's place, 0 or 1 (the fuel's, 0 to 3). */
@@ -834,6 +871,123 @@ export function CoatArt({ coat }: { coat: string }): JSX.Element {
             <Speck pepper={i % 2 === 1} />
           </g>
         ))}
+    </svg>
+  );
+}
+
+/** Raw pork, for the cut and roast drawings: meat pink, fat and rind pale, bone white. */
+const PORK = {
+  meat: 'fill-doneness-medium stroke-art-ink',
+  fat: 'fill-art-food stroke-art-ink',
+  bone: 'fill-art-fill stroke-art-ink',
+  /** Score marks in the rind. */
+  score: 'fill-none stroke-art-ink-soft',
+  /** Seams of fat through the meat. */
+  seam: 'fill-none stroke-art-food',
+  string: 'fill-none stroke-art-ink',
+} as const;
+
+/** Each cut of pork, raw, about 48 × 24: what it looks like on the butcher's tray. */
+const PORK_CUTS: Record<string, readonly { d: string; part: keyof typeof PORK }[]> = {
+  // A loin chop: the eye, the T of bone, the fillet beside it, the rind along the fat edge.
+  chops: [
+    { d: 'M4 6.6c6-3.4 26-4.4 36-1.4 4 2 5 11 2 14-8 3-30 3-37 1-3-3-3-10.6-1-13.6z', part: 'fat' },
+    { d: 'M7 9.6c4-2 12-2 15 0 2 2 2 7.4 0 9.4-4 2-11 2-15 0-2-2-2-7.4 0-9.4z', part: 'meat' },
+    { d: 'M27.4 9.4c3-1 7.6-1 9.6 0 1 2 1 7 0 9-2 1-7 1-9.6 0-1-2-1-7 0-9z', part: 'meat' },
+    { d: 'M23.4 7.2h2.4v12.4h-2.4zM18.4 5.4h12.4v2.2H18.4z', part: 'bone' },
+  ],
+  // A boneless loin steak: the eye under its cap of fat.
+  steaks: [
+    { d: 'M8 12c0-6 7-9.4 16-9.4S40 6 40 12s-7 9-16 9-16-3-16-9z', part: 'fat' },
+    { d: 'M10.4 13.6c0-4.4 6-7 13.6-7s13.6 2.6 13.6 7-6 6.2-13.6 6.2-13.6-1.8-13.6-6.2z', part: 'meat' },
+  ],
+  // A scotch steak: rounder, marbled with seams of fat.
+  scotch: [
+    { d: 'M7 12.4c0-6 8-9.4 17-9.4s17 4 17 9.4-8 8.6-17 8.6-17-2.6-17-8.6z', part: 'meat' },
+    { d: 'M13 15.4c4-2.6 8-2.6 12 .4M21 6.4c2 3 6 4 10 3.2M29 16.4c2-1 4-1 6 0', part: 'seam' },
+  ],
+  // A whole fillet: thick at one end, tapering to the tail.
+  fillet: [{ d: 'M3 12c0-3.4 4-5.4 9-5.4h24c5 0 9 2.6 9 5.4s-4 4.4-9 4.8L12 17.6c-5 0-9-2-9-5.6z', part: 'meat' }],
+  // Two belly strips: rind, then fat and meat in layers.
+  strips: [
+    { d: 'M4 4.4h40v6.4H4z', part: 'fat' },
+    { d: 'M4 6.8h40v2.2H4z', part: 'meat' },
+    { d: 'M4 13.4h40v6.4H4z', part: 'fat' },
+    { d: 'M4 15.8h40v2.2H4z', part: 'meat' },
+  ],
+  // Cubes of skinless belly, fat on top.
+  bites: [10, 19.6, 29.2].flatMap(x => [
+    { d: `M${x} 3.4h7.4v7.4H${x}z`, part: 'meat' as const },
+    { d: `M${x} 3.4h7.4v2.6H${x}z`, part: 'fat' as const },
+    { d: `M${x + 2} 13h7.4v7.4H${x + 2}z`, part: 'meat' as const },
+    { d: `M${x + 2} 13h7.4v2.6H${x + 2}z`, part: 'fat' as const },
+  ]),
+  // A slab of belly side on: the meat, the rind on top, scored.
+  belly: [
+    { d: 'M4 8.6h40v11.4H4z', part: 'meat' },
+    { d: 'M4 5h40v4.6H4z', part: 'fat' },
+    { d: 'M4 13.4h40v2.2H4z', part: 'fat' },
+    { d: 'M10 5v2.6M16 5v2.6M22 5v2.6M28 5v2.6M34 5v2.6M40 5v2.6', part: 'score' },
+  ],
+  // A rolled loin tied with string.
+  loin: [
+    { d: 'M11 4.4h26a7.6 7.6 0 0 1 0 15.2H11a7.6 7.6 0 0 1 0-15.2z', part: 'fat' },
+    { d: 'M12 3.6v16.8M20 3.6v16.8M28 3.6v16.8M36 3.6v16.8', part: 'string' },
+  ],
+  // A rack: the eye with its rind, the bones under it.
+  rack: [
+    {
+      d: 'M9.6 12.6h3.4v8.2c0 1-.8 1.6-1.7 1.6s-1.7-.6-1.7-1.6zM17 12.6h3.4v8.2c0 1-.8 1.6-1.7 1.6s-1.7-.6-1.7-1.6zM24.4 12.6h3.4v8.2c0 1-.8 1.6-1.7 1.6s-1.7-.6-1.7-1.6zM31.8 12.6h3.4v8.2c0 1-.8 1.6-1.7 1.6s-1.7-.6-1.7-1.6z',
+      part: 'bone',
+    },
+    {
+      d: 'M8 3.6h32a3.6 3.6 0 0 1 3.6 3.6v3.2a3.6 3.6 0 0 1-3.6 3.6H8a3.6 3.6 0 0 1-3.6-3.6V7.2A3.6 3.6 0 0 1 8 3.6z',
+      part: 'fat',
+    },
+    { d: 'M9 6.6h29v4.4H9z', part: 'meat' },
+  ],
+};
+
+/** One cut of pork, raw, for the docket's cut question. */
+export function PorkCutArt({ cut }: { cut: string }): JSX.Element {
+  return (
+    <svg viewBox="0 0 48 24" aria-hidden="true" className="h-6 w-12 overflow-visible">
+      {(PORK_CUTS[cut] ?? []).map(p => (
+        <path key={p.d} d={p.d} {...ink} className={PORK[p.part]} />
+      ))}
+    </svg>
+  );
+}
+
+/**
+ * A pork roast to scale, for the size question: a rolled loin by its height in
+ * cm, measured off on the right like the steak slab, or a small or large rack.
+ */
+export function RoastArt({ value }: { value: string }): JSX.Element {
+  if (value === 'small' || value === 'large') {
+    const k = value === 'small' ? 0.78 : 1;
+    return (
+      <svg viewBox="0 0 48 24" aria-hidden="true" className="h-6 w-12 overflow-visible">
+        <g transform={`translate(24 23) scale(${k}) translate(-24 -23)`}>
+          {(PORK_CUTS.rack ?? []).map(p => (
+            <path key={p.d} d={p.d} {...ink} className={PORK[p.part]} transform="translate(0 1)" />
+          ))}
+        </g>
+      </svg>
+    );
+  }
+  // 1 cm is 1.7 units: 12 cm fills the height.
+  const h = Number(value) * 1.7;
+  const top = 23 - h;
+  return (
+    <svg viewBox="0 0 48 24" aria-hidden="true" className="h-6 w-12 overflow-visible">
+      <rect x={2} y={top} width={36} height={h} rx={h / 2} {...ink} className={PORK.fat} />
+      <path
+        d={[9, 16, 23, 30].map(x => `M${x} ${top - 0.6}v${h + 1.2}`).join('')}
+        {...ink}
+        className="stroke-art-ink"
+      />
+      <path d={`M44 ${top}v${h}M42 ${top}h4M42 23h4`} strokeWidth={1} className="fill-none stroke-art-ink-soft" />
     </svg>
   );
 }

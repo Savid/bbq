@@ -123,11 +123,20 @@ export const SIDE_FOOD_X: Record<Food, number> = {
   cornL: 240,
   huskL: 240,
   huskR: 410,
+  porkL: 232,
+  porkR: 410,
+  roast: 320,
+  bites: 320,
+  tray: 320,
 };
 
 /** Whether a food is chicken, which `chicken.tsx` draws: a whole bird, a spatchcock or pieces. */
 export const isChicken = (food: Food): boolean =>
   food === 'chicken' || /^(spatch|wings|drums|maryl|thighs|fillets|breast|tenders)[LR]$/.test(food);
+
+/** Whether a food is pork, which `pork.tsx` draws: pieces, a roast, belly bites or their tray. */
+export const isPork = (food: Food): boolean =>
+  food === 'porkL' || food === 'porkR' || food === 'roast' || food === 'bites' || food === 'tray';
 
 /** The top view's centre. */
 export const C = 210;
@@ -139,7 +148,7 @@ export function polar(angle: number, r: number): [number, number] {
 
 /** Where the lid vent sits over the top view. */
 export function ventAt(s: KettleState): [number, number] {
-  if (s.food === 'ribs' || s.food === 'ribsCut') return [252, 190];
-  if (s.food === 'chicken') return [C, C];
+  if (s.food === 'ribs' || s.food === 'ribsCut' || s.food === 'bites' || s.food === 'tray') return [252, 190];
+  if (s.food === 'chicken' || s.food === 'roast') return [C, C];
   return s.vent === 'l' ? [120, 140] : [300, 140];
 }

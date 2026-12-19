@@ -27,6 +27,8 @@ export interface KettleState {
   chop: 'loin' | 'cutlet' | 'forequarter';
   /** What's on the chicken: the drawings tint it with the marinade or the crumb. */
   coat: 'plain' | 'marinated' | 'sweet' | 'crumbed';
+  /** Which cut of pork is on: the drawings show its shape. */
+  pork: PorkShape;
   /** The food is wrapped in butcher paper. */
   wrapped: boolean;
   /** Short ribs laid out to scale from above, when there's a count of them; else the drawing's own rack. */
@@ -41,6 +43,13 @@ export interface KettleState {
   /** Hide the lid vent marker (the parts diagram numbers it instead). */
   noVentMark?: boolean;
 }
+
+/**
+ * A cut of pork as the drawings show it: pieces for the grill (a bone-in chop,
+ * a boneless loin steak, a marbled scotch steak, a whole fillet, belly strips)
+ * or a roast (a slab of belly, a rolled loin, a rack).
+ */
+export type PorkShape = 'chop' | 'steak' | 'scotch' | 'fillet' | 'strip' | 'belly' | 'loin' | 'rack';
 
 /** One piece of meat from above, centred (x, y) top-view units from the kettle's centre, turned `angle` degrees. */
 export interface Piece {
@@ -62,7 +71,10 @@ export interface Piece {
  * `ribs` is a whole rack; `ribsCut` the same rack cut into single ribs. `chops`
  * are lamb chops, shaped by `chop`. `corn` is husked cobs, `husk` cobs in their
  * husks. `chicken` is a whole bird in the middle; `spatch` a spatchcocked one,
- * and the rest chicken pieces. L is over the coals, R the cool side.
+ * and the rest chicken pieces. `pork` is pieces of pork shaped by `pork`;
+ * `roast` a pork roast in the middle; `bites` cubes of belly over the water
+ * pan, and `tray` the same in a foil tray of sauce, covered when `wrapped`.
+ * L is over the coals, R the cool side.
  */
 export type Food =
   | 'steakL'
@@ -90,7 +102,12 @@ export type Food =
   | 'chicken'
   | 'cornL'
   | 'huskL'
-  | 'huskR';
+  | 'huskR'
+  | 'porkL'
+  | 'porkR'
+  | 'roast'
+  | 'bites'
+  | 'tray';
 
 export const BASE: KettleState = {
   lid: 'off',
@@ -110,6 +127,7 @@ export const BASE: KettleState = {
   food: null,
   chop: 'loin',
   coat: 'plain',
+  pork: 'chop',
   wrapped: false,
   ribs: [],
   char: 0,

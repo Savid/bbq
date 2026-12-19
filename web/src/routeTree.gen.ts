@@ -20,6 +20,7 @@ import { Route as KettleRouteImport } from './routes/kettle'
 import { Route as LambChopsRouteImport } from './routes/lamb-chops'
 import { Route as LightRouteImport } from './routes/light'
 import { Route as PlanRouteImport } from './routes/plan'
+import { Route as PorkRouteImport } from './routes/pork'
 import { Route as ShortRibsRouteImport } from './routes/short-ribs'
 import { Route as SteakRouteImport } from './routes/steak'
 import { Route as TempsRouteImport } from './routes/temps'
@@ -81,6 +82,11 @@ const PlanRoute = PlanRouteImport.update({
   path: '/plan',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PorkRoute = PorkRouteImport.update({
+  id: '/pork',
+  path: '/pork',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ShortRibsRoute = ShortRibsRouteImport.update({
   id: '/short-ribs',
   path: '/short-ribs',
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/lamb-chops': typeof LambChopsRoute
   '/light': typeof LightRoute
   '/plan': typeof PlanRoute
+  '/pork': typeof PorkRoute
   '/short-ribs': typeof ShortRibsRoute
   '/steak': typeof SteakRoute
   '/temps': typeof TempsRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   '/lamb-chops': typeof LambChopsRoute
   '/light': typeof LightRoute
   '/plan': typeof PlanRoute
+  '/pork': typeof PorkRoute
   '/short-ribs': typeof ShortRibsRoute
   '/steak': typeof SteakRoute
   '/temps': typeof TempsRoute
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/lamb-chops': typeof LambChopsRoute
   '/light': typeof LightRoute
   '/plan': typeof PlanRoute
+  '/pork': typeof PorkRoute
   '/short-ribs': typeof ShortRibsRoute
   '/steak': typeof SteakRoute
   '/temps': typeof TempsRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
     | '/lamb-chops'
     | '/light'
     | '/plan'
+    | '/pork'
     | '/short-ribs'
     | '/steak'
     | '/temps'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/lamb-chops'
     | '/light'
     | '/plan'
+    | '/pork'
     | '/short-ribs'
     | '/steak'
     | '/temps'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/lamb-chops'
     | '/light'
     | '/plan'
+    | '/pork'
     | '/short-ribs'
     | '/steak'
     | '/temps'
@@ -231,6 +243,7 @@ export interface RootRouteChildren {
   LambChopsRoute: typeof LambChopsRoute
   LightRoute: typeof LightRoute
   PlanRoute: typeof PlanRoute
+  PorkRoute: typeof PorkRoute
   ShortRibsRoute: typeof ShortRibsRoute
   SteakRoute: typeof SteakRoute
   TempsRoute: typeof TempsRoute
@@ -317,6 +330,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlanRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pork': {
+      id: '/pork'
+      path: '/pork'
+      fullPath: '/pork'
+      preLoaderRoute: typeof PorkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/short-ribs': {
       id: '/short-ribs'
       path: '/short-ribs'
@@ -367,6 +387,7 @@ const rootRouteChildren: RootRouteChildren = {
   LambChopsRoute: LambChopsRoute,
   LightRoute: LightRoute,
   PlanRoute: PlanRoute,
+  PorkRoute: PorkRoute,
   ShortRibsRoute: ShortRibsRoute,
   SteakRoute: SteakRoute,
   TempsRoute: TempsRoute,

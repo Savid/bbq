@@ -21,13 +21,13 @@ export const WEBER_FUEL: readonly FuelGroup[] = [
     rows: [
       { level: 'High', count: [45, 50], usedFor: 'steak' },
       { level: 'Medium-high', count: [35, 40] },
-      { level: 'Medium', count: [30, 35], usedFor: 'lamb chops, corn' },
+      { level: 'Medium', count: [30, 35], usedFor: 'lamb chops, pork, corn' },
     ],
   },
   {
     title: 'Indirect: per Char-Basket',
     rows: [
-      { level: 'High', count: [22, 24], usedFor: 'wings' },
+      { level: 'High', count: [22, 24], usedFor: 'wings, crackling' },
       { level: 'Medium', count: [18, 20], usedFor: 'chicken' },
       { level: 'Low', count: [14, 16] },
     ],
@@ -36,7 +36,7 @@ export const WEBER_FUEL: readonly FuelGroup[] = [
     title: 'Low and slow',
     rows: [
       { level: 'Short cook, 2 h or less', count: [10, 12] },
-      { level: 'Snake, lit to start', count: [8, 10], usedFor: 'short ribs' },
+      { level: 'Snake, lit to start', count: [8, 10], usedFor: 'short ribs, belly bites' },
     ],
   },
 ];
@@ -55,14 +55,14 @@ export const HEAT_BEADS_FUEL: readonly { title: string; rows: readonly HeatBeads
     title: 'Direct: food over the coals',
     rows: [
       { level: 'High', kg: 3, how: 'chimney full', usedFor: 'steak' },
-      { level: 'Medium', kg: 2.5, how: 'chimney just under full', usedFor: 'lamb chops, corn' },
+      { level: 'Medium', kg: 2.5, how: 'chimney just under full', usedFor: 'lamb chops, pork, corn' },
       { level: 'Low', kg: 2, how: 'chimney just over half' },
     ],
   },
   {
     title: 'Indirect: both Char-Baskets',
     rows: [
-      { level: 'High', kg: 3.5, how: 'baskets heaped', usedFor: 'wings, one basket' },
+      { level: 'High', kg: 3.5, how: 'baskets heaped', usedFor: 'crackling; wings, one basket' },
       { level: 'Medium', kg: 3, how: 'baskets level', usedFor: 'chicken' },
       { level: 'Low', kg: 2.4, how: 'baskets just under level' },
     ],
@@ -128,6 +128,12 @@ export const MEAT_TEMPS: readonly MeatTemp[] = [
   { food: 'Pork, medium-rare', off: '63 °C', target: '63 °C', note: 'Rest 3 minutes (Australian Pork)' },
   { food: 'Pork, medium', off: '71 °C', target: '71 °C', note: 'Australian Pork' },
   { food: 'Pork belly, or pork well done', off: '77 °C', target: '77 °C', note: 'Australian Pork’s minimum for belly' },
+  {
+    food: 'Pork, rolled or stuffed roast',
+    off: '75 °C',
+    target: '75 °C',
+    note: 'FSANZ: rolling puts the outside in the middle',
+  },
   { food: 'Burgers, sausages, mince', off: '75 °C', target: '75 °C', note: 'Cooked right through' },
   {
     food: 'Chicken, whole or pieces',
@@ -446,12 +452,12 @@ export const DRIP_TRAY_ROWS: readonly { cook: string; tray: 'No' | 'Yes' | 'Yes,
     how: 'Empty foil tray on the empty side, under the wings. Catches fat, cuts flare-ups.',
   },
   {
-    cook: 'Whole chicken, roast lamb, pork belly',
+    cook: 'Whole chicken, roast lamb, pork roasts',
     tray: 'Yes',
     how: 'Between the two Char-Baskets, under the meat. Empty, or a splash of water so drippings don’t burn. Keep them for gravy.',
   },
   {
-    cook: 'Low and slow: short ribs, brisket, pork shoulder',
+    cook: 'Low and slow: short ribs, pork belly bites, brisket',
     tray: 'Yes, water',
     how: 'Middle of the snake, filled with warm water. Steadies the heat and keeps it moist. Top up every 3–4 hours.',
   },
@@ -879,6 +885,85 @@ export const SOURCES: readonly { name: string; href: string }[] = [
   { name: 'RecipeTin Eats oven baked schnitzel', href: 'https://www.recipetineats.com/oven-baked-chicken-schnitzel' },
   { name: 'BBQ Report: marinating chicken by cut', href: 'https://bbqreport.com/how-to-marinate-chicken' },
   { name: 'Pro Grill: sugar in marinades', href: 'https://www.progrill.com/articles/better-marinade-better-for-you/' },
+  { name: 'Australian Pork barbecue guide', href: 'https://www.pork.com.au/pan-fry-bbq-grilling-guide/' },
+  { name: 'Australian Pork: how to roast pork', href: 'https://www.pork.com.au/roast-hints' },
+  { name: 'Australian Pork: pork belly', href: 'https://www.pork.com.au/cut/pork-belly' },
+  { name: 'Australian Pork: thin belly slices', href: 'https://www.pork.com.au/cut/thin-pork-belly-slices' },
+  {
+    name: 'Australian Pork fool-proof roast belly',
+    href: 'https://www.pork.com.au/recipe/fool-proof-roast-pork-belly/380',
+  },
+  { name: 'Australian Pork: cooking pork fillet', href: 'https://www.pork.com.au/cooking-pork-fillet/' },
+  {
+    name: 'Australian Pork air fryer roast (overnight drying)',
+    href: 'https://www.pork.com.au/recipe/air-fryer-roast-pork/4770',
+  },
+  {
+    name: 'Weber AU crackling roast pork',
+    href: 'https://www.weber.com/AU/en/recipes/pork/crackling-roast-pork/weber-193851.html',
+  },
+  {
+    name: 'Weber AU rolled pork loin roast',
+    href: 'https://www.weber.com/AU/en/recipes/pork/rolled-pork-loin-roast/weber-2012175.html',
+  },
+  {
+    name: 'Weber AU easy porchetta (kettle: close the top vent to roast)',
+    href: 'https://www.weber.com/AU/en/recipes/pork/easy-porchetta/weber-2237838.html',
+  },
+  {
+    name: 'Weber AU pork belly bánh mì (crackled belly on a kettle)',
+    href: 'https://www.weber.com/AU/en/recipes/pork/pork-belly-banh-mi/weber-2387056.html',
+  },
+  {
+    name: 'Weber AU pork belly burnt ends',
+    href: 'https://www.weber.com/AU/en/recipes/pork/pork-belly-burnt-ends-with-crisp-apple-pickle/weber-2388200.html',
+  },
+  {
+    name: 'Weber AU pork barbecuing guide',
+    href: 'https://content-images.weber.com/downloads/Grill-Skill-pork-bbq-guide.pdf',
+  },
+  {
+    name: 'Weber AU Genesis guide: roast pork, bones in foil',
+    href: 'https://www.weber.com/cms-remote-assets/2022-Genesis-3-Burner-user-and-recipe-guide-A5-2710-WEB-FINAL.pdf',
+  },
+  {
+    name: 'Weber AU Summit handbook: thick chops, tenderloin',
+    href: 'https://www.weber.com/cms-remote-assets/Summit-E670-Handbook-R0421-WEB.pdf',
+  },
+  {
+    name: 'Heat Beads roast pork with crackling',
+    href: 'https://heatbeads.com.au/recipes/realsimple-roast-pork-with-crackling/',
+  },
+  {
+    name: 'Heat Beads leg of crackling pork: crackling rules',
+    href: 'https://heatbeads.com.au/recipes/leg-of-crackling-pork/',
+  },
+  {
+    name: 'Heat Beads bacon and pork belly skewers',
+    href: 'https://heatbeads.com.au/recipes/twisted-bacon-pork-belly-skewers',
+  },
+  { name: 'Serious Eats grilled pork chops', href: 'https://www.seriouseats.com/how-to-grill-pork-chops' },
+  { name: 'Serious Eats: dry brining', href: 'https://www.seriouseats.com/how-to-dry-brine' },
+  {
+    name: 'Serious Eats all-belly porchetta (baking powder on the skin)',
+    href: 'https://www.seriouseats.com/the-food-lab-how-to-make-all-belly-porchetta-the-ultimate-holiday-roast-italian-roast-pork',
+  },
+  {
+    name: 'AmazingRibs smoked pork chops (fat and silverskin)',
+    href: 'https://amazingribs.com/tested-recipes/pork-recipes/smoked-and-grilled-pork-chop-recipe',
+  },
+  {
+    name: 'AmazingRibs: BBQ sauce strategies',
+    href: 'https://amazingribs.com/technique-and-science/bbq-sauce-strategies',
+  },
+  {
+    name: 'AmazingRibs pork belly burnt ends',
+    href: 'https://amazingribs.com/tested-recipes/pork-recipes/smoked-pork-belly-burnt-ends-banh-mi',
+  },
+  {
+    name: 'AmazingRibs Korean grilled pork belly (flare-ups)',
+    href: 'https://amazingribs.com/tested-recipes/pork-recipes/spicy-korean-grilled-pork-belly',
+  },
   {
     name: 'USDA FSIS: basting, brining and marinating poultry',
     href: 'https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/poultry/poultry-basting-brining-and-marinating',

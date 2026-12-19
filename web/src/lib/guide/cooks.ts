@@ -15,10 +15,11 @@ import {
 import { accumulate, BASE, snakeBeads, type KettleState } from './kettle';
 import { ribLayout, type Layout } from './ribfit';
 import { lambCook, LAMB_QUESTIONS } from './lamb';
+import { porkCook, PORK_QUESTIONS } from './pork';
 import { duration } from './planner';
 import { steakCook, STEAK_QUESTIONS } from './steak';
 
-export type CookKey = 'light' | 'steak' | 'lamb-chops' | 'chicken' | 'short-ribs' | 'corn';
+export type CookKey = 'light' | 'steak' | 'lamb-chops' | 'chicken' | 'pork' | 'short-ribs' | 'corn';
 
 export interface Step {
   title: string;
@@ -52,9 +53,10 @@ export interface Question {
   options: readonly Option[];
   /**
    * Draw the options as a picture: steak cross-sections, slabs to scale, where
-   * the coals go, each lamb chop, each cut of chicken, or what's on it.
+   * the coals go, each lamb chop, each cut of chicken or pork, what's on the
+   * chicken, or a pork roast to scale.
    */
-  look?: 'doneness' | 'thickness' | 'fire' | 'chop' | 'piece' | 'coat';
+  look?: 'doneness' | 'thickness' | 'fire' | 'chop' | 'piece' | 'coat' | 'porkCut' | 'roast';
   /** Lay the options out in rows of this many, when there are too many for one. */
   columns?: number;
   /** A drawing beside the question that shows the picked answer. */
@@ -85,7 +87,8 @@ export type QuestionArt =
   | 'husk'
   | 'zone'
   | 'soak'
-  | 'butter';
+  | 'butter'
+  | 'glaze';
 
 /** The answers to a cook's questions, by question key. */
 export type Answers = Readonly<Record<string, string>>;
@@ -937,6 +940,18 @@ const chicken: CookDef = {
   build: chickenCook,
 };
 
+/* ---------- Pork ---------- */
+
+const pork: CookDef = {
+  key: 'pork',
+  title: 'Pork',
+  summary:
+    'Chops, steaks and fillet grilled two-zone; belly strips, belly bites low and slow, or a roast with crackling. Pick the cut and it sets the fire.',
+  finish: 'Eat',
+  questions: PORK_QUESTIONS,
+  build: porkCook,
+};
+
 /* ---------- Corn ---------- */
 
 const corn: CookDef = {
@@ -953,6 +968,7 @@ export const COOKS: Record<CookKey, CookDef> = {
   steak,
   'lamb-chops': lambChops,
   chicken,
+  pork,
   'short-ribs': shortRibs,
   corn,
 };
