@@ -7,7 +7,7 @@ const KINDS: readonly { name: string; prefix: RegExp; rows: (food: string) => bo
   { name: 'Steak', prefix: /^Steak, /, rows: f => f.startsWith('Steak') || f.startsWith('Marinated') },
   { name: 'Lamb', prefix: /^Lamb, /, rows: f => f.startsWith('Lamb') },
   { name: 'Chicken', prefix: /^Chicken(, )?/, rows: f => f.startsWith('Chicken') },
-  { name: 'Pork', prefix: /^Pork, /, rows: f => /^Pork(,| belly)/.test(f) },
+  { name: 'Pork', prefix: /^Pork, /, rows: f => /^(Pork(,| belly)|Ham)/.test(f) },
   { name: 'Mince', prefix: /^$/, rows: f => f.startsWith('Burgers') },
   { name: 'Low and slow', prefix: /^$/, rows: f => /pulled|short ribs|Brisket/.test(f) },
 ];

@@ -21,7 +21,8 @@ export interface KettleState {
   /** How far round the snake runs, in degrees. */
   sweep: number;
   chunks: boolean;
-  pan: null | 'water' | 'dripR' | 'dripC';
+  /** `dripWater` is the middle drip tray with water in it. */
+  pan: null | 'water' | 'dripR' | 'dripC' | 'dripWater';
   food: null | Food;
   /** Which lamb chops are on: the drawings show their shape. */
   chop: 'loin' | 'cutlet' | 'forequarter';
@@ -29,6 +30,10 @@ export interface KettleState {
   coat: 'plain' | 'marinated' | 'sweet' | 'crumbed';
   /** Which cut of pork is on: the drawings show its shape. */
   pork: PorkShape;
+  /** The leg ham's weight in kilos: the drawings size it, a half leg or a whole one. */
+  ham: number;
+  /** Pieces of ham rind crisp on the grate beside the ham. */
+  strips: boolean;
   /** Chops or steaks stand on their fat edge over the coals, held together in the tongs. */
   edge: boolean;
   /** The food is wrapped in butcher paper. */
@@ -76,7 +81,8 @@ export interface Piece {
  * and the rest chicken pieces. `pork` is pieces of pork shaped by `pork`;
  * `roast` a pork roast in the middle; `bites` cubes of belly over the water
  * pan, and `tray` the same in a foil tray of sauce, covered when `wrapped`.
- * L is over the coals, R the cool side.
+ * `ham` is a leg ham in the middle, its rind beside it when `strips`; `rind` is
+ * the rind alone, once the ham's off. L is over the coals, R the cool side.
  */
 export type Food =
   | 'steakL'
@@ -109,7 +115,9 @@ export type Food =
   | 'porkR'
   | 'roast'
   | 'bites'
-  | 'tray';
+  | 'tray'
+  | 'ham'
+  | 'rind';
 
 export const BASE: KettleState = {
   lid: 'off',
@@ -130,6 +138,8 @@ export const BASE: KettleState = {
   chop: 'loin',
   coat: 'plain',
   pork: 'chop',
+  ham: 6,
+  strips: false,
   edge: false,
   wrapped: false,
   ribs: [],

@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import clsx from 'clsx';
 import type { QuestionArt as Art } from '@/lib/guide/cooks';
 import { FUEL_KEYS, FUELS } from '@/lib/guide/fuel';
+import { WHOLE_LEG_KG } from '@/lib/guide/ham';
 import { useSpring } from '@/pages/cook/hooks/useSpring';
 
 /*
@@ -633,6 +634,135 @@ function Glaze({ t }: { t: number }): JSX.Element {
   );
 }
 
+/** Half a ham from the side, hock left and cut face right, about 34 × 17 with its top left at (0, 0). */
+const HAM = 'M7 6.4C12 1.6 19 .4 27 1c4 .4 6 2 6 7.6s-2 7.4-6 7.8C18 17.2 12 15.4 7 11.4z';
+const HOCK = 'M1.4 6.2q2.6-1.2 6.2-.2v5.8q-3.6 1.2-6.2-.2-1.4-2.6 0-5.4z';
+const HAM_SCORE = 'M13 3.4l5 11.8M19 1.8l5 14.4M25.4 1.6l4 12.6M12.4 13.4 20 1.6M18 15.8 27 1.6M24.4 16l7-11.6';
+
+function HalfHam(): JSX.Element {
+  return (
+    <>
+      <path d={HOCK} {...ink} className="fill-art-fill-strong stroke-art-ink" />
+      <path d={HAM} {...ink} className="fill-art-food stroke-art-ink" />
+      <path d={HAM} opacity={0.45} className="fill-art-wood" />
+      <path d={HAM_SCORE} {...ink} className="stroke-art-ink-soft" />
+      <path d={HAM} {...ink} className="fill-none stroke-art-ink" />
+    </>
+  );
+}
+
+/** A glazed ham on its board: hot, steam comes off it; cold, a snowflake settles beside it. */
+function HamServe({ t }: { t: number }): JSX.Element {
+  const steam = 1 - cue(t, 0, 0.5);
+  const cold = cue(t, 0.4, 1);
+  return (
+    <>
+      <g transform="translate(6 5)">
+        <HalfHam />
+      </g>
+      <path d="M3 22.4h42" strokeWidth={1.4} strokeLinecap="round" className="stroke-art-ink" />
+      <path
+        d="M47 15c-1.6-1.5 1.6-2.9 0-4.4s1.6-2.9 0-4.4M52.5 17c-1.6-1.5 1.6-2.9 0-4.4s1.6-2.9 0-4.4M58 15c-1.6-1.5 1.6-2.9 0-4.4s1.6-2.9 0-4.4"
+        opacity={n(steam)}
+        transform={`translate(0 ${n(-3 * (1 - steam))})`}
+        {...ink}
+        className="fill-none stroke-art-hot"
+      />
+      <path
+        d="M0-6V6M-5.2-3 5.2 3M-5.2 3 5.2-3M-1.6-4.6 0-3l1.6-1.6M-1.6 4.6 0 3l1.6 1.6"
+        opacity={n(cold)}
+        transform={`translate(54 ${n(lerp(6, 11, cold))}) rotate(${n(60 * cold)})`}
+        {...ink}
+        className="fill-none stroke-art-ink-soft"
+      />
+    </>
+  );
+}
+
+const STRIPS = [12, 32, 52];
+
+/** The rind cut in pieces, golden and curled with blisters; skipped, they flatten and fade to a pale outline. */
+function HamSkin({ t }: { t: number }): JSX.Element {
+  const crisp = 1 - cue(t, 0, 0.8);
+  const curl = 2 * crisp;
+  return (
+    <>
+      {STRIPS.map(x => {
+        const d = `M${x - 8} ${n(16 - curl)}Q${x} ${n(16 + curl * 0.6)} ${x + 8} ${n(16 - curl)}l.6-4.6Q${x} ${n(11.4 + curl * 0.6)} ${x - 8.6} ${n(11.4 - curl)}z`;
+        return (
+          <g key={x}>
+            <path d={d} opacity={n(crisp)} className="fill-art-corn" />
+            <path
+              d={d}
+              {...ink}
+              strokeDasharray={crisp < 0.5 ? '2 1.6' : undefined}
+              className="fill-none stroke-art-ink"
+            />
+            {[-4, 1, 5].map(dx => (
+              <circle
+                key={dx}
+                cx={x + dx}
+                cy={n(13.4 + (dx === 1 ? 1.6 : 0) - 0.6 * curl)}
+                r={1.1}
+                opacity={n(crisp)}
+                {...ink}
+                className="fill-art-corn stroke-art-ink-soft"
+              />
+            ))}
+          </g>
+        );
+      })}
+      <path d="M2 21.6h60" {...ink} className="stroke-art-ink" />
+    </>
+  );
+}
+
+/** One wood chunk smoking on the coals; with none, it lifts away and the coals burn clean. */
+function HamSmoke({ t }: { t: number }): JSX.Element {
+  const wood = 1 - cue(t, 0, 0.7);
+  return (
+    <>
+      <g opacity={n(wood)} transform={`translate(0 ${n(-6 * (1 - wood))})`}>
+        <path d="M25 15.4l1.6-5.4 8-1.6 5 3-1.4 5.2-9 .8z" {...ink} className="fill-art-wood stroke-art-ink" />
+        <path
+          d="M30 7c-1.4-1.2 1.4-2.3 0-3.5s1.4-2.3 0-3.5M36 6.4c-1.4-1.2 1.4-2.3 0-3.5"
+          {...ink}
+          className="fill-none stroke-art-ink-soft"
+        />
+      </g>
+      {[14, 20, 26, 32, 38, 44, 50].map(x => (
+        <circle key={x} cx={x} cy={19} r={2.9} {...ink} className="fill-art-hot stroke-art-ink" />
+      ))}
+    </>
+  );
+}
+
+/** A jar of marmalade with peel in it; for the beer glaze, a stubby slides in to take its place. */
+function HamGlaze({ t }: { t: number }): JSX.Element {
+  const beer = cue(t, 0.1, 0.9);
+  return (
+    <>
+      <g opacity={n(1 - beer)} transform={`translate(${n(-10 * beer)} 0)`}>
+        <rect x={23} y={6} width={18} height={16} rx={3} {...ink} className="fill-art-corn stroke-art-ink" />
+        <rect x={24} y={2} width={16} height={4} rx={1} {...ink} className="fill-art-fill-strong stroke-art-ink" />
+        <path
+          d="M27 11q2-2 4 0M33 15q2 2 4 0M28 18q2-1.6 4 0M34 10l3 1"
+          {...ink}
+          className="fill-none stroke-art-hot"
+        />
+      </g>
+      <g opacity={n(beer)} transform={`translate(${n(10 * (1 - beer))} 0)`}>
+        <path
+          d="M29.6 1.6h4.8v5c0 1.6 3 2.4 3 5.4v8.4q0 1.8-1.8 1.8h-7.2q-1.8 0-1.8-1.8V12c0-3 3-3.8 3-5.4z"
+          {...ink}
+          className="fill-art-wood stroke-art-ink"
+        />
+        <rect x={26.6} y={13} width={10.8} height={5} {...ink} className="fill-art-mustard stroke-art-ink" />
+      </g>
+    </>
+  );
+}
+
 const DRAWINGS: Record<Art, (props: { t: number }) => JSX.Element> = {
   rack: Rack,
   cut: Cut,
@@ -653,6 +783,10 @@ const DRAWINGS: Record<Art, (props: { t: number }) => JSX.Element> = {
   soak: Soak,
   butter: Butter,
   glaze: Glaze,
+  hamServe: HamServe,
+  hamSkin: HamSkin,
+  hamSmoke: HamSmoke,
+  hamGlaze: HamGlaze,
 };
 
 /** The drawing for a question: `picked` is the answer's place, 0 or 1 (the fuel's, 0 to 3). */
@@ -988,6 +1122,25 @@ export function RoastArt({ value }: { value: string }): JSX.Element {
         className="stroke-art-ink"
       />
       <path d={`M44 ${top}v${h}M42 ${top}h4M42 23h4`} strokeWidth={1} className="fill-none stroke-art-ink-soft" />
+    </svg>
+  );
+}
+
+/** A leg ham to scale, for the size question: a half leg with its cut face, or a whole one with the hip end on. */
+export function HamArt({ kg }: { kg: number }): JSX.Element {
+  const whole = kg >= WHOLE_LEG_KG;
+  const k = Math.cbrt(kg / 10);
+  const body = whole
+    ? 'M11 9.4C17 4 26 1.4 34 1.8c8 .4 12.6 4.4 12.6 10S42 21.4 34 21.8C26 22.2 17 19 11 14.4z'
+    : 'M11 9.4C16 3.6 22 1.6 30 1.8q3 0 3 3V19q0 2.8-3 2.8C22 22 16 20 11 14.4z';
+  return (
+    <svg viewBox="0 0 48 24" aria-hidden="true" className="h-6 w-12 overflow-visible">
+      <g transform={`translate(24 23) scale(${n(k)}) translate(${whole ? -24 : -18} -23)`}>
+        <path d="M2.4 9.2q4-1.6 9.4-.4v6.4q-5.4 1.2-9.4-.4-1.8-2.8 0-5.6z" {...ink} className={PORK.bone} />
+        <path d={body} {...ink} className={PORK.fat} />
+        {!whole && <path d="M30 1.8q5 .6 5 10t-5 10q-4-1-4-10t4-10z" {...ink} className={PORK.meat} />}
+        {!whole && <circle cx={30.6} cy={11.4} r={1.8} {...ink} className={PORK.bone} />}
+      </g>
     </svg>
   );
 }

@@ -12,7 +12,7 @@ import { parseTime, schedule } from '@/lib/guide/planner';
 import { editSession, readSession } from '@/lib/guide/session';
 
 type PlanKey = Exclude<CookKey, 'light'>;
-const PLAN_KEYS: readonly PlanKey[] = ['steak', 'lamb-chops', 'chicken', 'pork', 'short-ribs', 'corn'];
+const PLAN_KEYS: readonly PlanKey[] = ['steak', 'lamb-chops', 'chicken', 'pork', 'ham', 'short-ribs', 'corn'];
 
 interface Choice {
   cook: PlanKey;
@@ -70,7 +70,7 @@ export function PlanPage(): JSX.Element {
                   aria-pressed={choice.cook === key}
                   onClick={() => setChoice({ ...choice, cook: key })}
                   className={clsx(
-                    'h-10 px-2.5 text-secondary font-medium',
+                    'h-10 px-2.5 text-secondary font-medium last:odd:col-span-2',
                     choice.cook === key ? 'bg-foreground text-background' : 'bg-surface hover:bg-sunken'
                   )}
                 >
@@ -155,7 +155,7 @@ export function PlanPage(): JSX.Element {
           </table>
           <p className="mt-2 text-caption text-muted">
             Long cooks are planned on the long end, so you’re never late: ribs that finish early hold wrapped in a dry
-            esky.
+            esky, and a ham under foil.
           </p>
         </div>
       </div>

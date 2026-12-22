@@ -18,6 +18,7 @@ const LESSON_PATHS = [
   '/lamb-chops',
   '/chicken',
   '/pork',
+  '/ham',
   '/short-ribs',
   '/corn',
   '/drip-tray',
@@ -62,7 +63,7 @@ describe('AppShell', () => {
 
     expect(await screen.findByText('page body')).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Sections' });
-    expect(within(nav).getAllByRole('link')).toHaveLength(15);
+    expect(within(nav).getAllByRole('link')).toHaveLength(16);
     expect(within(nav).getByRole('link', { name: 'Chicken' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Steak' })).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('banner')).toHaveTextContent('Cook/Chicken');

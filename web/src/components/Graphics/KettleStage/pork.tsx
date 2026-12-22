@@ -10,7 +10,7 @@ type Coat = KettleState['coat'];
  * Cooked pork: the meat, a sweet glaze darkening it, and browning as it
  * cooks, with the outline on top.
  */
-function Cooked({
+export function Cooked({
   d,
   coat,
   char,
@@ -32,7 +32,7 @@ function Cooked({
 }
 
 /** Rind turning to crackling: pale, then golden as it crisps, with blisters once it's puffed. */
-function Rind({
+export function Rind({
   d,
   char,
   blisters,

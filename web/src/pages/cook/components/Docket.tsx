@@ -4,7 +4,17 @@ import { SteakSection } from '@/components/Graphics/SteakSection';
 import { fireStep, pick, type Answers, type Cook, type Option, type Question } from '@/lib/guide/cooks';
 import { parseTime, type Schedule, type When } from '@/lib/guide/planner';
 import { STEAK_DONENESS } from '@/lib/guide/steak';
-import { ChopArt, ClockArt, CoalPlan, CoatArt, PieceArt, PorkCutArt, QuestionArt, RoastArt } from './QuestionArt';
+import {
+  ChopArt,
+  ClockArt,
+  CoalPlan,
+  CoatArt,
+  HamArt,
+  PieceArt,
+  PorkCutArt,
+  QuestionArt,
+  RoastArt,
+} from './QuestionArt';
 import { Ticker } from './Ticker';
 
 interface DocketProps {
@@ -181,6 +191,7 @@ function Picture({
   if (question.look === 'coat') return <CoatArt coat={option.value} />;
   if (question.look === 'porkCut') return <PorkCutArt cut={option.value} />;
   if (question.look === 'roast') return <RoastArt value={option.value} />;
+  if (question.look === 'ham') return <HamArt kg={Number(option.value)} />;
   return null;
 }
 

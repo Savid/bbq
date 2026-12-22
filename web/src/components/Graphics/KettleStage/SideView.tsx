@@ -18,6 +18,7 @@ import {
 } from './geometry';
 import { ChickenSide } from './chicken';
 import { EdgeSide } from './edge';
+import { HamSide } from './ham';
 import { PorkSide } from './pork';
 import { BowlFittings, HangingLid, Lid, Undercarriage } from './Kettle';
 import { CHAIN, Chimney, Chunk, Coal, HIDDEN, Note, Rising, THICK, THIN } from './paint';
@@ -115,6 +116,8 @@ function FoodShape({
   ribs,
   chop,
   pork,
+  ham,
+  strips,
   coat,
   char,
   edge,
@@ -124,6 +127,8 @@ function FoodShape({
   ribs: KettleState['ribs'];
   chop: KettleState['chop'];
   pork: KettleState['pork'];
+  ham: number;
+  strips: boolean;
   coat: KettleState['coat'];
   char: number;
   edge: boolean;
@@ -132,6 +137,8 @@ function FoodShape({
   if (isChicken(food)) return <ChickenSide food={food} x={x} coat={coat} char={char} />;
   if (isPork(food))
     return <PorkSide food={food} x={x} pork={pork} coat={coat} char={char} wrapped={wrapped} edge={edge} />;
+  if (food === 'ham' || food === 'rind')
+    return <HamSide food={food} x={x} kg={ham} strips={strips} coat={coat} char={char} />;
   if ((food === 'ribs' || food === 'ribsCut') && ribs.length) return <RibsSide ribs={ribs} wrapped={wrapped} />;
   // Single ribs stand one behind the other, so side on they look like the rack. In paper, the meat is hidden.
   if ((food === 'ribs' || food === 'ribsCut') && wrapped) {
@@ -461,7 +468,8 @@ function Basket({ x0 }: { x0: number }): JSX.Element {
 }
 
 function Pan({ pan }: { pan: NonNullable<KettleState['pan']> }): JSX.Element {
-  const [cx, hw, wet] = pan === 'water' ? [320, 62, true] : pan === 'dripR' ? [408, 46, false] : [320, 40, false];
+  const [cx, hw] = pan === 'water' ? [320, 62] : pan === 'dripR' ? [408, 46] : [320, 40];
+  const wet = pan === 'water' || pan === 'dripWater';
   return (
     <g>
       <path
@@ -499,7 +507,13 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
         ))}
       </g>
     );
-    coals = s.coals === 'b2' ? [basket(176), basket(364)] : basket(176);
+    coals = (
+      <>
+        {basket(176)}
+        {s.coals === 'b2' && basket(364)}
+        {s.coals === 'b2' && s.chunks && <Chunk x={226} y={288} burnt={false} />}
+      </>
+    );
   }
   if (s.coals === 'snake') {
     // End-on: the head (left) has no top row; the tail (right) is two or three wide with its top rows on.
@@ -537,7 +551,9 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
   // In the middle of the charcoal grate, clear of a snake round the edge.
   const mx = s.mid ? 57 : 0;
   const at = (a: number, b: number): number => a + (b - a) * tip;
-  const coalKey = s.coals ? `coals:${s.coals}${s.coals === 'snake' ? '' : String(s.lit)}` : '';
+  const coalKey = s.coals
+    ? `coals:${s.coals}${s.coals === 'snake' ? '' : String(s.lit)}${s.coals === 'b2' && s.chunks ? ':wood' : ''}`
+    : '';
 
   return [
     {
@@ -648,7 +664,7 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
     {
       id: 'food',
       key: s.food
-        ? `food:${s.food.slice(0, 4)}${s.ribs.length}${s.wrapped ? ':paper' : ''}${s.edge ? ':edge' : ''}`
+        ? `food:${s.food.slice(0, 4)}${s.ribs.length}${s.wrapped ? ':paper' : ''}${s.edge ? ':edge' : ''}${s.strips ? ':rind' : ''}`
         : '',
       travel: 30,
       node: s.food && (
@@ -659,6 +675,8 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
             ribs={s.ribs}
             chop={s.chop}
             pork={s.pork}
+            ham={s.ham}
+            strips={s.strips}
             coat={s.coat}
             char={c.char}
             edge={s.edge}

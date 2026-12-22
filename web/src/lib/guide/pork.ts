@@ -258,7 +258,7 @@ function quarters(minutes: number): string {
 }
 
 /** A span of minutes as said: "8–11 min", "65–80 min", "1¾–2 h". */
-function span(lo: number, hi: number): string {
+export function span(lo: number, hi: number): string {
   if (hi < 100) {
     const r = (m: number): number => (m >= 30 ? Math.round(m / 5) * 5 : m);
     return r(lo) === r(hi) ? `${r(lo)} min` : `${r(lo)}–${r(hi)} min`;

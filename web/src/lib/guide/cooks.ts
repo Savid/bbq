@@ -13,13 +13,14 @@ import {
   type FuelKey,
 } from './fuel';
 import { accumulate, BASE, snakeBeads, type KettleState } from './kettle';
+import { hamCook, HAM_QUESTIONS } from './ham';
 import { ribLayout, type Layout } from './ribfit';
 import { lambCook, LAMB_QUESTIONS } from './lamb';
 import { porkCook, PORK_QUESTIONS } from './pork';
 import { duration } from './planner';
 import { steakCook, STEAK_QUESTIONS } from './steak';
 
-export type CookKey = 'light' | 'steak' | 'lamb-chops' | 'chicken' | 'pork' | 'short-ribs' | 'corn';
+export type CookKey = 'light' | 'steak' | 'lamb-chops' | 'chicken' | 'pork' | 'ham' | 'short-ribs' | 'corn';
 
 export interface Step {
   title: string;
@@ -54,9 +55,9 @@ export interface Question {
   /**
    * Draw the options as a picture: steak cross-sections, slabs to scale, where
    * the coals go, each lamb chop, each cut of chicken or pork, what's on the
-   * chicken, or a pork roast to scale.
+   * chicken, or a pork roast or leg ham to scale.
    */
-  look?: 'doneness' | 'thickness' | 'fire' | 'chop' | 'piece' | 'coat' | 'porkCut' | 'roast';
+  look?: 'doneness' | 'thickness' | 'fire' | 'chop' | 'piece' | 'coat' | 'porkCut' | 'roast' | 'ham';
   /** Lay the options out in rows of this many, when there are too many for one. */
   columns?: number;
   /** A drawing beside the question that shows the picked answer. */
@@ -88,7 +89,11 @@ export type QuestionArt =
   | 'zone'
   | 'soak'
   | 'butter'
-  | 'glaze';
+  | 'glaze'
+  | 'hamServe'
+  | 'hamSkin'
+  | 'hamSmoke'
+  | 'hamGlaze';
 
 /** The answers to a cook's questions, by question key. */
 export type Answers = Readonly<Record<string, string>>;
@@ -952,6 +957,18 @@ const pork: CookDef = {
   build: porkCook,
 };
 
+/* ---------- Ham ---------- */
+
+const ham: CookDef = {
+  key: 'ham',
+  title: 'Leg ham',
+  summary:
+    'A bought ham is already cooked and smoked, so this is a reheat and a finish. The skin won’t crackle on the ham: peel it off, score and glaze the fat for the crust, and crisp the rind in pieces on the side.',
+  finish: 'Eat',
+  questions: HAM_QUESTIONS,
+  build: hamCook,
+};
+
 /* ---------- Corn ---------- */
 
 const corn: CookDef = {
@@ -969,6 +986,7 @@ export const COOKS: Record<CookKey, CookDef> = {
   'lamb-chops': lambChops,
   chicken,
   pork,
+  ham,
   'short-ribs': shortRibs,
   corn,
 };

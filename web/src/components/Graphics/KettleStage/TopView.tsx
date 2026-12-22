@@ -1,7 +1,9 @@
 import type { JSX, ReactNode } from 'react';
+import clsx from 'clsx';
 import { snakeLook, snakeRings, snakeSweep, SNAKE_START, type Food, type KettleState } from '@/lib/guide/kettle';
 import { ChickenTop } from './chicken';
 import { EdgeTop } from './edge';
+import { HamTop } from './ham';
 import { PorkTop } from './pork';
 import { C, isChicken, isPork, polar, ventAt } from './geometry';
 import { CHAIN, Chunk, Coal, HIDDEN, THICK, THIN } from './paint';
@@ -302,6 +304,8 @@ function FoodTop({
   ribs,
   chop,
   pork,
+  ham,
+  strips,
   coat,
   char,
   edge,
@@ -311,12 +315,15 @@ function FoodTop({
   ribs: KettleState['ribs'];
   chop: KettleState['chop'];
   pork: KettleState['pork'];
+  ham: number;
+  strips: boolean;
   coat: KettleState['coat'];
   char: number;
   edge: boolean;
 }): JSX.Element | null {
   if (isChicken(food)) return <ChickenTop food={food} coat={coat} char={char} />;
   if (isPork(food)) return <PorkTop food={food} pork={pork} coat={coat} char={char} wrapped={wrapped} edge={edge} />;
+  if (food === 'ham' || food === 'rind') return <HamTop food={food} kg={ham} strips={strips} coat={coat} char={char} />;
   switch (food) {
     case 'chopsL':
       if (edge && chop !== 'cutlet') {
@@ -517,9 +524,8 @@ function PanTop({ pan }: { pan: NonNullable<KettleState['pan']> }): JSX.Element 
         width={w - 20}
         height={h - 20}
         rx="4"
-        fill="none"
         strokeWidth={THIN}
-        className="stroke-art-ink-soft"
+        className={clsx('stroke-art-ink-soft', pan === 'dripWater' ? 'fill-art-water' : 'fill-none')}
       />
     </g>
   );
@@ -541,6 +547,7 @@ function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): L
           <>
             <path d={arc(-35, 35, 96, 176)} strokeWidth={THIN} className="fill-art-fill stroke-art-ink" />
             {pile(RIGHT_BASKET)}
+            {s.chunks && <Chunk x={80} y={C} burnt={false} />}
           </>
         )}
       </>
@@ -549,7 +556,9 @@ function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): L
   if (s.coals === 'snake') coals = <Snake s={s} burn={c.burn} />;
   const [vx, vy] = ventAt(s);
   const onGrate = !!s.chim && s.chim !== 'ground' && s.chim !== 'groundLit';
-  const coalKey = s.coals ? `coals:${s.coals}${s.coals === 'snake' ? '' : String(s.lit)}` : '';
+  const coalKey = s.coals
+    ? `coals:${s.coals}${s.coals === 'snake' ? '' : String(s.lit)}${s.coals === 'b2' && s.chunks ? ':wood' : ''}`
+    : '';
 
   return [
     {
@@ -658,7 +667,7 @@ function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): L
     {
       id: 'food',
       key: s.food
-        ? `food:${s.food.slice(0, 4)}${s.ribs.length}${s.wrapped ? ':paper' : ''}${s.edge ? ':edge' : ''}`
+        ? `food:${s.food.slice(0, 4)}${s.ribs.length}${s.wrapped ? ':paper' : ''}${s.edge ? ':edge' : ''}${s.strips ? ':rind' : ''}`
         : '',
       node: s.food && (
         <g transform={shift[0] || shift[1] ? `translate(${shift[0].toFixed(1)} ${shift[1].toFixed(1)})` : undefined}>
@@ -668,6 +677,8 @@ function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): L
             ribs={s.ribs}
             chop={s.chop}
             pork={s.pork}
+            ham={s.ham}
+            strips={s.strips}
             coat={s.coat}
             char={c.char}
             edge={s.edge}

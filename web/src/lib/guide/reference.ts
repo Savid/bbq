@@ -28,7 +28,7 @@ export const WEBER_FUEL: readonly FuelGroup[] = [
     title: 'Indirect: per Char-Basket',
     rows: [
       { level: 'High', count: [22, 24], usedFor: 'wings, crackling' },
-      { level: 'Medium', count: [18, 20], usedFor: 'chicken' },
+      { level: 'Medium', count: [18, 20], usedFor: 'chicken, ham' },
       { level: 'Low', count: [14, 16] },
     ],
   },
@@ -63,7 +63,7 @@ export const HEAT_BEADS_FUEL: readonly { title: string; rows: readonly HeatBeads
     title: 'Indirect: both Char-Baskets',
     rows: [
       { level: 'High', kg: 3.5, how: 'baskets heaped', usedFor: 'crackling; wings, one basket' },
-      { level: 'Medium', kg: 3, how: 'baskets level', usedFor: 'chicken' },
+      { level: 'Medium', kg: 3, how: 'baskets level', usedFor: 'chicken, ham' },
       { level: 'Low', kg: 2.4, how: 'baskets just under level' },
     ],
   },
@@ -133,6 +133,12 @@ export const MEAT_TEMPS: readonly MeatTemp[] = [
     off: '75 °C',
     target: '75 °C',
     note: 'FSANZ: rolling puts the outside in the middle',
+  },
+  {
+    food: 'Ham, already cooked',
+    off: '57 °C',
+    target: '60 °C',
+    note: 'Weber AU. It’s cooked already: this is to serve it hot',
   },
   { food: 'Burgers, sausages, mince', off: '75 °C', target: '75 °C', note: 'Cooked right through' },
   {
@@ -452,9 +458,9 @@ export const DRIP_TRAY_ROWS: readonly { cook: string; tray: 'No' | 'Yes' | 'Yes,
     how: 'Empty foil tray on the empty side, under the wings. Catches fat, cuts flare-ups.',
   },
   {
-    cook: 'Whole chicken, roast lamb, pork roasts',
+    cook: 'Whole chicken, roast lamb, pork roasts, ham',
     tray: 'Yes',
-    how: 'Between the two Char-Baskets, under the meat. Empty, or a splash of water so drippings don’t burn. Keep them for gravy.',
+    how: 'Between the two Char-Baskets, under the meat. Empty, or a splash of water so drippings don’t burn. Keep them for gravy, except a glazed ham’s: too sweet and salty.',
   },
   {
     cook: 'Low and slow: short ribs, pork belly bites, brisket',
@@ -971,5 +977,90 @@ export const SOURCES: readonly { name: string; href: string }[] = [
   {
     name: 'USDA FSIS: basting, brining and marinating poultry',
     href: 'https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/poultry/poultry-basting-brining-and-marinating',
+  },
+  {
+    name: 'Weber AU easy baked glazed ham (a cooked 5–6 kg leg)',
+    href: 'https://www.weber.com/AU/en/recipes/pork/easy-baked-glazed-ham/weber-207615.html',
+  },
+  {
+    name: 'Weber AU kettle Christmas ham (raw pickled pork, whose skin does crackle)',
+    href: 'https://anz.weber.com/en-au/blogs/weber-barbecues/weber-kettle-christmas-ham-the-rundown',
+  },
+  { name: 'Australian Pork: ham tips and tricks', href: 'https://www.pork.com.au/ham-tips-and-tricks' },
+  {
+    name: 'Australian Pork beer, brown sugar and mustard glazed ham',
+    href: 'https://www.pork.com.au/recipe/beer-brown-sugar-mustard-glazed-ham/3587',
+  },
+  {
+    name: 'Trunkey double smoked half leg ham (180 °C, 20 minutes a kilo)',
+    href: 'https://www.trunkey.com.au/product/half-bone-in-leg-ham',
+  },
+  {
+    name: 'Gamekeepers glazed ham (160 °C, 2½ hours to 38 °C inside)',
+    href: 'https://gamekeepersmeat.com.au/blogs/recipes-inspiration/the-perfect-christmas-ham',
+  },
+  {
+    name: 'Nine Kitchen: ham skin is too wet to crackle',
+    href: 'https://kitchen.nine.com.au/2020/12/03/16/49/the-best-christmas-ham-glaze-tips',
+  },
+  {
+    name: 'Seasoned Advice: cooks who tried crackling from cured ham skin',
+    href: 'https://cooking.stackexchange.com/questions/29483/can-i-make-crackling-from-cured-ham-skin',
+  },
+  {
+    name: 'Women’s Weekly crackling ham (sold for it: 240 °C, 60–75 minutes)',
+    href: 'https://www.womensweeklyfood.com.au/recipe/christmas/crackling-ham-31401',
+  },
+  {
+    name: 'Food Science & Nutrition 2024: cooked pork rind’s water, and drying it to puff',
+    href: 'https://onlinelibrary.wiley.com/doi/10.1002/fsn3.4513',
+  },
+  {
+    name: 'Meat Research 2012: puffing pork rind in hot air',
+    href: 'https://www.sciengine.com/cfs/files/pdfs/view/1001-8123/4443F122017A4D68A2F3AE8A06722797.pdf',
+  },
+  {
+    name: 'AmazingRibs: smoke stays in the outside 3 mm, and sticks to cold meat',
+    href: 'https://amazingribs.com/more-technique-and-science/grill-and-smoker-setup-and-firing/science-of-wood-and-smoke/',
+  },
+  {
+    name: 'AmazingRibs double smoked ham',
+    href: 'https://amazingribs.com/tested-recipes/pork-recipes/ultimate-smoked-ham-recipe',
+  },
+  {
+    name: 'Smoke Insider double smoked ham (cherry or apple; heavy hickory turns harsh)',
+    href: 'https://smokeinsider.com/double-smoked-ham',
+  },
+  {
+    name: 'Serious Eats: why holiday ham dries out',
+    href: 'https://www.seriouseats.com/why-spiral-cut-ham-dries-out-11938580',
+  },
+  {
+    name: 'Smoked BBQ Source double smoked ham (33 minutes a kilo to 57 °C)',
+    href: 'https://www.smokedbbqsource.com/double-smoked-ham',
+  },
+  {
+    name: 'USDA FSIS: hams and food safety (reheating times)',
+    href: 'https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/meat-fish/hams-and-food-safety',
+  },
+  {
+    name: 'Weber owner’s guide: briquettes to add each hour',
+    href: 'https://digital-assets.weber.com/documents/54930_100118.pdf?fm=pdf',
+  },
+  {
+    name: 'NSW Food Authority: ham hints',
+    href: 'https://www.foodauthority.nsw.gov.au/consumer/keeping-food-safe/summer-eating/ham-hints',
+  },
+  {
+    name: 'Food Safety Information Council: ham and leftovers',
+    href: 'https://www.foodsafety.asn.au/faq',
+  },
+  {
+    name: 'FSANZ: cooling and reheating food',
+    href: 'https://www.foodstandards.gov.au/business/food-safety/cooling-and-reheating-food',
+  },
+  {
+    name: 'Love Food Hate Waste NSW: freezing ham',
+    href: 'https://www.lovefoodhatewaste.nsw.gov.au/at-home/top-storage-tips-christmas',
   },
 ];

@@ -128,6 +128,8 @@ export const SIDE_FOOD_X: Record<Food, number> = {
   roast: 320,
   bites: 320,
   tray: 320,
+  ham: 320,
+  rind: 320,
 };
 
 /** Whether a food is chicken, which `chicken.tsx` draws: a whole bird, a spatchcock or pieces. */
@@ -149,6 +151,6 @@ export function polar(angle: number, r: number): [number, number] {
 /** Where the lid vent sits over the top view. */
 export function ventAt(s: KettleState): [number, number] {
   if (s.food === 'ribs' || s.food === 'ribsCut' || s.food === 'bites' || s.food === 'tray') return [252, 190];
-  if (s.food === 'chicken' || s.food === 'roast') return [C, C];
+  if (s.vent === 'c') return [C, C];
   return s.vent === 'l' ? [120, 140] : [300, 140];
 }

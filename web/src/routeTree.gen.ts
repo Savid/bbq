@@ -15,6 +15,7 @@ import { Route as CornRouteImport } from './routes/corn'
 import { Route as DripTrayRouteImport } from './routes/drip-tray'
 import { Route as FinishRouteImport } from './routes/finish'
 import { Route as FixRouteImport } from './routes/fix'
+import { Route as HamRouteImport } from './routes/ham'
 import { Route as HeatRouteImport } from './routes/heat'
 import { Route as KettleRouteImport } from './routes/kettle'
 import { Route as LambChopsRouteImport } from './routes/lamb-chops'
@@ -55,6 +56,11 @@ const FinishRoute = FinishRouteImport.update({
 const FixRoute = FixRouteImport.update({
   id: '/fix',
   path: '/fix',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HamRoute = HamRouteImport.update({
+  id: '/ham',
+  path: '/ham',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HeatRoute = HeatRouteImport.update({
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/drip-tray': typeof DripTrayRoute
   '/finish': typeof FinishRoute
   '/fix': typeof FixRoute
+  '/ham': typeof HamRoute
   '/heat': typeof HeatRoute
   '/kettle': typeof KettleRoute
   '/lamb-chops': typeof LambChopsRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/drip-tray': typeof DripTrayRoute
   '/finish': typeof FinishRoute
   '/fix': typeof FixRoute
+  '/ham': typeof HamRoute
   '/heat': typeof HeatRoute
   '/kettle': typeof KettleRoute
   '/lamb-chops': typeof LambChopsRoute
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/drip-tray': typeof DripTrayRoute
   '/finish': typeof FinishRoute
   '/fix': typeof FixRoute
+  '/ham': typeof HamRoute
   '/heat': typeof HeatRoute
   '/kettle': typeof KettleRoute
   '/lamb-chops': typeof LambChopsRoute
@@ -180,6 +189,7 @@ export interface FileRouteTypes {
     | '/drip-tray'
     | '/finish'
     | '/fix'
+    | '/ham'
     | '/heat'
     | '/kettle'
     | '/lamb-chops'
@@ -199,6 +209,7 @@ export interface FileRouteTypes {
     | '/drip-tray'
     | '/finish'
     | '/fix'
+    | '/ham'
     | '/heat'
     | '/kettle'
     | '/lamb-chops'
@@ -218,6 +229,7 @@ export interface FileRouteTypes {
     | '/drip-tray'
     | '/finish'
     | '/fix'
+    | '/ham'
     | '/heat'
     | '/kettle'
     | '/lamb-chops'
@@ -238,6 +250,7 @@ export interface RootRouteChildren {
   DripTrayRoute: typeof DripTrayRoute
   FinishRoute: typeof FinishRoute
   FixRoute: typeof FixRoute
+  HamRoute: typeof HamRoute
   HeatRoute: typeof HeatRoute
   KettleRoute: typeof KettleRoute
   LambChopsRoute: typeof LambChopsRoute
@@ -293,6 +306,13 @@ declare module '@tanstack/react-router' {
       path: '/fix'
       fullPath: '/fix'
       preLoaderRoute: typeof FixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ham': {
+      id: '/ham'
+      path: '/ham'
+      fullPath: '/ham'
+      preLoaderRoute: typeof HamRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/heat': {
@@ -382,6 +402,7 @@ const rootRouteChildren: RootRouteChildren = {
   DripTrayRoute: DripTrayRoute,
   FinishRoute: FinishRoute,
   FixRoute: FixRoute,
+  HamRoute: HamRoute,
   HeatRoute: HeatRoute,
   KettleRoute: KettleRoute,
   LambChopsRoute: LambChopsRoute,

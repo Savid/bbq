@@ -75,6 +75,20 @@ export const PorkBelly: Story = {
   },
 };
 
+export const Ham: Story = { args: { cook: 'ham' } };
+
+/** Glazed and served cold takes an hour whatever the size, so the sizes say half or whole instead. */
+export const HamCold: Story = {
+  args: { cook: 'ham' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('heading', { name: 'Will the skin crisp?' })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('radio', { name: /^Glazed, then cold/ }));
+    await expect(canvas.getByRole('radio', { name: /^8 kg\s*whole/ })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('radio', { name: /^Peel and skip it/ }));
+    await expect(canvas.queryByRole('button', { name: /finish the rind/ })).not.toBeInTheDocument();
+  },
+};
+
 export const ShortRibs: Story = {
   args: { cook: 'short-ribs' },
   play: async ({ canvas }) => {

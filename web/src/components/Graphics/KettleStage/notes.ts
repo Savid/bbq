@@ -1,3 +1,4 @@
+import { WHOLE_LEG_KG } from '@/lib/guide/ham';
 import { snakeLook, snakeSweep, SNAKE_START, type Food, type KettleState } from '@/lib/guide/kettle';
 import { C, GROUND, polar, SIDE_FOOD_X, ventAt, type NoteSpec } from './geometry';
 
@@ -33,7 +34,12 @@ export function sideNotes(s: KettleState): NoteSpec[] {
   }
   if (s.pan) {
     const x = s.pan === 'dripR' ? 408 : 320;
-    notes.push({ text: s.pan === 'water' ? 'Water pan' : 'Drip tray', x, y: y + 24, to: lead(x) });
+    notes.push({
+      text: s.pan === 'water' ? 'Water pan' : s.pan === 'dripWater' ? 'Water in the tray' : 'Drip tray',
+      x,
+      y: y + 24,
+      to: lead(x),
+    });
   }
   const mx = s.mid ? 57 : 0;
   if (s.cubes && !(s.chim === 'on' || s.chim === 'onLit')) notes.push({ text: 'Firelighters', x: 228 + mx, y });
@@ -82,6 +88,8 @@ export function sideNotes(s: KettleState): NoteSpec[] {
               porkR: `${piece}, cool side`,
               roast: 'Rind up, over the tray',
               bites: 'Belly bites over the water',
+              ham: s.ham >= WHOLE_LEG_KG ? 'Whole leg, over the water' : 'Half leg, over the water',
+              rind: 'Rind, to blister',
             }[s.food];
     notes.push({ text, x: SIDE_FOOD_X[s.food], y: 206, to: [SIDE_FOOD_X[s.food], 250] });
   }
@@ -102,6 +110,8 @@ export function topNotes(s: KettleState): NoteSpec[] {
     );
     if (s.chunks && s.burn < 0.3) notes.push(at('Cherry chunks', polar(SNAKE_START - 0.25 * snakeSweep(s), 108)));
   }
+  if (s.chunks && s.coals === 'b2') notes.push(at('Cherry chunk', [86, 150]));
+  if (s.food === 'ham' && s.strips) notes.push(at('Rind', [C + 116, 60]));
   const mx = s.mid ? C - 120 : 0;
   if (s.cubes && !(s.chim === 'on' || s.chim === 'onLit')) notes.push(at('Firelighters', [120 + mx, 246]));
   if (s.chim === 'on' || s.chim === 'onLit')
@@ -111,7 +121,7 @@ export function topNotes(s: KettleState): NoteSpec[] {
   }
   if (s.pan && !s.food) {
     notes.push(
-      at(s.pan === 'water' ? 'Water pan' : 'Drip tray', [
+      at(s.pan === 'water' ? 'Water pan' : s.pan === 'dripWater' ? 'Water in the tray' : 'Drip tray', [
         s.pan === 'dripR' ? 302 : C,
         s.pan === 'water' ? 290 : s.pan === 'dripR' ? 302 : 284,
       ])
@@ -148,7 +158,7 @@ export function topNotes(s: KettleState): NoteSpec[] {
     notes.push(
       s.food === 'ribs' || s.food === 'ribsCut' || s.food === 'bites' || s.food === 'tray'
         ? at('Lid vent above', [282, y], 'start')
-        : at('Lid vent above', [x, y - (s.food === 'roast' ? 64 : 42)])
+        : at('Lid vent above', [x, y - (s.food === 'roast' || s.food === 'ham' || s.food === 'rind' ? 64 : 42)])
     );
   }
   return notes;

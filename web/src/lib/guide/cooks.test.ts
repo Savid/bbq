@@ -444,6 +444,59 @@ describe('cooks', () => {
     expect(pork({}).readouts.map(r => r.value)).toEqual(['63 °C', '8–11 min', '200–230 °C']);
   });
 
+  it('reheats a cooked ham gently, keeps sugar off until the end and never heats a cold one for long', () => {
+    const ham = (answers: Answers): Cook => cookFor('ham', answers);
+    for (const answers of everyAnswer('ham')) {
+      const cook = ham(answers);
+      const states = cookStates(cook);
+      const on = states.findIndex(s => s.food === 'ham');
+      const off = states.findIndex((s, i) => i > on && s.food !== 'ham');
+      const coat = states.findIndex(s => s.coat === 'sweet');
+      const minutes = (from: number, to: number): number =>
+        cook.steps.slice(from, to).reduce((sum, s) => sum + s.minutes, 0);
+      // Between two baskets with water under it, at the weight picked.
+      expect(states[on]).toMatchObject({ coals: 'b2', pan: 'dripWater', lid: 'on', lv: 'half' });
+      expect(states[on]?.ham).toBe(Number(answers.size));
+      // Weber glazes a cooked ham for its last 45 minutes.
+      expect(minutes(coat, off)).toBe(45);
+      // The rind gets its 60–90 minutes beside the ham, then a hot finish without it; or never goes on.
+      const rind = states.findIndex(s => s.strips);
+      if (answers.skin === 'crisp') {
+        expect(minutes(rind, off)).toBe(answers.serve === 'hot' ? 90 : 60);
+        expect(states[off]).toMatchObject({ food: 'rind', lv: 'open', strips: false });
+      } else {
+        expect(rind).toBe(-1);
+        expect(states.some(s => s.food === 'rind')).toBe(false);
+      }
+      // One chunk while the ham's cold, or none.
+      expect(states[on]?.chunks).toBe(answers.smoke === 'one');
+      expect(states[coat + 1]?.chunks).toBe(false);
+      if (answers.serve === 'hot') {
+        expect(cook.steps[off - 1]?.target).toBe('57 °C');
+        // Weber tops the fuel up every hour or so: no stretch runs much past that.
+        expect(Math.max(...cook.steps.slice(on, off).map(s => s.minutes))).toBeLessThanOrEqual(95);
+      } else {
+        // FSANZ's 2 hours out of the fridge, prep and carving included, so the rest can go back.
+        const prep = cook.steps.filter(s => /^(Check|Score)/.test(s.title)).reduce((sum, s) => sum + s.minutes, 0);
+        expect(prep + minutes(on, cook.steps.length)).toBeLessThanOrEqual(120);
+      }
+    }
+
+    // Planned on the long end: about 33–40 minutes a kilo at 6 kg (USDA, Smoked BBQ Source), more for a small one.
+    const planned = (size: string): number => {
+      const cook = ham({ size });
+      const states = cookStates(cook);
+      return cook.steps.reduce((sum, s, i) => sum + (states[i]?.food === 'ham' ? s.minutes : 0), 0);
+    };
+    expect(['3', '4.5', '6', '8', '10'].map(planned)).toEqual([135, 180, 225, 270, 300]);
+    expect(ham({}).order).toBe('Half leg, 6 kg · hot through · marmalade glaze · rind on the side');
+    expect(ham({}).readouts.map(r => r.value)).toEqual(['57 °C', '2¾–3¾ h', '160–180 °C']);
+    expect(ham({ size: '8' }).order).toMatch(/^Whole leg, 8 kg/);
+    expect(ham({ serve: 'cold', size: '10' }).readouts[1]?.value).toBe('about 1 h');
+    // The cheat sheet agrees with the cook.
+    expect(MEAT_TEMPS.find(t => t.food === 'Ham, already cooked')).toMatchObject({ off: '57 °C', target: '60 °C' });
+  });
+
   it('times the steak by Weber’s thickness chart', () => {
     const sear = (thickness: string): string | undefined =>
       cookFor('steak', { thickness }).steps.find(s => s.title === 'Sear the first side')?.text;

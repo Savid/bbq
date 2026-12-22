@@ -11,6 +11,7 @@ import { FUEL_QUESTION } from '@/lib/guide/fuel';
 import { minutesOfDay, schedule } from '@/lib/guide/planner';
 import { CookMode } from './components/CookMode';
 import { Docket } from './components/Docket';
+import { HamNotes } from './components/HamNotes';
 import { LightExtras } from './components/LightExtras';
 import { RibsDay } from './components/RibsDay';
 import { RunSheet } from './components/RunSheet';
@@ -111,6 +112,7 @@ export function CookPage({ cook }: CookPageProps): JSX.Element {
 
       {cook === 'light' && <LightExtras fuel={fuel} />}
       {cook === 'short-ribs' && <RibsDay answers={answers} fuel={fuel.key} />}
+      {cook === 'ham' && <HamNotes />}
       <NextLesson from={cook} />
 
       {session.cooking && (

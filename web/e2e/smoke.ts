@@ -120,6 +120,15 @@ async function check(url: string): Promise<string[]> {
       .getByText('Rind up, over the tray')
       .waitFor({ timeout: TIMEOUT_MS });
 
+    // Ham: just glazed, the 6 kg half leg goes on with its rind beside it over the water.
+    await page.goto(`${url}/ham`);
+    await page.getByRole('radio', { name: /^Glazed, then cold/ }).check({ force: true });
+    await page.getByRole('button', { name: /Ham on, with one cherry chunk/ }).click();
+    await page
+      .getByRole('group', { name: 'Side cutaway' })
+      .getByText('Half leg, over the water')
+      .waitFor({ timeout: TIMEOUT_MS });
+
     // A client route falls back to the page, and the router renders its not-found page.
     await page.goto(`${url}/no/such/page`);
     await page.getByRole('heading', { name: 'Not found' }).waitFor({ timeout: TIMEOUT_MS });
