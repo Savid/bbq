@@ -76,6 +76,18 @@ describe('cooks', () => {
     }
   });
 
+  it.each(COOK_KEYS)('%s: the baskets are drawn as full as the lighting step says', key => {
+    for (const answers of everyAnswer(key)) {
+      const cook = cookFor(key, answers);
+      const baskets = cookStates(cook).filter(s => s.coals === 'b1' || s.coals === 'b2');
+      if (!baskets.length) continue;
+      const fuel = cook.stats.find(s => s.label === 'Fuel')?.value ?? '';
+      const fill = fuel.includes('heaped') ? 'heaped' : fuel.includes('level') ? 'level' : 'low';
+      if (fill === 'low') expect(fuel).toContain('⅔');
+      expect(new Set(baskets.map(s => s.fill))).toEqual(new Set([fill]));
+    }
+  });
+
   it('puts the mustard on just before the rub, while the beads light', () => {
     const titles = (answers: Answers): string[] => cookFor('short-ribs', answers).steps.map(s => s.title);
     const mustard = titles({ mustard: 'yes' });

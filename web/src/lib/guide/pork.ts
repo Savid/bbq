@@ -735,7 +735,7 @@ function stripSteps(c: Choice, fuel: Fuel): Step[] {
     {
       title: 'One basket, one drip tray',
       text: 'Pour into one Char-Basket against the wall. An empty foil tray on the other side catches the belly’s fat, so it renders into the tray instead of flaring on the coals.',
-      change: { chim: null, coals: 'b1', pan: 'dripR' },
+      change: { chim: null, coals: 'b1', fill: 'heaped', pan: 'dripR' },
       minutes: 3,
     },
     {
@@ -966,7 +966,7 @@ function roastSteps(c: Choice, fuel: Fuel): Step[] {
     {
       title: 'Both baskets heaped, tray between',
       text: 'Pour into both Char-Baskets, heaped, and push them against the wall on opposite sides; a foil drip tray on the charcoal grate between them. A very hot fire is Heat Beads’ first rule of crackling: baskets heaped to overflowing.',
-      change: { chim: null, coals: 'b2', pan: 'dripC' },
+      change: { chim: null, coals: 'b2', fill: 'heaped', pan: 'dripC' },
       minutes: 5,
     },
     {

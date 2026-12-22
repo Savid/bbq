@@ -338,13 +338,13 @@ const POUR: Record<Setup, Step> = {
   two: {
     title: 'A basket each side, tray between',
     text: 'Pour into both Char-Baskets and push them against the wall on opposite sides. A foil drip tray goes on the charcoal grate in the middle.',
-    change: { chim: null, coals: 'b2', pan: 'dripC' },
+    change: { chim: null, coals: 'b2', fill: 'level', pan: 'dripC' },
     minutes: 5,
   },
   one: {
     title: 'One basket, one drip tray',
     text: 'Pour into one Char-Basket against the wall. An empty foil tray on the other side catches the fat: fewer flare-ups, cleaner kettle.',
-    change: { chim: null, coals: 'b1', pan: 'dripR' },
+    change: { chim: null, coals: 'b1', fill: 'heaped', pan: 'dripR' },
     minutes: 3,
   },
   half: {

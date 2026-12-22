@@ -9,6 +9,8 @@ export interface KettleState {
   lv: 'open' | 'half' | 'closed';
   grate: boolean;
   coals: null | 'bank' | 'b1' | 'b2' | 'snake';
+  /** How full each Char-Basket is: two-thirds, level with its rim, or heaped over it. */
+  fill: 'low' | 'level' | 'heaped';
   lit: boolean;
   /** How far round the snake has burnt, 0 to 1. */
   burn: number;
@@ -126,6 +128,7 @@ export const BASE: KettleState = {
   lv: 'open',
   grate: false,
   coals: null,
+  fill: 'level',
   lit: true,
   burn: 0,
   snakeTop: 1,

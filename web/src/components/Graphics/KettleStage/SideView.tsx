@@ -428,17 +428,16 @@ function LitCloseUp({
   );
 }
 
-const BASKET_COALS: [number, number][] = [
-  [20, 325],
-  [40, 325],
-  [60, 325],
-  [80, 325],
-  [30, 308],
-  [50, 308],
-  [70, 308],
-  [40, 291],
-  [60, 291],
-];
+/** A basket's coals from its left end, by how full it is: its rim is at y 298, and only a heap rises over it. */
+const BASKET_COALS: Record<KettleState['fill'], readonly (readonly [number, number])[]> = (() => {
+  const floor = [20, 40, 60, 80].map(x => [x, 325] as const);
+  const level = [...floor, ...[12.5, 31, 50, 69, 87.5].map(x => [x, 308] as const)];
+  return {
+    low: [...floor, [30, 308], [70, 308]],
+    level,
+    heaped: [...level, ...[22, 40.5, 59.5, 78].map(x => [x, 291] as const)],
+  };
+})();
 
 const BANK_COALS: [number, number][] = [
   [184, 325],
@@ -502,7 +501,7 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
     const basket = (x0: number): ReactNode => (
       <g key={x0}>
         <Basket x0={x0} />
-        {BASKET_COALS.map(([x, y]) => (
+        {BASKET_COALS[s.fill].map(([x, y]) => (
           <Coal key={`${x},${y}`} x={x0 + x} y={y} r={r} look={look} />
         ))}
       </g>
@@ -511,7 +510,7 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
       <>
         {basket(176)}
         {s.coals === 'b2' && basket(364)}
-        {s.coals === 'b2' && s.chunks && <Chunk x={226} y={288} burnt={false} />}
+        {s.coals === 'b2' && s.chunks && <Chunk x={226} y={s.fill === 'heaped' ? 275 : 291} burnt={false} />}
       </>
     );
   }

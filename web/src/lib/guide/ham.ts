@@ -381,8 +381,10 @@ export function hamCook(answers: Answers, fuel: Fuel): Tailored {
       glaze,
       {
         title: 'A basket each side, water between',
-        text: 'Pour into both Char-Baskets and push them against the wall on opposite sides. A foil tray on the charcoal grate between them, with 2 cups of warm water in it: it catches the fat and the glaze so they don’t burn, and keeps the air moist.',
-        change: { chim: null, coals: 'b2', pan: 'dripWater' },
+        text: `Split the chimney evenly, half into each Char-Basket: ${
+          fuel.byCount ? '18–20 briquettes' : 'about 1.5 kg'
+        } a side, filled level with the basket’s rim and not heaped over it. Go by the rim, not by counting layers. Push the baskets against the wall on opposite sides. A foil tray on the charcoal grate between them, with 2 cups of warm water in it: it catches the fat and the glaze so they don’t burn, and keeps the air moist.`,
+        change: { chim: null, coals: 'b2', fill: 'level', pan: 'dripWater' },
         minutes: 5,
       },
       {

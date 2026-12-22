@@ -179,12 +179,15 @@ const lightFor = (fuel: Fuel): Question => ({
 });
 
 /** Where a chimney's pour goes; a snake's lit beads go on with tongs instead. */
-const POUR: Record<Exclude<Purpose, 'snake'>, { pour: string; coals: KettleState['coals'] }> = {
+const POUR: Record<
+  Exclude<Purpose, 'snake'>,
+  { pour: string; coals: KettleState['coals']; fill?: KettleState['fill'] }
+> = {
   direct: {
     pour: 'Tip the coals straight onto one half of the charcoal grate and spread them out. The empty half is the cool zone.',
     coals: 'bank',
   },
-  one: { pour: 'Tip the coals into one Char-Basket and push it against the wall.', coals: 'b1' },
+  one: { pour: 'Tip the coals into one Char-Basket and push it against the wall.', coals: 'b1', fill: 'heaped' },
   two: {
     pour: 'Tip the coals into both Char-Baskets and push them against the wall on opposite sides.',
     coals: 'b2',
@@ -201,7 +204,7 @@ const light: CookDef = {
     const question = lightFor(fuel);
     const purpose = pick(question, answers) as Purpose;
     const a = amountOf(fuel, LIGHT_LOADS[purpose] ?? 'high');
-    const { pour, coals } = purpose === 'snake' ? POUR.direct : (POUR[purpose] ?? POUR.direct);
+    const { pour, coals, fill = 'level' } = purpose === 'snake' ? POUR.direct : (POUR[purpose] ?? POUR.direct);
     const snake = purpose === 'snake';
     const lights = firelighters(a.cubes);
     const small = snakeLighting(fuel);
@@ -266,7 +269,7 @@ const light: CookDef = {
           text: snake ? `Tongs, not a pour. ${snakeHead(fuel, fuel.snakeTop.low)}` : `Gloves on, both hands. ${pour}`,
           change: snake
             ? { chim: null, mid: false, cubes: 0, coals: 'snake', snakeTop: fuel.snakeTop.low, burn: 0.07 }
-            : { chim: 'pour', coals, cubes: 0 },
+            : { chim: 'pour', coals, fill, cubes: 0 },
           minutes: 2,
         },
         {

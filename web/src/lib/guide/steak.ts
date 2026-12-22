@@ -163,7 +163,7 @@ export function steakCook(answers: Answers, fuel: Fuel): Tailored {
         {
           title: 'One basket, drip tray beside',
           text: 'Pour into one Char-Basket against the wall. A foil drip tray goes on the charcoal grate beside it, under where the steak will sit.',
-          change: { chim: null, coals: 'b1', pan: 'dripR' },
+          change: { chim: null, coals: 'b1', fill: 'low', pan: 'dripR' },
           minutes: 2,
         },
         {

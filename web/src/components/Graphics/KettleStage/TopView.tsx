@@ -35,6 +35,16 @@ const BANK = field(x => x < 172);
 const LEFT_BASKET = field((_x, _y, d, a) => Math.abs(a) > 148 && d > 102);
 const RIGHT_BASKET = field((_x, _y, d, a) => Math.abs(a) < 32 && d > 102);
 
+/** A basket's coals from above: two-thirds full leaves its ends bare, and a heap has a second layer in the dips. */
+function basketful(coals: [number, number][], fill: KettleState['fill']): [number, number][] {
+  if (fill === 'low') return coals.filter(([, y]) => Math.abs(y - C) < 50);
+  if (fill === 'level') return coals;
+  const top = coals
+    .map(([x, y]): [number, number] => [x + 11, y + 11])
+    .filter(([x, y]) => Math.hypot(x - C, y - C) > 112 && Math.hypot(x - C, y - C) < 160 && Math.abs(y - C) < 62);
+  return [...coals, ...top];
+}
+
 const CHARCOAL_GRATE: [number, number, number][] = [];
 for (let y = C - 150; y <= C + 150; y += 22) {
   const h = Math.sqrt(150 ** 2 - (y - C) ** 2);
@@ -542,11 +552,11 @@ function topLayers(s: KettleState, c: Cont, shift: readonly [number, number]): L
     coals = (
       <>
         <path d={arc(145, 215, 96, 176)} strokeWidth={THIN} className="fill-art-fill stroke-art-ink" />
-        {pile(LEFT_BASKET)}
+        {pile(basketful(LEFT_BASKET, s.fill))}
         {s.coals === 'b2' && (
           <>
             <path d={arc(-35, 35, 96, 176)} strokeWidth={THIN} className="fill-art-fill stroke-art-ink" />
-            {pile(RIGHT_BASKET)}
+            {pile(basketful(RIGHT_BASKET, s.fill))}
             {s.chunks && <Chunk x={80} y={C} burnt={false} />}
           </>
         )}
