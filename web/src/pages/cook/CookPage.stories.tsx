@@ -89,6 +89,17 @@ export const HamCold: Story = {
   },
 };
 
+/** A honey glaze goes on later than the rest; one that boils down is made before the fire's lit. */
+export const HamGlazes: Story = {
+  args: { cook: 'ham' },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('radio', { name: /^Hoisin/ }));
+    await expect(canvas.getByRole('button', { name: /Mix the glaze/ })).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('radio', { name: /^Pineapple chilli/ }));
+    await expect(canvas.getByRole('button', { name: /Simmer the glaze/ })).toBeInTheDocument();
+  },
+};
+
 export const ShortRibs: Story = {
   args: { cook: 'short-ribs' },
   play: async ({ canvas }) => {

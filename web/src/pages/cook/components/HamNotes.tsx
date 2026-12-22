@@ -1,5 +1,6 @@
 import { useId, type JSX } from 'react';
-import { HAM_KEEP, HAM_SKIN, type HamRow } from '@/lib/guide/ham';
+import type { Answers as Docket } from '@/lib/guide/cooks';
+import { HAM_KEEP, HAM_SKIN, hamGlazeRows, type HamRow } from '@/lib/guide/ham';
 
 /** Questions and their short answers, each with why under or beside it. */
 function Answers({ title, intro, rows }: { title: string; intro: string; rows: readonly HamRow[] }): JSX.Element {
@@ -28,14 +29,19 @@ function Answers({ title, intro, rows }: { title: string; intro: string; rows: r
   );
 }
 
-/** What a cooked ham's skin can and can't do, and how to keep the ham before and after. */
-export function HamNotes(): JSX.Element {
+/** What a cooked ham's skin can and can't do, the glazes to pick from, and how to keep the ham before and after. */
+export function HamNotes({ answers }: { answers: Docket }): JSX.Element {
   return (
     <>
       <Answers
         title="Will the skin crisp?"
         intro="Not on the ham. The crust comes from the fat under it, and the crunch from the rind on the side."
         rows={HAM_SKIN}
+      />
+      <Answers
+        title="The glazes, side by side"
+        intro={`Amounts for a ${answers.size ?? '6'} kg ham, with no added salt. For a double smoked one, start with mustard and vinegar: it’s as sticky as the marmalade, but the tang stands up to the salt and smoke.`}
+        rows={hamGlazeRows(answers)}
       />
       <Answers
         title="Keeping the ham"

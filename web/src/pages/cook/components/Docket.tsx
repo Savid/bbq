@@ -10,6 +10,7 @@ import {
   CoalPlan,
   CoatArt,
   HamArt,
+  HamGlazeArt,
   PieceArt,
   PorkCutArt,
   QuestionArt,
@@ -192,6 +193,7 @@ function Picture({
   if (question.look === 'porkCut') return <PorkCutArt cut={option.value} />;
   if (question.look === 'roast') return <RoastArt value={option.value} />;
   if (question.look === 'ham') return <HamArt kg={Number(option.value)} />;
+  if (question.look === 'hamGlaze') return <HamGlazeArt glaze={option.value} />;
   return null;
 }
 

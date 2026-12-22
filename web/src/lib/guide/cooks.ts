@@ -55,9 +55,10 @@ export interface Question {
   /**
    * Draw the options as a picture: steak cross-sections, slabs to scale, where
    * the coals go, each lamb chop, each cut of chicken or pork, what's on the
-   * chicken, or a pork roast or leg ham to scale.
+   * chicken, a pork roast or leg ham to scale, or what's
+   * in the ham's glaze.
    */
-  look?: 'doneness' | 'thickness' | 'fire' | 'chop' | 'piece' | 'coat' | 'porkCut' | 'roast' | 'ham';
+  look?: 'doneness' | 'thickness' | 'fire' | 'chop' | 'piece' | 'coat' | 'porkCut' | 'roast' | 'ham' | 'hamGlaze';
   /** Lay the options out in rows of this many, when there are too many for one. */
   columns?: number;
   /** A drawing beside the question that shows the picked answer. */
@@ -92,8 +93,7 @@ export type QuestionArt =
   | 'glaze'
   | 'hamServe'
   | 'hamSkin'
-  | 'hamSmoke'
-  | 'hamGlaze';
+  | 'hamSmoke';
 
 /** The answers to a cook's questions, by question key. */
 export type Answers = Readonly<Record<string, string>>;

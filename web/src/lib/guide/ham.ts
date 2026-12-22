@@ -10,11 +10,12 @@
  * for a cooked bone-in ham at 163 °C (33–40 minutes a kilo at 4.5–6.4 kg, more
  * for a smaller half) and Smoked BBQ Source's 33 minutes a kilo; Australian
  * makers' 20 minutes a kilo only warms it (Gamekeepers' 2½ hours at 160 °C
- * ends at 38 °C). Just glazed is Australian Pork's hour. Glaze goes on for the
- * last 45 minutes, every 15 (Weber AU).
+ * ends at 38 °C). Just glazed is Australian Pork's hour. Glaze goes on in three
+ * coats over the last 45 minutes (Weber AU), or 30 for honey (`hamglaze.ts`).
  */
 import type { Answers, Question, Step, Tailored } from './cooks';
 import { amountOf, lightStep, type Fuel } from './fuel';
+import { HAM_GLAZES, type HamGlaze, type HamSize } from './hamglaze';
 import { span } from './pork';
 
 const SHUT = { food: null, strips: false, vents: 'closed', lv: 'closed' } as const;
@@ -24,12 +25,10 @@ const GRILL = '160–180 °C';
 const GRILL_OPEN = '200 °C+';
 
 interface Size {
-  value: string;
+  value: HamSize;
   kg: number;
   /** Minutes on the grill to 57 °C in the middle, at 160–180 °C. */
   minutes: readonly [number, number];
-  /** Weber AU's marmalade glaze, which is for a 5–6 kg ham, scaled to the fat there is to cover. */
-  marmalade: string;
 }
 
 const SIZES: readonly Size[] = [
@@ -37,33 +36,26 @@ const SIZES: readonly Size[] = [
     value: '3',
     kg: 3,
     minutes: [105, 135],
-    marmalade: '½ cup of marmalade, ½ cup of brown sugar, ¼ cup of pineapple juice and ½ teaspoon of mustard powder',
   },
   {
     value: '4.5',
     kg: 4.5,
     minutes: [135, 180],
-    marmalade: '¾ cup of marmalade, ¾ cup of brown sugar, ⅓ cup of pineapple juice and 1 teaspoon of mustard powder',
   },
   {
     value: '6',
     kg: 6,
     minutes: [165, 225],
-    marmalade: '1 cup of marmalade, 1 cup of brown sugar, ½ cup of pineapple juice and 1 teaspoon of mustard powder',
   },
   {
     value: '8',
     kg: 8,
     minutes: [195, 270],
-    marmalade:
-      '1½ cups of marmalade, 1½ cups of brown sugar, ¾ cup of pineapple juice and 2 teaspoons of mustard powder',
   },
   {
     value: '10',
     kg: 10,
     minutes: [225, 300],
-    marmalade:
-      '1½ cups of marmalade, 1½ cups of brown sugar, ¾ cup of pineapple juice and 2 teaspoons of mustard powder',
   },
 ];
 const DEFAULT_SIZE = SIZES[2] as Size;
@@ -72,11 +64,9 @@ const DEFAULT_SIZE = SIZES[2] as Size;
 export const WHOLE_LEG_KG = 7;
 const isWhole = (s: Size): boolean => s.kg >= WHOLE_LEG_KG;
 
-/** Minutes from the first coat of glaze to the ham coming off: three coats, 15 minutes each. */
-const GLAZING = 45;
 /** Minutes before the end the rind goes on: a home cook's 60–90 to crisp a smoked ham's rind. */
 const RIND = 90;
-/** Just glazed: Australian Pork's hour, 15 minutes of it before the first coat. */
+/** Just glazed: Australian Pork's hour, the coats going on at the end of it. */
 const GLAZE_ONLY = 60;
 
 interface Choice {
@@ -86,7 +76,7 @@ interface Choice {
   smoke: boolean;
   /** Crisp the rind in strips beside the ham. */
   crisp: boolean;
-  beer: boolean;
+  glaze: HamGlaze;
 }
 
 function choiceOf(answers: Answers): Choice {
@@ -95,7 +85,7 @@ function choiceOf(answers: Answers): Choice {
     hot: answers.serve !== 'cold',
     smoke: answers.smoke !== 'none',
     crisp: answers.skin !== 'skip',
-    beer: answers.glaze === 'beer',
+    glaze: HAM_GLAZES.find(g => g.value === answers.glaze) ?? (HAM_GLAZES[0] as HamGlaze),
   };
 }
 
@@ -149,11 +139,9 @@ export function HAM_QUESTIONS(answers: Answers): readonly Question[] {
     {
       key: 'glaze',
       label: 'Which glaze?',
-      art: 'hamGlaze',
-      options: [
-        { value: 'marmalade', label: 'Marmalade', note: 'sweet, sticky' },
-        { value: 'beer', label: 'Beer + mustard', note: 'less sweet' },
-      ],
+      look: 'hamGlaze',
+      columns: 3,
+      options: HAM_GLAZES.map(g => ({ value: g.value, label: g.label, note: g.note })),
     },
   ];
 }
@@ -195,18 +183,20 @@ function prepSteps(c: Choice): Step[] {
   return steps;
 }
 
-function glazePrep(c: Choice): Step {
-  const recipe = c.beer
-    ? `Australian Pork’s: a 375 ml bottle of dark ale, ½ cup of brown sugar, 2 tablespoons of Dijon and 1 tablespoon of golden syrup. Boil, then simmer about 15 minutes until it’s reduced by half${
-        isWhole(c.size) ? '' : '; it’s enough for a whole leg, so keep what’s left for the table'
-      }.`
-    : `Weber’s, for this size: ${c.size.marmalade}. Boil, then simmer 10 minutes, stirring so it doesn’t catch.`;
+/** A glaze that boils down for longer than this is made before the fire's lit, not beside it. */
+const QUICK = 15;
+
+function glazePrep({ glaze, size }: Choice): Step {
+  const when =
+    glaze.minutes > QUICK
+      ? 'Before you light up, since it needs stirring and you can’t leave it to tip hot coals; or make it the day before and keep it in the fridge.'
+      : 'While the fire lights.';
   return {
-    title: 'Simmer the glaze',
-    text: `While the fire lights. ${recipe} No salt: the ham brings plenty. Set it aside, and warm it if it sets before you need it. It stays off the ham until the end: that much sugar on for the whole cook burns black.`,
+    title: glaze.minutes < 10 ? 'Mix the glaze' : 'Simmer the glaze',
+    text: `${when} For ${size.value} kg, ${glaze.from}’s recipe: ${glaze.amounts[size.value]}. ${glaze.method} No salt: the ham brings plenty. Set it aside, and warm it if it sets before you need it. It stays off the ham until the last ${glaze.last} minutes: that much sugar on for the whole cook burns black.`,
     change: {},
     prep: true,
-    minutes: 15,
+    minutes: glaze.minutes,
   };
 }
 
@@ -260,7 +250,7 @@ function lifts(c: Choice, fuel: Fuel, stretches: readonly number[]): Step[] {
       text: `Be quick with the lid. ${rind ? `${RIND_ON} ` : ''}Turn the ham end for end so both sides face each fire, add ${topUp(
         fuel
       )} through the hinged sides, and top the tray up with warm water if it’s low. Fat browning too fast? Lay a sheet of foil over it.${
-        last ? ' The glaze goes on once the probe reads about 45 °C.' : ''
+        last ? ` The glaze goes on once the probe reads about ${coatAt(c.glaze)}.` : ''
       }`,
       change: { chunks: false, char: 0.1 + 0.05 * i, ...(rind ? { strips: true } : {}) },
       timer: { minutes, label: last ? 'Glaze check' : 'Turn and top up' },
@@ -270,29 +260,41 @@ function lifts(c: Choice, fuel: Fuel, stretches: readonly number[]): Step[] {
   });
 }
 
+/** What the middle reads when the first coat goes on: it climbs about 5 °C in the 15 minutes honey waits. */
+const coatAt = (glaze: HamGlaze): string => (glaze.honey ? '50 °C' : '45 °C');
+
 function glazeSteps(c: Choice): Step[] {
+  const { last, honey } = c.glaze;
+  const between = last / 3;
+  const grill = honey ? 'about 160 °C' : GRILL;
   return [
     {
       title: 'First coat of glaze',
       text: `${
-        c.hot ? 'At about 45 °C inside, with about 45 minutes to go' : 'The fat’s warm and starting to shine'
-      }: brush a thin coat over all the fat and into the cuts. Lid on, 15 minutes. Thin coats set into a crust; one thick one slides off into the tray.`,
+        c.hot
+          ? `At about ${coatAt(c.glaze)} inside, with about ${last} minutes to go`
+          : 'The fat’s warm and starting to shine'
+      }: brush a thin coat over all the fat and into the cuts. Lid on, ${between} minutes. Thin coats set into a crust; one thick one slides off into the tray.${
+        honey
+          ? ' Honey browns sooner than brown sugar, so this one goes on later, in quicker coats, with the grate held near 160 °C: running hotter, ease the bottom vents.'
+          : ''
+      }`,
       change: { coat: 'sweet', char: 0.35 },
-      timer: { minutes: 15, label: 'Second coat' },
-      minutes: 15,
-      grill: GRILL,
+      timer: { minutes: between, label: 'Second coat' },
+      minutes: between,
+      grill,
     },
     {
       title: 'Two more coats, then off',
-      text: `Another coat now and one more in 15 minutes, lid on between. ${
+      text: `Another coat now and one more in ${between} minutes, lid on between. ${
         c.hot
           ? `Probe ${PROBE}: off at 57 °C. It climbs 3–6 °C as it rests, to the 60 °C Weber reheats a cooked ham to. It’s cooked already, so every degree past that only dries it. There early? Take it off: it sits happily under foil for up to an hour.`
           : 'Off when the fat’s golden and sticky and the edges of the diamonds are dark. The middle’s still fridge-cold, and that’s the idea: it’s safe cold, and nothing dries out.'
       } Any patch going black gets a bit of foil.`,
       change: { char: 0.6, chunks: false },
-      timer: { minutes: 15, label: 'Third coat' },
-      minutes: GLAZING - 15,
-      grill: GRILL,
+      timer: { minutes: between, label: 'Third coat' },
+      minutes: last - between,
+      grill,
       target: c.hot ? '57 °C' : 'Golden',
     },
   ];
@@ -351,16 +353,17 @@ export function hamCook(answers: Answers, fuel: Fuel): Tailored {
   const c = choiceOf(answers);
   const light = lightStep(fuel, 'baskets');
   const glaze = glazePrep(c);
+  const ahead = glaze.minutes > QUICK;
   const total = c.hot ? c.size.minutes[1] : GLAZE_ONLY;
-  // Hot, the last lift comes 90 minutes before the end: the rind's time, and the glaze 45 minutes after it.
-  const stretches = c.hot ? [...stretchesOf(total - RIND), RIND - GLAZING] : [total - GLAZING];
+  // Hot, the last lift comes 90 minutes before the end: the rind's time, and the glaze after it.
+  const stretches = c.hot ? [...stretchesOf(total - RIND), RIND - c.glaze.last] : [total - c.glaze.last];
   const [first = 15, ...rest] = stretches;
 
   return {
     order: [
       `${isWhole(c.size) ? 'Whole' : 'Half'} leg, ${c.size.value} kg`,
       c.hot ? 'hot through' : 'served cold',
-      c.beer ? 'beer glaze' : 'marmalade glaze',
+      c.glaze.name,
       ...(c.crisp ? ['rind on the side'] : []),
     ].join(' · '),
     readouts: [
@@ -377,8 +380,7 @@ export function hamCook(answers: Answers, fuel: Fuel): Tailored {
     ],
     steps: [
       ...prepSteps(c),
-      { ...light, minutes: light.minutes - glaze.minutes },
-      glaze,
+      ...(ahead ? [glaze, light] : [{ ...light, minutes: light.minutes - glaze.minutes }, glaze]),
       {
         title: 'A basket each side, water between',
         text: `Split the chimney evenly, half into each Char-Basket: ${
@@ -435,6 +437,16 @@ export const HAM_SKIN: readonly HamRow[] = [
     text: 'One chunk of cherry or apple at the start, while the ham’s cold. Smoke stays in the outside few millimetres, and most of the maker’s came off with the rind. Skip hickory, mesquite and ironbark: on a ham smoked twice they turn harsh.',
   },
 ];
+
+/** Every glaze with its amounts for the size picked, to compare them and to shop from. */
+export function hamGlazeRows(answers: Answers): readonly HamRow[] {
+  const { size } = choiceOf(answers);
+  return HAM_GLAZES.map(g => ({
+    title: g.label,
+    verdict: g.kind,
+    text: `${g.taste} ${g.amounts[size.value].charAt(0).toUpperCase()}${g.amounts[size.value].slice(1)}. ${g.method} On for the last ${g.last} minutes.`,
+  }));
+}
 
 /** Keeping a ham, before and after it's been on the grill. */
 export const HAM_KEEP: readonly HamRow[] = [

@@ -992,6 +992,26 @@ export const SOURCES: readonly { name: string; href: string }[] = [
     href: 'https://www.pork.com.au/recipe/beer-brown-sugar-mustard-glazed-ham/3587',
   },
   {
+    name: 'Danielle Alvarez for Good Food: mustard and sherry vinegar glazed ham (160 °C)',
+    href: 'https://www.brisbanetimes.com.au/goodfood/recipes/mustard-and-sherry-vinegar-glazed-ham-20241127-p5ku4b.html',
+  },
+  {
+    name: 'Gourmet Traveller: ginger beer and hot English mustard, and char siu-style, ham glazes',
+    href: 'https://www.gourmettraveller.com.au/recipe/mains/glazed-ham-11819/',
+  },
+  {
+    name: 'Kitchen Warehouse spicy pineapple and ginger glazed ham',
+    href: 'https://www.kitchenwarehouse.com.au/blog/recipes/spicy-pineapple-and-ginger-glazed-ham',
+  },
+  {
+    name: 'Maple 201: when each sugar caramelises (fructose 110 °C, table sugar 160 °C)',
+    href: 'https://www.ahornsirup-kanada.de/uploads/2024/04/Cursus-Erable-201-ANG.pdf',
+  },
+  {
+    name: 'Raw Honey Guide: honey glaze in a ham’s last 30–45 minutes',
+    href: 'https://rawhoneyguide.com/learn/honey-marinades-glazes',
+  },
+  {
     name: 'Trunkey double smoked half leg ham (180 °C, 20 minutes a kilo)',
     href: 'https://www.trunkey.com.au/product/half-bone-in-leg-ham',
   },

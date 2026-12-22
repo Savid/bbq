@@ -469,8 +469,8 @@ describe('cooks', () => {
       // Between two baskets with water under it, at the weight picked.
       expect(states[on]).toMatchObject({ coals: 'b2', pan: 'dripWater', lid: 'on', lv: 'half' });
       expect(states[on]?.ham).toBe(Number(answers.size));
-      // Weber glazes a cooked ham for its last 45 minutes.
-      expect(minutes(coat, off)).toBe(45);
+      // Weber glazes a cooked ham for its last 45 minutes; honey browns sooner, so it waits for the last 30.
+      expect(minutes(coat, off)).toBe(answers.glaze === 'hoisin' ? 30 : 45);
       // The rind gets its 60–90 minutes beside the ham, then a hot finish without it; or never goes on.
       const rind = states.findIndex(s => s.strips);
       if (answers.skin === 'crisp') {
@@ -503,6 +503,17 @@ describe('cooks', () => {
     expect(['3', '4.5', '6', '8', '10'].map(planned)).toEqual([135, 180, 225, 270, 300]);
     expect(ham({}).order).toBe('Half leg, 6 kg · hot through · marmalade glaze · rind on the side');
     expect(ham({}).readouts.map(r => r.value)).toEqual(['57 °C', '2¾–3¾ h', '160–180 °C']);
+    // The glaze's amounts follow the size and the pick; the ones that boil down for half an hour come before the fire.
+    const glaze = (answers: Answers): { text: string; beforeFire: boolean } => {
+      const cook = ham(answers);
+      const at = cook.steps.findIndex(s => /the glaze$/.test(s.title));
+      return { text: cook.steps[at]?.text ?? '', beforeFire: at < fireStep(cook) };
+    };
+    expect(glaze({ glaze: 'vinegar' }).text).toContain('400 g of brown sugar, 200 ml of sherry vinegar');
+    expect(glaze({ glaze: 'vinegar', size: '8' }).text).toContain('500 g of brown sugar, 250 ml of sherry vinegar');
+    expect(glaze({ glaze: 'vinegar' }).beforeFire).toBe(false);
+    expect(glaze({ glaze: 'ginger' }).beforeFire).toBe(true);
+    expect(glaze({ glaze: 'pineapple' }).beforeFire).toBe(true);
     expect(ham({ size: '8' }).order).toMatch(/^Whole leg, 8 kg/);
     expect(ham({ serve: 'cold', size: '10' }).readouts[1]?.value).toBe('about 1 h');
     // The cheat sheet agrees with the cook.

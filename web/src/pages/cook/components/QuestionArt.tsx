@@ -737,32 +737,6 @@ function HamSmoke({ t }: { t: number }): JSX.Element {
   );
 }
 
-/** A jar of marmalade with peel in it; for the beer glaze, a stubby slides in to take its place. */
-function HamGlaze({ t }: { t: number }): JSX.Element {
-  const beer = cue(t, 0.1, 0.9);
-  return (
-    <>
-      <g opacity={n(1 - beer)} transform={`translate(${n(-10 * beer)} 0)`}>
-        <rect x={23} y={6} width={18} height={16} rx={3} {...ink} className="fill-art-corn stroke-art-ink" />
-        <rect x={24} y={2} width={16} height={4} rx={1} {...ink} className="fill-art-fill-strong stroke-art-ink" />
-        <path
-          d="M27 11q2-2 4 0M33 15q2 2 4 0M28 18q2-1.6 4 0M34 10l3 1"
-          {...ink}
-          className="fill-none stroke-art-hot"
-        />
-      </g>
-      <g opacity={n(beer)} transform={`translate(${n(10 * (1 - beer))} 0)`}>
-        <path
-          d="M29.6 1.6h4.8v5c0 1.6 3 2.4 3 5.4v8.4q0 1.8-1.8 1.8h-7.2q-1.8 0-1.8-1.8V12c0-3 3-3.8 3-5.4z"
-          {...ink}
-          className="fill-art-wood stroke-art-ink"
-        />
-        <rect x={26.6} y={13} width={10.8} height={5} {...ink} className="fill-art-mustard stroke-art-ink" />
-      </g>
-    </>
-  );
-}
-
 const DRAWINGS: Record<Art, (props: { t: number }) => JSX.Element> = {
   rack: Rack,
   cut: Cut,
@@ -786,7 +760,6 @@ const DRAWINGS: Record<Art, (props: { t: number }) => JSX.Element> = {
   hamServe: HamServe,
   hamSkin: HamSkin,
   hamSmoke: HamSmoke,
-  hamGlaze: HamGlaze,
 };
 
 /** The drawing for a question: `picked` is the answer's place, 0 or 1 (the fuel's, 0 to 3). */
@@ -1141,6 +1114,99 @@ export function HamArt({ kg }: { kg: number }): JSX.Element {
         {!whole && <path d="M30 1.8q5 .6 5 10t-5 10q-4-1-4-10t4-10z" {...ink} className={PORK.meat} />}
         {!whole && <circle cx={30.6} cy={11.4} r={1.8} {...ink} className={PORK.bone} />}
       </g>
+    </svg>
+  );
+}
+
+/** A stubby, its neck at the top, about (0, 0) at its middle: beer, or ginger beer. */
+const STUBBY = 'M-2.4-10.4h4.8v5c0 1.6 3 2.4 3 5.4v8.4q0 1.8-1.8 1.8h-7.2q-1.8 0-1.8-1.8V0c0-3 3-3.8 3-5.4z';
+
+/** What goes in each of the ham's glazes, standing on the bench (48 × 24). */
+const HAM_GLAZE_ART: Record<string, JSX.Element> = {
+  // A jar with peel in it.
+  marmalade: (
+    <>
+      <rect x={15} y={6} width={18} height={16} rx={3} {...ink} className="fill-art-corn stroke-art-ink" />
+      <rect x={16} y={2} width={16} height={4} rx={1} {...ink} className="fill-art-fill-strong stroke-art-ink" />
+      <path d="M19 11q2-2 4 0M25 15q2 2 4 0M20 18q2-1.6 4 0M26 10l3 1" {...ink} className="fill-none stroke-art-hot" />
+    </>
+  ),
+  beer: (
+    <g transform="translate(24 12)">
+      <path d={STUBBY} {...ink} className="fill-art-wood stroke-art-ink" />
+      <rect x={-5.4} y={1} width={10.8} height={5} {...ink} className="fill-art-mustard stroke-art-ink" />
+    </g>
+  ),
+  // A tall bottle of vinegar and a squat jar of mustard.
+  vinegar: (
+    <>
+      <path
+        d="M15 1.6h3.6v6c0 1.4 2.4 2 2.4 4.6V21q0 1.4-1.4 1.4h-5.6Q12.6 22.4 12.6 21v-8.8c0-2.6 2.4-3.2 2.4-4.6z"
+        {...ink}
+        className="fill-doneness-medium-rare stroke-art-ink"
+      />
+      <rect x={25} y={12} width={11} height={10.4} rx={2} {...ink} className="fill-art-mustard stroke-art-ink" />
+      <rect x={25.6} y={8.6} width={9.8} height={3.4} rx={1} {...ink} className="fill-art-fill-strong stroke-art-ink" />
+    </>
+  ),
+  // The stubby again, and a knob of ginger.
+  ginger: (
+    <>
+      <g transform="translate(17 12)">
+        <path d={STUBBY} {...ink} className="fill-art-corn stroke-art-ink" />
+        <rect x={-5.4} y={1} width={10.8} height={5} {...ink} className="fill-art-fill stroke-art-ink" />
+      </g>
+      <path
+        d="M26.6 19c0-2.4 2-3.4 4-3.2-.8-2.2.2-4.4 2-4.4s2.6 2 2 4.2c2.4-.8 5 .4 5 2.8s-2 3.8-4.6 3.4c-3 .8-8.4.8-8.4-2.8z"
+        {...ink}
+        className="fill-art-food stroke-art-ink"
+      />
+      <path d="M30 18.4q1 1 .4 2.2M35 17.6q1 1 .4 2.4" {...ink} className="fill-none stroke-art-ink-soft" />
+    </>
+  ),
+  // A pineapple, and a chilli leaning on it.
+  pineapple: (
+    <>
+      <path
+        d="M20 8c-3-1-4-3.4-4-5 2 .2 3 1 3.6 2C19.4 3 20 1.4 21 .4c1 1 1.6 2.6 1.4 4.6.6-1 1.6-1.8 3.6-2 0 1.6-1 4-4 5z"
+        {...ink}
+        className="fill-art-husk stroke-art-ink"
+      />
+      <rect x={15.4} y={7.6} width={11.2} height={14.8} rx={5.2} {...ink} className="fill-art-corn stroke-art-ink" />
+      <path d="M16 12l9 9M18 8.6l8.4 8.6M26 12l-9 9M24 8.6l-8.4 8.6" {...ink} className="stroke-art-ink-soft" />
+      <path
+        d="M31 9.4c4 1 5 7 1.4 12.6 0-4.6-1.6-7-3.4-10.4-.2-1.4.6-2.4 2-2.2z"
+        {...ink}
+        className="fill-art-hot stroke-art-ink"
+      />
+      <path d="M30.6 9.4q0-1.8 1.6-2.6" {...ink} className="fill-none stroke-art-ink" />
+    </>
+  ),
+  // A bowl of dark sauce with a star anise beside it.
+  hoisin: (
+    <>
+      <path d="M9 11h20c0 6.4-4 11-10 11S9 17.4 9 11z" {...ink} className="fill-art-fill stroke-art-ink" />
+      <ellipse cx={19} cy={11} rx={10} ry={2.8} {...ink} className="fill-doneness-crust stroke-art-ink" />
+      <g transform="translate(37 16)">
+        {[0, 45, 90, 135, 180, 225, 270, 315].map(a => (
+          <path
+            key={a}
+            d="M0 0q1.6-2.6 0-6-1.6 3.4 0 6z"
+            transform={`rotate(${a})`}
+            {...ink}
+            className="fill-art-wood stroke-art-ink"
+          />
+        ))}
+      </g>
+    </>
+  ),
+};
+
+/** One of the ham's glazes, for the docket's glaze question. */
+export function HamGlazeArt({ glaze }: { glaze: string }): JSX.Element {
+  return (
+    <svg viewBox="0 0 48 24" aria-hidden="true" className="h-6 w-12 overflow-visible">
+      {HAM_GLAZE_ART[glaze]}
     </svg>
   );
 }
