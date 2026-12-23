@@ -198,3 +198,47 @@ export function foilSheet(s: Solid): { sheet: string; corner: string; creases: s
   }).join('');
   return { sheet: path(sheet.map(onFace)), corner: path(corner.map(onFace)), creases };
 }
+
+/** The ham seen from straight above, hock at the top: its outline about (0, 0), its cuts, and half its length. */
+export function above(
+  s: Solid,
+  k: number
+): { outline: Point[]; cuts: string; half: number; width: (y: number) => number } {
+  const [x0] = s.slice(0);
+  const [x1] = s.slice(s.end);
+  const half = ((x1 - x0) / 2) * k;
+  const rows = Array.from({ length: s.end * 6 + 1 }, (_, i): Point => {
+    const [x, , r] = s.slice(i / 6);
+    return [r * k * 1.12, (x - x0) * k - half];
+  });
+  const width = (y: number): number => rows.find(row => row[1] >= y)?.[0] ?? 0;
+  const cuts: string[] = [];
+  for (const slant of [1, -1]) {
+    for (let c = -200; c <= 200; c += 11) {
+      const run: Point[] = [];
+      for (let y = -half * (hasHockTop(s) ? 0.42 : 0.86); y < half - 5; y += 2) {
+        const x = slant * (0.8 * y + c);
+        if (Math.abs(x) < width(y) - 3) run.push([x, y]);
+        else if (run.length) break;
+      }
+      if (run.length > 2) cuts.push(path([run[0] ?? [0, 0], run.at(-1) ?? [0, 0]], false));
+    }
+  }
+  const outline = [...rows.map(([w, y]): Point => [-w, y]), ...[...rows].reverse()];
+  return { outline, cuts: cuts.join(''), half, width };
+}
+const hasHockTop = (s: Solid): boolean => s !== CHUMP_HALF;
+
+/** The ham cut lengthways, side on: the fat, the meat inside it, `inset` of the way in. */
+export function lengthways(s: Solid, inset = 1, drop = 0): Point[] {
+  const us = Array.from({ length: s.end * 4 + 1 }, (_, i) => i / 4);
+  const top = us.map((u): Point => {
+    const [x, y, r] = s.slice(u);
+    return [x, y - r * inset + r * drop];
+  });
+  const bottom = us.map((u): Point => {
+    const [x, y, r] = s.slice(u);
+    return [x, y + r * inset + r * drop];
+  });
+  return [...top, ...bottom.reverse()];
+}

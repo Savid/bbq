@@ -480,6 +480,17 @@ describe('cooks', () => {
         expect(rind).toBe(-1);
         expect(states.some(s => s.food === 'rind')).toBe(false);
       }
+      // Everything your hands do has its picture; the probe goes in before the ham's over the heat, if it's heated.
+      const pictured = cook.steps.flatMap(s => s.diagram?.kind ?? []);
+      expect(pictured).toEqual([
+        'peel',
+        'score',
+        'foil',
+        ...(answers.serve === 'hot' ? ['probe'] : []),
+        'sit',
+        'glaze',
+        'glaze',
+      ]);
       // One chunk while the ham's cold, or none.
       expect(states[on]?.chunks).toBe(answers.smoke === 'one');
       expect(states[coat + 1]?.chunks).toBe(false);

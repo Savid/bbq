@@ -44,6 +44,10 @@ one static binary. Rules and layout: [AGENTS.md](AGENTS.md),
   (`tween.tsx`): changed parts fade and travel into place, and the snake's
   burn, the vents and the chimney's tip move continuously. Embers flicker,
   air flows and smoke rises; reduced motion stills all of it.
+- **Step diagrams.** The ham's hands-on steps (peel, score, foil, probe, on the
+  grate, glaze) each carry a large picture, in the run sheet and in cook mode:
+  `Step.diagram`, drawn by `web/src/pages/cook/components/HamDiagram.tsx` from
+  one solid ham (`hamSolid.ts`).
 - **Scrubbing.** A cook's steps are a timeline under the drawing: drag the
   slider or the drawing itself, press play, or step with the buttons and
   arrow keys (`web/src/pages/cook/hooks/useScrubber.ts`).

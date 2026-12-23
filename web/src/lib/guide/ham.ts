@@ -152,13 +152,12 @@ function prepSteps(c: Choice): Step[] {
   const steps: Step[] = [
     {
       title: 'Check the label, peel off the rind',
-      text: `Straight from the fridge. The label should say cooked or ready to eat: a pickled or uncooked leg is raw pork, and a different cook. Off with the wrap and any netting. ${
-        isWhole(c.size)
-          ? 'Cut through the rind in a ring about 10 cm from the hock end'
-          : 'If your half has the hock, cut through the rind in a ring about 10 cm from that end'
-      }, then run the knife under the rind round the wide end. Slide your fingers in between the rind and the fat and work along, peeling it back in one piece, as Australian Pork does. Fingers, not a knife: leave every bit of fat on the ham.`,
+      text: `Straight from the fridge, wrap and netting off. The label should say cooked or ready to eat; if it says pickled or uncooked, it’s raw pork and a different cook. ${
+        isWhole(c.size) ? 'Cut the ring' : 'Got the hock? Cut the ring'
+      } through the rind, then run the knife just under the rind round the cut face. Slide your fingers in and work them side to side: it comes off in one piece. Fingers, not a knife, so the fat stays on the ham.`,
       change: {},
       prep: true,
+      diagram: { kind: 'peel', whole: isWhole(c.size) },
       minutes: 15,
     },
     {
@@ -221,6 +220,19 @@ const PROBE = 'the thickest part, in the middle, clear of the bone';
 const RIND_ON =
   'Lay the rind pieces skin side up on the grate beside the hock, over the tray and clear of the coals. They want 60–90 minutes to give up their fat and go stiff and golden.';
 
+/** Hot, a probe goes in while the kettle settles, before the ham's over the heat. */
+function probeStep(c: Choice): Step {
+  return {
+    title: 'Probe in the middle',
+    text: 'While the kettle settles. Push it in from the top, through the fat, until the tip’s in the middle of the thickest part. Hit bone? Pull back a couple of centimetres: bone reads wrong. Leave it in for the whole cook. Only got an instant-read? Skip this and check the same spot when you glaze.',
+    change: {},
+    prep: true,
+    diagram: { kind: 'probe', whole: isWhole(c.size) },
+    minutes: PROBING,
+  };
+}
+const PROBING = 5;
+
 /** The first stretch on the grate, cold and bare, which is when smoke sticks. */
 function hamOn(c: Choice, minutes: number): Step {
   const smoke = c.smoke
@@ -228,12 +240,12 @@ function hamOn(c: Choice, minutes: number): Step {
     : ' No wood: it’s been smoked twice already.';
   return {
     title: c.smoke ? 'Ham on, with one cherry chunk' : 'Ham on',
-    text: `Fat side up in the middle, over the tray, ${
+    text: `Fat side up, over the tray, ${
       isWhole(c.size)
         ? 'lying along the gap between the baskets. Any edge over the coals gets a foil shield'
-        : 'hock pointing along the gap between the baskets. Level the top with a ball of foil under one side so the glaze won’t run off'
+        : 'in the gap between the baskets. Rocks or tips? Wedge a ball of foil under the low side, so the top’s level and the glaze stays on'
     }.${smoke}${
-      c.hot ? ` Push a probe into ${PROBE}.` : ' You’re browning the outside, not heating the middle, so no probe.'
+      c.hot ? '' : ' You’re browning the outside, not heating the middle, so no probe.'
     }${!c.hot && c.crisp ? ` ${RIND_ON}` : ''} Lid on, vent over the ham.`,
     change: {
       food: 'ham',
@@ -243,6 +255,7 @@ function hamOn(c: Choice, minutes: number): Step {
       chunks: c.smoke,
       strips: !c.hot && c.crisp,
     },
+    diagram: { kind: 'sit', whole: isWhole(c.size) },
     timer: { minutes, label: c.hot ? 'Turn and top up' : 'First coat' },
     minutes,
     grill: GRILL,
@@ -278,6 +291,7 @@ function glazeSteps(c: Choice): Step[] {
   const { last, honey } = c.glaze;
   const between = last / 3;
   const grill = honey ? 'about 160 °C' : GRILL;
+  const diagram = { kind: 'glaze', whole: isWhole(c.size), every: between } as const;
   return [
     {
       title: 'First coat of glaze',
@@ -291,6 +305,7 @@ function glazeSteps(c: Choice): Step[] {
           : ''
       }`,
       change: { coat: 'sweet', char: 0.35 },
+      diagram,
       timer: { minutes: between, label: 'Second coat' },
       minutes: between,
       grill,
@@ -303,6 +318,7 @@ function glazeSteps(c: Choice): Step[] {
           : 'Off when the fat’s golden and sticky and the edges of the diamonds are dark. The middle’s still fridge-cold, and that’s the idea: it’s safe cold, and nothing dries out.'
       } Any patch going black gets a bit of foil.`,
       change: { char: 0.6, chunks: false },
+      diagram,
       timer: { minutes: between, label: 'Third coat' },
       minutes: last - between,
       grill,
@@ -405,9 +421,10 @@ export function hamCook(answers: Answers, fuel: Fuel): Tailored {
         text: `Grate handles over the baskets. Lid on, vent over the middle, every vent open for 5 minutes, then brush the grate and close the lid vent halfway. Aim for ${GRILL} at the grate: hot enough to brown a glaze, gentle enough not to dry a ham that’s already cooked. Too hot? Ease the bottom vents. Too cool? Open the lid vent.`,
         change: { grate: true, lid: 'on', vent: 'c', lv: 'half' },
         timer: { minutes: 5, label: 'Preheat' },
-        minutes: 10,
+        minutes: c.hot ? 10 - PROBING : 10,
         grill: GRILL,
       },
+      ...(c.hot ? [probeStep(c)] : []),
       hamOn(c, first),
       ...lifts(c, fuel, rest),
       ...glazeSteps(c),

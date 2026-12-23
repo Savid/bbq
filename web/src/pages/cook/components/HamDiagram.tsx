@@ -2,12 +2,14 @@ import type { JSX, ReactNode } from 'react';
 import clsx from 'clsx';
 import type { HamDiagramSpec } from '@/lib/guide/hamdiagram';
 import {
+  above,
   band,
   CHUMP_HALF,
   diamonds,
   foilSheet,
   HOCK_HALF,
   jitter,
+  lengthways,
   path,
   rim,
   ring,
@@ -296,7 +298,363 @@ function Score({ whole }: { whole: boolean }): JSX.Element {
   );
 }
 
+/* ---------- Peeling ---------- */
+
+/** The ham in its rind, peeled back from the cut face as far as slice `to`, the loose rind folded over towards the hock. */
+function RindHam({ s, to }: { s: Solid; to?: number }): JSX.Element {
+  if (to === undefined) return <path d={path(band(s, 0, s.end))} {...line} className="fill-art-rind stroke-art-ink" />;
+  const fold = ring(s, to);
+  const [cx, cy] = s.slice(to - 2.4);
+  const lip = ring(s, to - 2.4).map(([x, y]): Point => [cx + (x - cx) * 1.1 - 4, cy + (y - cy) * 1.1]);
+  const flap = path([...fold, ...lip.reverse()]);
+  return (
+    <g>
+      <path d={path(band(s, 0, s.end))} {...line} className="fill-art-fat stroke-art-ink" />
+      <path d={path(band(s, 0, to))} {...line} className="fill-art-rind stroke-art-ink" />
+      <path d={flap} className="fill-art-fat" />
+      <path d={flap} opacity={0.35} className="fill-art-rind" />
+      <path d={flap} {...line} className="fill-none stroke-art-ink" />
+    </g>
+  );
+}
+
+/** A bold arrow along a path. */
+function Arrow({ d, tip, turn }: { d: string; tip: Point; turn: number }): JSX.Element {
+  return (
+    <g strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" className="fill-none stroke-accent">
+      <path d={d} />
+      <path d="M-9-7 0 0-9 7" transform={`translate(${tip[0]} ${tip[1]}) rotate(${turn})`} />
+    </g>
+  );
+}
+
+function PeelPanel({ s, title }: { s: Solid; title: string }): JSX.Element {
+  const to = s.end * 0.7;
+  const [x, , r] = s.slice(s.end);
+  const flap = rim(s, to - 1.6, Math.PI * 1.02);
+  return (
+    <Panel title={title} height={232}>
+      <Bench />
+      <RindHam s={s} to={to} />
+      <CutFace s={s} rind />
+      <Arrow d={`M${x - 10} 24Q${x - 56} 6 ${x - 104} 22`} tip={[x - 104, 22]} turn={160} />
+      <Tag x={8} y={24} to={[flap[0] + 2, 84]}>
+        Rind: peel off
+      </Tag>
+      <Tag x={352} y={222} to={[x - 60, 146]} align="end">
+        Fat: leave it all on
+      </Tag>
+      <Tag x={352} y={24} to={[x + 14, 113 - r * 0.5]} align="end">
+        Cut face
+      </Tag>
+      {hasHock(s) && (
+        <Tag x={8} y={222} to={[40, 108]}>
+          Hock
+        </Tag>
+      )}
+    </Panel>
+  );
+}
+
+function Peel({ whole }: { whole: boolean }): JSX.Element {
+  const s = whole ? WHOLE_LEG : HOCK_HALF;
+  const at = HOCK_FOIL + 0.4;
+  const [x, y, r] = s.slice(at);
+  return (
+    <>
+      <Panel title={whole ? '1. Cut a ring round the hock' : 'Got the hock? Cut a ring round it first'} height={214}>
+        <Bench />
+        <RindHam s={s} />
+        <CutFace s={s} rind />
+        <Knuckle s={s} />
+        <path
+          d={path(ring(s, at), false)}
+          strokeWidth={3}
+          strokeLinecap="round"
+          strokeDasharray="5 6"
+          className="fill-none stroke-surface"
+        />
+        <Knife x={x - 6} y={y - r + 2} turn={-58} />
+        <path d={`M16 150H${x - 8}M16 145v10M${x - 8} 145v10`} {...thin} className="stroke-foreground" />
+        <text
+          x={(x + 8) / 2}
+          y={174}
+          textAnchor="middle"
+          fontSize={13}
+          className="fill-foreground font-mono font-medium"
+        >
+          10 cm
+        </text>
+        <Tag x={150} y={24} to={rim(s, at, Math.PI * 1.2)}>
+          Through the rind only
+        </Tag>
+      </Panel>
+      <PeelPanel s={s} title={whole ? '2. Fingers under, peel to the hock' : 'Fingers under the edge, peel it back'} />
+      {!whole && <PeelPanel s={CHUMP_HALF} title="No hock? No ring, just peel" />}
+    </>
+  );
+}
+
+/* ---------- On the grate ---------- */
+
+/** Coals in a basket seen from the front, level with its rim. */
+function FrontBasket({ x }: { x: number }): JSX.Element {
+  return (
+    <g>
+      <path d={`M${x} 154h74l-6 32h-62z`} {...line} className="fill-art-fill stroke-art-ink" />
+      {[
+        [12, 163],
+        [25, 163],
+        [38, 163],
+        [51, 163],
+        [63, 163],
+        [17, 177],
+        [30, 177],
+        [44, 177],
+        [57, 177],
+      ].map(([dx = 0, y]) => (
+        <circle key={`${dx},${y}`} cx={x + dx} cy={y} r={6.6} className="fill-art-hot stroke-surface" />
+      ))}
+    </g>
+  );
+}
+
+/** The ham cut across the middle: the fat on top, the meat, and the bone low to one side. */
+function Slice({ x, y, r }: { x: number; y: number; r: number }): JSX.Element {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <circle r={r} {...line} className="fill-art-fat stroke-art-ink" />
+      <ellipse cy={r * 0.08} rx={r * 0.86} ry={r * 0.82} {...thin} className="fill-doneness-medium stroke-art-cut" />
+      <path
+        d={`M${-r * 0.62} ${-r * 0.24}q${r * 0.3} ${r * 0.16} ${r * 0.5} 0M${-r * 0.4} ${r * 0.5}q${r * 0.2} ${-r * 0.22} ${r * 0.44} ${-r * 0.16}`}
+        {...thin}
+        strokeWidth={2}
+        className="fill-none stroke-art-fat"
+      />
+      <circle cx={r * 0.36} cy={r * 0.36} r={r * 0.17} {...thin} className="fill-art-bone stroke-art-cut" />
+      <circle cx={r * 0.36} cy={r * 0.36} r={r * 0.07} {...thin} className="fill-doneness-medium-rare stroke-art-cut" />
+    </g>
+  );
+}
+
+const GRATE = { x: 180, y: 148, r: 112 } as const;
+/** A basket from above against the wall on one side, and the coals in it. */
+const BASKET_AT = [-32, -16, 0, 16, 32].flatMap(dy => [82, 97].map(dx => [dx, dy] as const));
+
+function Sit({ whole }: { whole: boolean }): JSX.Element {
+  const s = whole ? WHOLE_LEG : HOCK_HALF;
+  const { outline, cuts, half, width } = above(s, whole ? 0.72 : 0.54);
+  const bars = Array.from({ length: 13 }, (_, i) => -96 + i * 16);
+  return (
+    <>
+      <Panel title="From above: in the gap, off the coals" height={288}>
+        <g transform={`translate(${GRATE.x} ${GRATE.y})`}>
+          <circle r={GRATE.r + 12} {...line} className="fill-art-fill stroke-art-ink" />
+          <circle r={GRATE.r} {...line} className="fill-surface stroke-art-ink" />
+          {[-1, 1].map(side => (
+            <g key={side} transform={`scale(${side} 1)`}>
+              <path d="M72-42H98A108 108 0 0 1 98 42H72z" {...thin} className="fill-art-fill-strong stroke-art-ink" />
+              {BASKET_AT.map(([dx, dy]) => (
+                <circle key={`${dx},${dy}`} cx={dx} cy={dy} r={7} className="fill-art-hot stroke-surface" />
+              ))}
+            </g>
+          ))}
+          <rect x={-56} y={-46} width={112} height={92} rx={5} {...thin} className="fill-art-water stroke-art-ink" />
+          <path
+            d={bars
+              .map(x => {
+                const h = Math.sqrt(GRATE.r ** 2 - x ** 2);
+                return `M${x} ${-h.toFixed(1)}V${h.toFixed(1)}`;
+              })
+              .join('')}
+            {...thin}
+            className="stroke-art-ink-soft"
+          />
+          <path d={path(outline)} {...line} className="fill-art-fat stroke-art-ink" />
+          <path d={cuts} {...thin} className="stroke-art-cut" />
+          <path
+            d={path([
+              ...outline.filter(([x, y]) => x <= 0 && y < -half * 0.5),
+              ...outline.filter(([x, y]) => x > 0 && y < -half * 0.5),
+            ])}
+            {...line}
+            className="fill-art-foil stroke-art-ink"
+          />
+          <rect
+            x={-width(half - 4) - 3}
+            y={half - 7}
+            width={2 * width(half - 4) + 6}
+            height={11}
+            rx={3}
+            {...line}
+            className="fill-art-foil stroke-art-ink"
+          />
+        </g>
+        <Tag x={8} y={20} to={[GRATE.x, GRATE.y - half + 8]}>
+          {whole ? 'Hock' : 'Hock, or round end'}
+        </Tag>
+        <Tag x={352} y={20} to={[GRATE.x + 16, GRATE.y + 8]} align="end">
+          Fat side up
+        </Tag>
+        <Tag x={8} y={280} to={[GRATE.x - 90, GRATE.y + 30]}>
+          Coals
+        </Tag>
+        <Tag x={352} y={280} to={[GRATE.x + 90, GRATE.y + 30]} align="end">
+          Coals
+        </Tag>
+      </Panel>
+      <Panel title="Through the middle: water below" height={222}>
+        <path d="M34 128C40 212 320 212 326 128" {...line} className="fill-none stroke-art-ink" />
+        <path d="M66 188H294" {...line} className="stroke-art-ink" />
+        <FrontBasket x={62} />
+        <FrontBasket x={224} />
+        <path d="M144 162h72l-5 24h-62z" {...line} className="fill-art-water stroke-art-ink" />
+        <Slice x={180} y={78} r={50} />
+        <path d="M34 130H326" strokeWidth={3.5} strokeLinecap="round" className="stroke-art-ink" />
+        <Tag x={8} y={24} to={[144, 45]}>
+          Fat on top
+        </Tag>
+        <Tag x={352} y={24} to={[288, 129]} align="end">
+          Grate
+        </Tag>
+        <Tag x={180} y={218} to={[180, 176]} align="middle">
+          Tray of water
+        </Tag>
+      </Panel>
+    </>
+  );
+}
+
+/* ---------- The probe ---------- */
+
+/** A meat probe with its tip at (0, 0), coming in from above. */
+function Probe({ x, y, turn, length }: { x: number; y: number; turn: number; length: number }): JSX.Element {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${turn})`}>
+      <path d={`M-2.6 ${-length}V-7L0 0 2.6-7V${-length}z`} {...thin} className="fill-art-foil stroke-art-cut" />
+      <rect x={-6} y={-length - 22} width={12} height={24} rx={4} {...line} className="fill-target stroke-art-ink" />
+      <circle r={5.5} strokeWidth={3} className="fill-none stroke-target" />
+    </g>
+  );
+}
+
+function ProbeIn({ whole }: { whole: boolean }): JSX.Element {
+  const s = whole ? WHOLE_LEG : HOCK_HALF;
+  const [x1] = s.slice(s.end);
+  const thick = s.slice(s.end * (whole ? 0.74 : 0.8));
+  return (
+    <>
+      <Panel title="Tip in the middle of the thickest part" height={222}>
+        <Bench />
+        <path d={path(lengthways(s))} {...line} className="fill-art-fat stroke-art-ink" />
+        <path d={path(lengthways(s, 0.83, 0.07))} {...thin} className="fill-doneness-medium stroke-art-cut" />
+        <path
+          d={`M32 96C70 98 96 100 122 104 126 96 138 98 139 107L${x1} 130V146L137 122C134 130 122 128 118 118 92 112 66 108 32 107 26 104 26 98 32 96z`}
+          {...thin}
+          className="fill-art-bone stroke-art-cut"
+        />
+        <Probe x={thick[0]} y={100} turn={10} length={72} />
+        <Tag x={8} y={24} to={[thick[0] - 7, 100]}>
+          Tip here
+        </Tag>
+        <Tag x={8} y={216} to={[92, 105]}>
+          Bone
+        </Tag>
+        <Tag x={352} y={216} to={[x1 - 10, 104]} align="end">
+          Meat
+        </Tag>
+      </Panel>
+      <Panel title={whole ? 'Keep off the bone' : 'Either half: keep off the bone'} height={204}>
+        <Slice x={88} y={110} r={60} />
+        <Probe x={82} y={106} turn={-10} length={74} />
+        <Slice x={268} y={110} r={60} />
+        <Probe x={287} y={123} turn={10} length={90} />
+        <Tag x={22} y={194} tone="do">
+          In the meat
+        </Tag>
+        <Tag x={190} y={194} tone="dont">
+          Touching the bone
+        </Tag>
+      </Panel>
+    </>
+  );
+}
+
+/* ---------- Glaze ---------- */
+
+/** Glaze on the fat between two slices, darker with each coat. */
+function Glazed({ s, coats, from = scoredFrom(s) - 0.4 }: { s: Solid; coats: number; from?: number }): JSX.Element {
+  const d = path(band(s, from, s.end));
+  return (
+    <g>
+      <path d={d} opacity={[0, 0.5, 0.8, 1][coats]} className="fill-art-rind" />
+      <path d={d} opacity={[0, 0, 0.12, 0.3][coats]} className="fill-doneness-crust" />
+      <path d={diamonds(s, scoredFrom(s), s.end - SCORED.inset, 0.7)} {...thin} className="fill-none stroke-art-cut" />
+      <path d={path(band(s, 0, s.end))} {...line} className="fill-none stroke-art-ink" />
+    </g>
+  );
+}
+
+function Glaze({ whole, every }: { whole: boolean; every: number }): JSX.Element {
+  const s = whole ? WHOLE_LEG : HOCK_HALF;
+  const from = s.end * 0.56;
+  const [bx, by] = rim(s, from, Math.PI * 1.22);
+  return (
+    <>
+      <Panel title="Thin coat, all over the fat" height={232}>
+        <Bench />
+        <BareHam s={s} />
+        <Glazed s={s} coats={2} from={from} />
+        <CutFace s={s} />
+        <FaceFoil s={s} />
+        {hasHock(s) && <HockFoil s={s} />}
+        <g transform={`translate(${bx} ${by + 4}) rotate(-38)`}>
+          <path
+            d="M-10 0C-12-10-9-18-8-24H8C9-18 12-10 10 0 4 4-4 4-10 0z"
+            {...line}
+            className="fill-art-rind stroke-art-ink"
+          />
+          <path d="M-5-3v-14M0-2v-15M5-3v-14" {...thin} className="stroke-art-cut" />
+          <rect x={-9} y={-33} width={18} height={10} rx={2} {...line} className="fill-art-foil stroke-art-ink" />
+          <path d="M-5-33-3.5-84Q0-90 3.5-84L5-33z" {...line} className="fill-art-wood stroke-art-ink" />
+        </g>
+        <Tag x={196} y={24} to={rim(s, s.end * 0.8, Math.PI * 1.2)}>
+          Into the cuts
+        </Tag>
+        <Tag x={150} y={222} to={[s.slice(s.end)[0], 160]} tone="dont">
+          Not on the foil
+        </Tag>
+      </Panel>
+      <Panel title={`3 coats, ${every} minutes apart, lid on between`} height={112}>
+        {[0, 1, 2, 3].map(i => (
+          <g key={i} transform={`translate(${2 + i * 89} 0)`}>
+            <g transform={`translate(0 2) scale(${whole ? 0.27 : 0.285})`}>
+              <BareHam s={s} scored={false} />
+              <Glazed s={s} coats={Math.min(i + 1, 3)} />
+              <CutFace s={s} />
+              <path d={foilSheet(s).sheet} {...line} className="fill-art-foil stroke-art-ink" />
+              <HockFoil s={s} />
+            </g>
+            <text x={42} y={82} textAnchor="middle" fontSize={TYPE} className="fill-foreground font-sans font-semibold">
+              {i < 3 ? `Coat ${i + 1}` : 'Off'}
+            </text>
+            <text x={42} y={102} textAnchor="middle" fontSize={13} className="fill-muted font-mono">
+              {i === 0 ? 'now' : `${i * every} min`}
+            </text>
+          </g>
+        ))}
+      </Panel>
+    </>
+  );
+}
+
 const LABELS: Record<HamDiagramSpec['kind'], string> = {
+  peel: 'If your ham has the hock, cut a ring through the rind 10 cm from its end. Then slide your fingers under the rind at the cut face and peel it back, leaving all the fat on the ham.',
+  sit: 'The ham sits in the gap between the two baskets of coals, fat side up, with the hock or round end pointing along the gap and a tray of water underneath.',
+  probe:
+    'Push the probe in from the top so its tip is in the middle of the thickest part of the meat, not touching the bone.',
+  glaze:
+    'Brush a thin coat of glaze over all the fat and into the cuts, not on the foil. Three coats, with the lid on between.',
   score:
     'Score the fat in diamonds with cuts 1 cm apart, all over the fat. Each cut stops halfway through the fat and never reaches the pink meat.',
   foil: 'Press foil flat over the cut face, the sawn end where you see pink meat and bone. If your ham has the hock, wrap foil round that too. Leave the scored fat bare.',
@@ -310,6 +668,10 @@ export function HamDiagram({ spec }: { spec: HamDiagramSpec }): JSX.Element {
       aria-label={LABELS[spec.kind]}
       className="overflow-hidden rounded-lg border border-border bg-surface pb-2"
     >
+      {spec.kind === 'peel' && <Peel whole={spec.whole} />}
+      {spec.kind === 'sit' && <Sit whole={spec.whole} />}
+      {spec.kind === 'probe' && <ProbeIn whole={spec.whole} />}
+      {spec.kind === 'glaze' && <Glaze whole={spec.whole} every={spec.every ?? 15} />}
       {spec.kind === 'foil' && <Foil whole={spec.whole} />}
       {spec.kind === 'score' && <Score whole={spec.whole} />}
     </div>

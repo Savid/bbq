@@ -122,6 +122,8 @@ async function check(url: string): Promise<string[]> {
 
     // Ham: just glazed, the 6 kg half leg goes on with its rind beside it over the water.
     await page.goto(`${url}/ham`);
+    await page.getByRole('button', { name: /Foil the bare meat/ }).click();
+    await page.getByRole('img', { name: /^Press foil flat over the cut face/ }).waitFor({ timeout: TIMEOUT_MS });
     await page.getByRole('radio', { name: /^Glazed, then cold/ }).check({ force: true });
     await page.getByRole('button', { name: /Ham on, with one cherry chunk/ }).click();
     await page

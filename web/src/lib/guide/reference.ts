@@ -1012,6 +1012,18 @@ export const SOURCES: readonly { name: string; href: string }[] = [
     href: 'https://rawhoneyguide.com/learn/honey-marinades-glazes',
   },
   {
+    name: 'RecipeTin Eats: peeling and scoring a ham (cut too deep and diamonds fall off)',
+    href: 'https://www.recipetineats.com/how-to-make-glazed-ham/',
+  },
+  {
+    name: 'taste.com.au step-by-step glazed ham (scored 5 mm, not into the meat)',
+    href: 'https://www.taste.com.au/recipes/step-step-glazed-ham/5608075f-c73e-439a-827a-e43c409348e5',
+  },
+  {
+    name: 'Pryde Butchery and Gold Coast Fresh Meat Centre: photos of both halves of a leg ham',
+    href: 'https://prydebutchery.com.au/product/free-range-half-leg-ham',
+  },
+  {
     name: 'Trunkey double smoked half leg ham (180 °C, 20 minutes a kilo)',
     href: 'https://www.trunkey.com.au/product/half-bone-in-leg-ham',
   },
