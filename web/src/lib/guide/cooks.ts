@@ -14,6 +14,7 @@ import {
 } from './fuel';
 import { accumulate, BASE, snakeBeads, type KettleState } from './kettle';
 import { hamCook, HAM_QUESTIONS } from './ham';
+import type { HamDiagramSpec } from './hamdiagram';
 import { ribLayout, type Layout } from './ribfit';
 import { lambCook, LAMB_QUESTIONS } from './lamb';
 import { porkCook, PORK_QUESTIONS } from './pork';
@@ -36,6 +37,8 @@ export interface Step {
   grill?: string;
   /** The temperature inside the food to take it off at. */
   target?: string;
+  /** A big picture of what your hands do, when the kettle drawing can't show it. */
+  diagram?: HamDiagramSpec;
   /** Getting the food ready, away from the kettle: the fire isn't lit for it. */
   prep?: boolean;
 }

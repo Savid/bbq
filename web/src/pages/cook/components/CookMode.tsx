@@ -9,6 +9,7 @@ import { settings, type KettleState } from '@/lib/guide/kettle';
 import type { Schedule } from '@/lib/guide/planner';
 import type { Scrubber } from '@/pages/cook/hooks/useScrubber';
 import { canWakeLock, useWakeLock } from '@/pages/cook/hooks/useWakeLock';
+import { HamDiagram } from './HamDiagram';
 import { PrepTag } from './PrepTag';
 import { ScrubStage } from './ScrubStage';
 
@@ -242,7 +243,15 @@ export function CookMode({ cook, states, scrubber, plan, onClose, onFinish }: Co
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
         <div className="order-2 shrink-0 px-3 lg:order-1 lg:min-w-0 lg:flex-1 lg:overflow-y-auto lg:px-6 lg:pt-4">
-          <ScrubStage states={states} scrubber={scrubber} titles={cook.steps.map(s => s.title)} compact />
+          {step.diagram && (
+            <div className="mx-auto max-w-panel motion-safe:animate-fade-in">
+              <HamDiagram spec={step.diagram} />
+            </div>
+          )}
+          {/* The hands-on picture takes the kettle's place: away from the grill it's empty, and a phone has room for one. */}
+          <div className={clsx(step.diagram && (step.prep ? 'hidden' : 'mt-3 max-lg:hidden'))}>
+            <ScrubStage states={states} scrubber={scrubber} titles={cook.steps.map(s => s.title)} compact />
+          </div>
           <ol aria-label="Run sheet" className="mt-4 mb-6 max-w-narrow max-lg:hidden">
             {cook.steps.map((s, i) => (
               <li key={s.title}>

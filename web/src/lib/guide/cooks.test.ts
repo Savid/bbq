@@ -489,7 +489,7 @@ describe('cooks', () => {
         expect(Math.max(...cook.steps.slice(on, off).map(s => s.minutes))).toBeLessThanOrEqual(95);
       } else {
         // FSANZ's 2 hours out of the fridge, prep and carving included, so the rest can go back.
-        const prep = cook.steps.filter(s => /^(Check|Score)/.test(s.title)).reduce((sum, s) => sum + s.minutes, 0);
+        const prep = cook.steps.filter(s => /^(Check|Score|Foil)/.test(s.title)).reduce((sum, s) => sum + s.minutes, 0);
         expect(prep + minutes(on, cook.steps.length)).toBeLessThanOrEqual(120);
       }
     }

@@ -67,6 +67,14 @@
   --color-art-corn: light-dark(#f3d266, #b89530);
   --color-art-husk: light-dark(#a9c47a, #56703c);
 
+  /* The ham's step diagrams, in life's colours in both themes: fat, rind, bone, foil and its underside, and the ink on them. */
+  --color-art-fat: light-dark(#f7ead3, #ecdcbd);
+  --color-art-rind: light-dark(#c98647, #b87539);
+  --color-art-bone: light-dark(#fffaf0, #f7eedd);
+  --color-art-foil: light-dark(#dde2e6, #b9c2c9);
+  --color-art-foil-back: light-dark(#f4f6f8, #dfe5ea);
+  --color-art-cut: light-dark(#3a291d, #3a291d);
+
   /* A steak's centre from rare to well done, for the doneness slider. */
   --color-doneness-blue: light-dark(#8f1530, #8f1530);
   --color-doneness-rare: light-dark(#b2203a, #b2203a);

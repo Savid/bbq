@@ -162,13 +162,24 @@ function prepSteps(c: Choice): Step[] {
       minutes: 15,
     },
     {
-      title: 'Score the fat, foil the cut face',
-      text: `Score the fat in diamonds, lines about 1 cm apart, with a small sharp knife. Into the fat only: Weber warns that cutting the meat dries it out. Wrap the hock in foil so it doesn’t burn, and press foil snugly over ${
-        isWhole(c.size) ? 'any bare meat' : 'the cut face'
-      }: bare meat is where a ham dries. Then back in the fridge until the fire’s ready.`,
+      title: 'Score the fat in diamonds',
+      text: 'A small sharp knife, cuts about 1 cm apart one way, then across them. Go halfway through the fat, about 5 mm, and stop before the pink: cut meat dries out, and the diamonds can fall off.',
       change: {},
       prep: true,
-      minutes: 10,
+      diagram: { kind: 'score', whole: isWhole(c.size) },
+      minutes: 5,
+    },
+    {
+      title: 'Foil the bare meat, not the fat',
+      text: `Press foil flat onto ${
+        isWhole(c.size)
+          ? 'any end where you can see pink meat'
+          : 'the cut face, the flat sawn end where you can see pink meat and bone'
+      }, so it doesn’t dry out. Got the hock, the skinny end? Wrap that too, so it doesn’t burn. The scored fat stays bare: that’s what browns and takes the glaze. Leave the foil on for the whole cook. Now back in the fridge until the fire’s ready.`,
+      change: {},
+      prep: true,
+      diagram: { kind: 'foil', whole: isWhole(c.size) },
+      minutes: 5,
     },
   ];
   if (c.crisp) {

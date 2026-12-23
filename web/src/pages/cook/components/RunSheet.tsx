@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import clsx from 'clsx';
 import { Icon } from '@/components/Graphics/Icon';
+import { HamDiagram } from './HamDiagram';
 import { PrepTag } from './PrepTag';
 import { StepGlyph } from './StepGlyph';
 import { Ticker } from './Ticker';
@@ -97,6 +98,11 @@ export function RunSheet({ cook, plan, selected, onSelect, onStartAt }: RunSheet
                   </span>
                 )}
               </button>
+              {open && step.diagram && (
+                <div className="relative z-10 px-3 pt-1 pb-3 motion-safe:animate-fade-in">
+                  <HamDiagram spec={step.diagram} />
+                </div>
+              )}
               {open && (
                 <div className="pr-3 pb-3 pl-32 motion-safe:animate-fade-in">
                   <p className="text-secondary">{step.text}</p>

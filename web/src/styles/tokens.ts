@@ -28,6 +28,12 @@ export const ART_COLORS = [
   'art-mustard',
   'art-corn',
   'art-husk',
+  'art-fat',
+  'art-rind',
+  'art-bone',
+  'art-foil',
+  'art-foil-back',
+  'art-cut',
 ] as const;
 /** A steak's centre, rare to well done, and its crust. */
 export const DONENESS_COLORS = [
@@ -89,6 +95,12 @@ export const CONTRAST_RULES: readonly ContrastRule[] = [
     minimum: 4.5,
   },
   {
+    name: 'Cuts and words on the ham diagrams',
+    foregrounds: ['art-cut'],
+    backgrounds: ['art-fat', 'doneness-medium'],
+    minimum: 4.5,
+  },
+  {
     name: 'Drawing lines and heat on the drawing panel',
     foregrounds: ['art-ink', 'art-ink-soft', 'art-hot'],
     backgrounds: ['surface'],
@@ -111,6 +123,11 @@ export const CONTRAST_EXEMPT: Readonly<Partial<Record<ColorToken, string>>> = {
         'art-mustard',
         'art-corn',
         'art-husk',
+        'art-fat',
+        'art-rind',
+        'art-bone',
+        'art-foil',
+        'art-foil-back',
       ] as const
     ).map(token => [token, 'fills a shape the ink outlines and a label names'])
   ),
