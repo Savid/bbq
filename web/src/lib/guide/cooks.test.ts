@@ -154,7 +154,9 @@ describe('cooks', () => {
     const probed = ribsIn.filter(p => p.probe);
     expect(probed.length).toBeGreaterThan(0);
     for (const p of probed) expect(p.entry && (p.entry > 0 ? p.foil?.hi : p.foil?.lo)).toBe(0);
+    // The three-wide snake's throttle-down has its picture too, the lid vent at half for 110–135 °C.
     expect(eight.steps.flatMap(st => st.diagram ?? [])).toEqual([
+      { kind: 'ribVents', lid: 'half' },
       { kind: 'ribFoil', paper: true },
       { kind: 'ribProbe', single: true, foil: true },
     ]);
@@ -162,7 +164,11 @@ describe('cooks', () => {
     const four = cookFor('short-ribs', { rack: 'chuck', cut: 'single', count: '4', heat: 'hot' }, 'competition');
     const fourOn = four.steps.findIndex(st => st.title === 'Ribs on');
     expect(four.steps[fourOn]?.text).toContain('clear of it');
-    expect(four.steps.flatMap(st => st.diagram ?? [])).toEqual([{ kind: 'ribProbe', single: true, foil: false }]);
+    // At 135–150 °C the lid vent stays wide open while the bottom vents throttle down.
+    expect(four.steps.flatMap(st => st.diagram ?? [])).toEqual([
+      { kind: 'ribVents', lid: 'open' },
+      { kind: 'ribProbe', single: true, foil: false },
+    ]);
     expect(cookStates(four)[fourOn + 1]?.ribs.every(p => p.probe && !p.foil && p.entry)).toBe(true);
   });
 

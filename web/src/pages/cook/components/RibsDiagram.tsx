@@ -1,6 +1,9 @@
 import type { JSX } from 'react';
 import type { RibsDiagramSpec } from '@/lib/guide/ribsdiagram';
+import { BAND_MARKS, bandHandleX } from '@/components/Graphics/KettleStage/geometry';
+import { OneTouchBand } from '@/components/Graphics/KettleStage/band';
 import { Panel, Tag } from './DiagramParts';
+import type { Point } from './hamSolid';
 import { line, thin } from './diagramStyle';
 
 /*
@@ -338,6 +341,125 @@ function ProbeAbove({ single, foil }: { single: boolean; foil: boolean }): JSX.E
   );
 }
 
+/* ---------- Vents ---------- */
+
+/** Scale of the band in the vents panel, and where its top left sits. */
+const BAND_K = 1.95;
+const BAND_AT: Point = [16, 50];
+const onBand = (x: number): number => BAND_AT[0] + BAND_K * x;
+const NUDGE = 0.45;
+
+function BandPanel(): JSX.Element {
+  const [from, to] = [onBand(bandHandleX(0)), onBand(bandHandleX(NUDGE))];
+  return (
+    <Panel title="The bottom vents: open, then a nudge towards smoke" height={242}>
+      <Tag x={8} y={24} tone="do">
+        Start at open, then a little left
+      </Tag>
+      <path d={`M${from + 6} 40H${to - 4}`} {...line} className="stroke-foreground" />
+      <path d={`M${to - 6} 40l7-4.5v9z`} className="fill-foreground" />
+      <g transform={`translate(${BAND_AT[0]} ${BAND_AT[1]}) scale(${BAND_K})`}>
+        <OneTouchBand vents={NUDGE} from={0} />
+      </g>
+      {(
+        [
+          ['shut', BAND_MARKS.shut],
+          ['smoke', BAND_MARKS.smoke],
+          ['open', BAND_MARKS.open],
+          ['sweep ash', BAND_MARKS.clean],
+        ] as const
+      ).map(([word, x]) => (
+        <Tag key={word} x={onBand(x)} y={200} align="middle">
+          {word}
+        </Tag>
+      ))}
+      <Tag x={8} y={232} tone="dont">
+        Past smoke is shut: the fire goes out
+      </Tag>
+    </Panel>
+  );
+}
+
+/** A ring sector round (cx, cy), from angle a0 to a1 in degrees, between radii r0 and r1. */
+function sector(cx: number, cy: number, a0: number, a1: number, r0: number, r1: number): string {
+  const p = (a: number, r: number): string =>
+    `${(cx + r * Math.cos((a * Math.PI) / 180)).toFixed(1)} ${(cy + r * Math.sin((a * Math.PI) / 180)).toFixed(1)}`;
+  return `M${p(a0, r0)}L${p(a0, r1)}A${r1} ${r1} 0 0 1 ${p(a1, r1)}L${p(a1, r0)}A${r0} ${r0} 0 0 0 ${p(a0, r0)}Z`;
+}
+
+/** The bowl's bottom from above: its three vents, and the One-Touch blades `turn` degrees round from clear of them. */
+function Blades({ cx, cy, turn }: { cx: number; cy: number; turn: number }): JSX.Element {
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={46} {...line} className="fill-surface stroke-art-ink" />
+      {[-90, 30, 150].map(a => (
+        <path key={a} d={sector(cx, cy, a - 22, a + 22, 12, 36)} className="fill-art-ink" />
+      ))}
+      {[-90, 30, 150].map(a => (
+        <path
+          key={a}
+          d={sector(cx, cy, a + 38 - turn, a + 82 - turn, 11, 38)}
+          {...thin}
+          className="fill-art-fill-strong stroke-art-ink"
+        />
+      ))}
+      <circle cx={cx} cy={cy} r={7} {...thin} className="fill-art-fill-strong stroke-art-ink" />
+    </g>
+  );
+}
+
+/** The lid vent from above: four holes, half covered by the damper when it's at half. */
+function LidVent({ cx, cy, half }: { cx: number; cy: number; half: boolean }): JSX.Element {
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={46} {...line} className="fill-art-fill stroke-art-ink" />
+      <circle cx={cx} cy={cy} r={32} {...thin} className="fill-surface stroke-art-ink" />
+      {[0, 90, 180, 270].map(a => {
+        const [hx, hy] = [cx + 19 * Math.cos((a * Math.PI) / 180), cy + 19 * Math.sin((a * Math.PI) / 180)];
+        return (
+          <g key={a}>
+            <circle cx={hx.toFixed(1)} cy={hy.toFixed(1)} r={8} className="fill-art-ink" />
+            {half && (
+              <path
+                d={`M${(hx - 8.5).toFixed(1)} ${hy.toFixed(1)}a8.5 8.5 0 0 1 17 0z`}
+                transform={`rotate(${a} ${hx.toFixed(1)} ${hy.toFixed(1)})`}
+                {...thin}
+                className="fill-art-fill-strong stroke-art-ink"
+              />
+            )}
+          </g>
+        );
+      })}
+      <rect x={cx + 32} y={cy - 6} width={18} height={12} rx={4} {...thin} className="fill-art-ink stroke-art-ink" />
+    </g>
+  );
+}
+
+function InsidePanel({ lid }: { lid: 'open' | 'half' }): JSX.Element {
+  return (
+    <Panel title="What that does inside, and the lid vent" height={176}>
+      <Blades cx={62} cy={70} turn={0} />
+      <Blades cx={180} cy={70} turn={NUDGE * 40} />
+      <LidVent cx={298} cy={70} half={lid === 'half'} />
+      <Tag x={62} y={142} align="middle">
+        Open
+      </Tag>
+      <Tag x={180} y={142} align="middle">
+        Nudged
+      </Tag>
+      <Tag x={298} y={142} align="middle">
+        {lid === 'half' ? 'Lid vent half' : 'Lid vent open'}
+      </Tag>
+      <text x={180} y={166} textAnchor="middle" fontSize={13} className="fill-muted font-mono">
+        dark: open vent · grey: blade
+      </text>
+    </Panel>
+  );
+}
+
+const LABEL_VENTS =
+  'The One-Touch band from the front, marked left to right: a solid oval for shut, wavy lines for smoke, a grate with air through it for open, and an arrow to the bucket for sweeping ash. Start with the handle at open, then nudge it a little left towards smoke, so the blades partly cover the vents in the bowl. Past smoke is shut, which puts the fire out.';
+
 const LABEL_FOIL =
   'Sit the end of each rib that lies over or beside the snake on a doubled strip of foil, about a hand wide, with its edges turned up the sides like a small tray, running in past where the beads stop. The top stays bare for the smoke, and so do ends over the water or the gap.';
 const LABEL_PROBE =
@@ -348,19 +470,26 @@ export function RibsDiagram({ spec }: { spec: RibsDiagramSpec }): JSX.Element {
   return (
     <div
       role="img"
-      aria-label={spec.kind === 'ribFoil' ? LABEL_FOIL : LABEL_PROBE}
+      aria-label={spec.kind === 'ribFoil' ? LABEL_FOIL : spec.kind === 'ribProbe' ? LABEL_PROBE : LABEL_VENTS}
       className="overflow-hidden rounded-lg border border-border bg-surface pb-2"
     >
-      {spec.kind === 'ribFoil' ? (
+      {spec.kind === 'ribFoil' && (
         <>
           <FoilAbove />
           <FoilSide />
           {spec.paper && <FoilPaper />}
         </>
-      ) : (
+      )}
+      {spec.kind === 'ribProbe' && (
         <>
           <ProbeSide foil={spec.foil} />
           <ProbeAbove single={spec.single} foil={spec.foil} />
+        </>
+      )}
+      {spec.kind === 'ribVents' && (
+        <>
+          <BandPanel />
+          <InsidePanel lid={spec.lid} />
         </>
       )}
     </div>

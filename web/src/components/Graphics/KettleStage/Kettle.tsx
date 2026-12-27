@@ -19,6 +19,7 @@ import {
   VENT_DX,
   WHEEL_R,
 } from './geometry';
+import { OneTouchBand } from './band';
 import { HIDDEN, THICK, THIN } from './paint';
 
 const INK = 'stroke-art-ink';
@@ -162,8 +163,6 @@ export function BowlFittings(): JSX.Element {
   );
 }
 
-const HOLES = [252, 272, 292, 312, 332, 352, 372, 392];
-
 /**
  * Everything under the bowl, in two layers: the stand behind the bowl, and
  * the catcher drawn over the bowl's bottom, which the band wraps: the One-Touch vents in the bowl (hidden by the
@@ -172,7 +171,7 @@ const HOLES = [252, 272, 292, 312, 332, 352, 372, 392];
  * two wheeled ones overlapping on the right), the wire rack between them,
  * and the 20 cm wheels.
  */
-export function Undercarriage({ handle, part }: { handle: number; part: 'stand' | 'catcher' }): JSX.Element {
+export function Undercarriage({ vents, part }: { vents: number; part: 'stand' | 'catcher' }): JSX.Element {
   const [fx0, fy0] = FRONT_LEG.top;
   const [fx1, fy1] = FRONT_LEG.foot;
   const [bx0, by0] = BACK_LEG.top;
@@ -190,28 +189,9 @@ export function Undercarriage({ handle, part }: { handle: number; part: 'stand' 
           className="fill-art-fill stroke-art-ink"
         />
         <path d={`M${CX - half + 10} ${bottom + 16}c-10 6-10 22 2 26`} fill="none" strokeWidth={THIN} className={INK} />
-        <path
-          d={`M${CX - half} ${top}H${CX + half}L${CX + half - 4} ${bottom}H${CX - half + 4}Z`}
-          strokeWidth={THICK}
-          className="fill-surface stroke-art-ink"
-        />
-        {HOLES.map(x => (
-          <circle
-            key={x}
-            cx={x}
-            cy={top + 11}
-            r="4.5"
-            strokeWidth={THIN}
-            className="fill-art-fill-strong stroke-art-ink"
-          />
-        ))}
-        <path d={`M${CX - 62} ${top + 36}H${CX + 62}`} strokeWidth={4} className="stroke-art-ink" />
-        <path
-          d={`M${handle - 6} ${top + 34}V${top + 54}a6 6 0 0 0 12 0V${top + 34}`}
-          fill="none"
-          strokeWidth={2}
-          className={INK}
-        />
+        <g transform={`translate(${CX - half} ${top})`}>
+          <OneTouchBand vents={vents} />
+        </g>
         <path
           d={`M${CX - 24} ${RIM + 178}h48`}
           strokeWidth={3}

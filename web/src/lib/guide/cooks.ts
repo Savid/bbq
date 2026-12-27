@@ -863,7 +863,7 @@ const shortRibs: CookDef = {
             c.wide
               ? `Then bring it down. As the grate nears ${c.hot ? '150' : '135'} °C, ${
                   c.hot ? 'leave the lid vent wide open and' : 'close the lid vent halfway, as Weber do, and'
-                } move the bottom vents a little towards the smoke setting with the One-Touch handle. Wait 15 minutes before the next change: a kettle takes that long to settle. Keep the lid vent at least half open all cook so the smoke stays clean, and never shut either vent. Hot early is normal: the fresh head flares, then calms as the water warms. Still well over after two changes? Lift a lit ${bead} or two off the head into the ash bucket.`
+                } move the bottom vents a little towards the smoke setting with the One-Touch handle: left, towards the wavy lines. The solid oval past smoke is shut, which puts the fire out. Wait 15 minutes before the next change: a kettle takes that long to settle. Keep the lid vent at least half open all cook so the smoke stays clean, and never shut either vent. Hot early is normal: the fresh head flares, then calms as the water warms. Still well over after two changes? Lift a lit ${bead} or two off the head into the ash bucket.`
               : c.hot
                 ? 'Leave the lid vent wide open. If it sits under 135 °C, open the bottom vents fully; if it creeps past 150 °C, ease them towards the smoke setting.'
                 : `Once it’s sitting in that range, close the lid vent halfway. Bottom vents open, or a little towards the smoke setting if it keeps creeping up. If it sits under 110 °C, leave the lid vent open too; if it still won’t come up, only more lit ${beads} will fix it.`
@@ -875,6 +875,9 @@ const shortRibs: CookDef = {
             ...(c.hot ? {} : { lv: 'half' as const }),
             ...(c.wide ? { vents: 'smoke' as const } : {}),
           },
+          ...(c.wide
+            ? { diagram: { kind: 'ribVents' as const, lid: c.hot ? ('open' as const) : ('half' as const) } }
+            : {}),
           timer: { minutes: 60, label: 'Settling' },
           minutes: 60,
           grill,

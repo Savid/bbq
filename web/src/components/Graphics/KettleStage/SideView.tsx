@@ -658,7 +658,7 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
       key: s.coals === 'snake' && s.chunks && s.burn <= 0 && !s.grate && !s.chim ? 'closeup:1' : '',
       node: <ChunkCloseUp top={s.snakeTop} base={s.snakeBase} big={s.big} />,
     },
-    { id: 'stand', key: 'stand:1', node: <Undercarriage handle={270 + 50 * c.vents} part="stand" /> },
+    { id: 'stand', key: 'stand:1', node: <Undercarriage vents={c.vents} part="stand" /> },
     {
       id: 'inside',
       key: 'inside:1',
@@ -753,7 +753,7 @@ function sideLayers(s: KettleState, c: Cont, paint: Paint, foodDx: number): Laye
       node: (
         <>
           <path d={BOWL_PATH} fill="none" strokeWidth={THICK} className="stroke-art-ink" />
-          <Undercarriage handle={270 + 50 * c.vents} part="catcher" />
+          <Undercarriage vents={c.vents} part="catcher" />
           <BowlFittings />
           <path d={`M${CX - BOWL_RX - 2} ${RIM}H${CX + BOWL_RX + 2}`} strokeWidth={2.5} className="stroke-art-ink" />
         </>

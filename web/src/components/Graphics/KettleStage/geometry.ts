@@ -73,6 +73,11 @@ export const THERMO_DX = 62;
 
 /** The ash catcher's vented band and bucket, and the legs' and wheels' layout. */
 export const BAND = { top: 404, bottom: 468, half: 84 } as const;
+/** The One-Touch marks on the band, in its own units from its top left: shut, smoke, open, the sweep arrow's middle, and their height. */
+export const BAND_MARKS = { shut: 22, smoke: 50, open: 78, clean: 120, y: 50 } as const;
+/** The One-Touch handle's x on the band for a setting between open (0), smoke (1) and shut (2): just right of its mark. */
+export const bandHandleX = (vents: number): number =>
+  BAND_MARKS.open + 12 - (BAND_MARKS.open - BAND_MARKS.smoke) * vents;
 export const BUCKET_BOTTOM = 534;
 export const FRONT_LEG = { top: [232, BAND.top], foot: [104, GROUND] } as const;
 export const BACK_LEG = { top: [368, BAND.top], axle: [428, GROUND - 65] } as const;
