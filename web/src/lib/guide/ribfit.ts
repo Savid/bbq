@@ -29,7 +29,7 @@ const SIZES = {
 const CLEAR = cm(1);
 const EDGE = cm(2);
 
-/** How far a point is over the snake, or off the grate (Infinity); 0 or less is clear. */
+/** How far a point is over the snake, or off the grate (Infinity); 0 or less is clear, and over the snake's gap clearest of all. */
 function over(x: number, y: number, rings: ReturnType<typeof snakeRings>, sweep: number): number {
   const rad = Math.hypot(x, y);
   if (rad > GRATE_R - EDGE) return Infinity;
@@ -38,7 +38,7 @@ function over(x: number, y: number, rings: ReturnType<typeof snakeRings>, sweep:
   // Degrees back from the snake's head, the way it runs.
   const back = (((SNAKE_START - a) % 360) + 360) % 360;
   const onSnake = back <= sweep + pad || back >= 360 - pad;
-  return onSnake ? rad - (rings.inner - CLEAR) : -1;
+  return onSnake ? rad - (rings.inner - CLEAR) : -GRATE_R;
 }
 
 /** Points round a piece's meat: its corners and along its edges. */
@@ -57,14 +57,18 @@ function outline(p: Piece): [number, number][] {
   return out;
 }
 
-/** `count` pieces in `rows` rows, the rows end to end along the bones, at `angle`, centred `d` towards the open end. */
+/**
+ * `count` pieces in `rows` rows, the rows end to end along the bones with
+ * `spread` more between them, at `angle`, centred `d` towards the open end.
+ */
 function arrange(
   size: (typeof SIZES)[keyof typeof SIZES],
   racks: boolean,
   count: number,
   rows: number,
   angle: number,
-  centre: [number, number]
+  centre: [number, number],
+  spread: number
 ): Piece[] {
   const w = cm(racks ? size.w * size.bones : size.w);
   const l = cm(size.l);
@@ -76,7 +80,7 @@ function arrange(
     const row = Math.floor(i / cols);
     const inRow = Math.min(cols, count - row * cols);
     const col = i % cols;
-    const u = (row - (rows - 1) / 2) * (l + gap);
+    const u = (row - (rows - 1) / 2) * (l + gap + spread);
     const v = (col - (inRow - 1) / 2) * (w + gap);
     pieces.push({
       x: centre[0] + u * Math.cos(t) - v * Math.sin(t),
@@ -128,39 +132,64 @@ function search(
   // The middle of the gap between the snake's tail and head.
   const open = SNAKE_START + (360 - s.sweep) / 2;
   const toOpen = (open * Math.PI) / 180;
-  let best: { layout: Layout; worst: number; d: number } | undefined;
+  let best: { layout: Layout; worst: number; d: number; stuck: number } | undefined;
   for (let rows = 1; rows <= Math.min(3, count); rows++) {
-    for (const turn of [0, 90]) {
-      for (let d = 0; d <= cm(14); d += cm(1)) {
-        const pieces = arrange(size, racks, count, rows, open + turn, [d * Math.cos(toOpen), d * Math.sin(toOpen)]);
-        const worst = Math.max(...pieces.flatMap(p => outline(p).map(([x, y]) => over(x, y, rings, s.sweep))));
-        // Ends over the snake get Weber's foil shield; past its outside edge, or off the grate, it doesn't fit.
-        const band = rings.inner + rings.r * 2 * rings.base.length;
-        const fit: Fit = worst <= 0 ? 'clear' : worst <= band - (rings.inner - CLEAR) - rings.r ? 'foil' : 'no';
-        const better =
-          !best ||
-          RANK[fit] < RANK[best.layout.fit] ||
-          (RANK[fit] === RANK[best.layout.fit] && (fit === 'clear' ? d < best.d : worst < best.worst));
-        if (better)
-          best = { layout: { pieces, fit, overCm: Math.max(0, Math.round(worst / TOP_UNITS_PER_CM)) }, worst, d };
+    // Rows can sit apart: one over the pan in the middle, the next out in the snake's gap.
+    for (let spread = 0; spread <= (rows > 1 ? cm(8) : 0); spread += cm(1)) {
+      for (const turn of [0, 90]) {
+        for (let d = 0; d <= cm(14); d += cm(1)) {
+          const pieces = arrange(
+            size,
+            racks,
+            count,
+            rows,
+            open + turn,
+            [d * Math.cos(toOpen), d * Math.sin(toOpen)],
+            spread
+          );
+          const worst = Math.max(...pieces.flatMap(p => outline(p).map(([x, y]) => over(x, y, rings, s.sweep))));
+          // Ends over the snake get Weber's foil shield; past its outside edge, or off the grate, it doesn't fit.
+          const band = rings.inner + rings.r * 2 * rings.base.length;
+          const fit: Fit = worst <= 0 ? 'clear' : worst <= band - (rings.inner - CLEAR) - rings.r ? 'foil' : 'no';
+          // Then as many ribs as can be with an end to probe from, its handle clear of the beads.
+          const ended = pieces.map(p => withEnds(p, rings, s.sweep, fit === 'foil'));
+          const stuck = ended.filter(p => !p.entry).length;
+          const better =
+            !best ||
+            RANK[fit] < RANK[best.layout.fit] ||
+            (RANK[fit] === RANK[best.layout.fit] &&
+              (stuck < best.stuck ||
+                (stuck === best.stuck && (fit === 'clear' ? d + spread < best.d : worst < best.worst))));
+          if (better)
+            best = {
+              layout: { pieces: ended, fit, overCm: Math.max(0, Math.round(worst / TOP_UNITS_PER_CM)) },
+              worst,
+              d: d + spread,
+              stuck,
+            };
+        }
       }
     }
   }
   if (!best) return { pieces: [], fit: 'no', overCm: Infinity };
-  return best.layout.fit === 'foil'
-    ? { ...best.layout, pieces: best.layout.pieces.map(p => withFoil(p, rings, s.sweep)) }
-    : best.layout;
+  return best.layout;
 }
 
 /** A hand's width: the least foil worth wrapping round an end. */
 const HAND = cm(8);
 
+/** How far a probe's handle reaches past the end it goes in from, and how far clear of the beads it stays, beyond the meat's own 1 cm. */
+const HANDLE = cm(3.5);
+const HANDLE_CLEAR = cm(1);
+
 /**
- * Foil on each end that sits over the snake, as Weber shield it: from the end
- * in past the last of the beads, at least a hand wide, never more than half
- * the rib. An end clear of the snake stays bare.
+ * What each end of a piece needs, from where it sits against the snake.
+ * Foil goes under an end that sits over the beads or right beside them, as
+ * Weber shield it: from the end in past the last of the beads, at least a
+ * hand wide, never more than half the rib. A probe goes in from an end whose
+ * handle then sits clear of the beads, over the pan or the gap.
  */
-function withFoil(p: Piece, rings: ReturnType<typeof snakeRings>, sweep: number): Piece {
+function withEnds(p: Piece, rings: ReturnType<typeof snakeRings>, sweep: number, foiled: boolean): Piece {
   const t = (p.angle * Math.PI) / 180;
   const at = (u: number, v: number): number =>
     over(p.x + u * Math.cos(t) - v * Math.sin(t), p.y + u * Math.sin(t) + v * Math.cos(t), rings, sweep);
@@ -173,5 +202,20 @@ function withFoil(p: Piece, rings: ReturnType<typeof snakeRings>, sweep: number)
     }
     return deepest < 0 ? 0 : Math.min(p.l / 2, Math.max(HAND, deepest + cm(2)));
   };
-  return { ...p, foil: { lo: reach(-1), hi: reach(1) } };
+  const foil = foiled ? { lo: reach(-1), hi: reach(1) } : undefined;
+  // How near the beads a handle out of each end comes: the more negative, the further clear.
+  const handle = (sign: 1 | -1): number =>
+    (sign > 0 ? foil?.hi : foil?.lo)
+      ? Infinity
+      : Math.max(...[0, 0.5, 1].map(f => at(sign * (p.l / 2 + f * HANDLE), 0)));
+  const [lo, hi] = [handle(-1), handle(1)];
+  const ok = (v: number): boolean => v <= -HANDLE_CLEAR;
+  // Both clear: the end further out, so a row's handles don't meet the next row's between them.
+  const out =
+    Math.hypot(p.x + (p.l / 2) * Math.cos(t), p.y + (p.l / 2) * Math.sin(t)) >=
+    Math.hypot(p.x - (p.l / 2) * Math.cos(t), p.y - (p.l / 2) * Math.sin(t))
+      ? 1
+      : -1;
+  const entry = ok(lo) && ok(hi) ? out : ok(lo) ? -1 : ok(hi) ? 1 : undefined;
+  return { ...p, ...(foil ? { foil } : {}), ...(entry ? { entry } : {}) };
 }

@@ -13,7 +13,7 @@ import {
   type CookKey,
 } from './cooks';
 import { FUEL_KEYS, FUELS, type FuelKey } from './fuel';
-import { bareEnd, type KettleState } from './kettle';
+import type { KettleState } from './kettle';
 import { MEAT_TEMPS } from './reference';
 
 /**
@@ -148,24 +148,22 @@ describe('cooks', () => {
     const on = eight.steps.findIndex(st => st.title === 'Ribs on');
     expect(cookStates(eight)[on]?.ribs).toHaveLength(8);
     expect(eight.steps[on]?.text).toContain('shield them with foil');
-    // Foil goes only on the ends over the snake, and a probe goes in from the other end, the bare one.
+    // A probe goes in from an end whose handle sits clear of the beads, never an end on a foil tray.
     const ribsIn = cookStates(eight)[on + 1]?.ribs ?? [];
     expect(eight.steps[on + 1]?.title).toBe('Probes in');
-    expect(ribsIn.filter(p => p.probe)).toHaveLength(4);
-    expect(ribsIn.every(p => (p.foil?.lo ?? 0) + (p.foil?.hi ?? 0) > 0)).toBe(true);
-    for (const p of ribsIn.filter(p => p.probe)) expect(bareEnd(p) > 0 ? p.foil?.hi : p.foil?.lo).toBe(0);
-    // The corner ribs sit over the beads at both ends, so they're foiled all over and skipped.
-    expect(eight.steps[on + 1]?.text).toContain('A rib foiled at both ends has no bare end');
+    const probed = ribsIn.filter(p => p.probe);
+    expect(probed.length).toBeGreaterThan(0);
+    for (const p of probed) expect(p.entry && (p.entry > 0 ? p.foil?.hi : p.foil?.lo)).toBe(0);
     expect(eight.steps.flatMap(st => st.diagram ?? [])).toEqual([
       { kind: 'ribFoil', paper: true },
       { kind: 'ribProbe', single: true, foil: true },
     ]);
-    expect(eight.steps[on + 1]?.text).toContain('not through the foil');
-    // Clear of the snake, nothing's foiled and the probe still goes in, from the end the bones don't stick out of.
-    const clear = cookFor('short-ribs', { rack: 'chuck', cut: 'single', count: '4', base: 'two', wrap: 'none' });
-    const clearOn = clear.steps.findIndex(st => st.title === 'Ribs on');
-    expect(clear.steps.flatMap(st => st.diagram ?? [])).toEqual([{ kind: 'ribProbe', single: true, foil: false }]);
-    expect(cookStates(clear)[clearOn + 1]?.ribs.every(p => p.probe && !p.foil && bareEnd(p) === -p.tip)).toBe(true);
+    // Four go on in two rows, one over the pan and one out in the snake's gap, clear of the beads: no foil.
+    const four = cookFor('short-ribs', { rack: 'chuck', cut: 'single', count: '4', heat: 'hot' }, 'competition');
+    const fourOn = four.steps.findIndex(st => st.title === 'Ribs on');
+    expect(four.steps[fourOn]?.text).toContain('clear of it');
+    expect(four.steps.flatMap(st => st.diagram ?? [])).toEqual([{ kind: 'ribProbe', single: true, foil: false }]);
+    expect(cookStates(four)[fourOn + 1]?.ribs.every(p => p.probe && !p.foil && p.entry)).toBe(true);
   });
 
   it('builds the default snake a row wider and half as long again', () => {

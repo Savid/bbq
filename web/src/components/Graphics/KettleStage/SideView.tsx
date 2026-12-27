@@ -1,5 +1,5 @@
 import type { JSX, ReactNode } from 'react';
-import { bareEnd, isHot, snakeLook, TOP_UNITS_PER_CM, type Food, type KettleState } from '@/lib/guide/kettle';
+import { isHot, snakeLook, TOP_UNITS_PER_CM, type Food, type KettleState } from '@/lib/guide/kettle';
 import {
   BOWL_PATH,
   BOWL_RX,
@@ -65,7 +65,7 @@ function CobEnd({ x, husk, char }: { x: number; husk: boolean; char: number }): 
 /** Lamb chops lie flat, three in a row side on: cutlets are the smallest, forequarter the biggest. */
 const CHOP_WIDTH: Record<KettleState['chop'], number> = { cutlet: 30, loin: 36, forequarter: 40 };
 
-/** A rib's foiled ends seen side on, as [x, width]: only for ribs lying mostly across the view. */
+/** A rib's foil trays seen side on, as [x, width]: only for ribs lying mostly across the view. */
 function foilBands(p: KettleState['ribs'][number], x0: number, w: number, k: number): [number, number][] {
   const c = Math.cos((p.angle * Math.PI) / 180);
   if (!p.foil || Math.abs(c) < 0.3) return [];
@@ -91,7 +91,7 @@ function ProbeHandle({
 }): JSX.Element | null {
   const c = Math.cos((p.angle * Math.PI) / 180);
   if (!p.probe || Math.abs(c) < 0.3) return null;
-  const right = c * bareEnd(p) > 0;
+  const right = c * (p.entry ?? 1) > 0;
   const stub = 0.5 * SIDE_UNITS_PER_CM * Math.abs(c);
   const long = 2.5 * SIDE_UNITS_PER_CM * Math.abs(c);
   const from = right ? x0 + w : x0;
@@ -159,9 +159,9 @@ function RibsSide({ ribs, wrapped }: { ribs: KettleState['ribs']; wrapped: boole
           <rect
             key={fx}
             x={fx}
-            y={wrapped ? 242 : 245}
+            y="266"
             width={fw}
-            height={wrapped ? 41 : 37}
+            height="17"
             rx="3"
             strokeWidth={THIN}
             className="fill-art-foil stroke-art-ink"

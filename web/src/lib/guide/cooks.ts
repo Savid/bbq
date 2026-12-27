@@ -482,7 +482,7 @@ function ribsOnText(c: RibsChoice, spread: Layout): string {
     spread.fit === 'clear'
       ? ' They fit inside the snake, clear of it, as drawn.'
       : spread.fit === 'foil'
-        ? ` The ends nearest the snake sit over it, about ${Math.max(1, spread.overCm)} cm: shield them with foil, as Weber do. Fold a strip of foil double, about a hand wide, and wrap it over the top of each of those ends, round the end and underneath, stopping where the beads stop. The rest of the rib stays bare. Turn the grate at the top-up.`
+        ? ` The ends nearest the snake sit over it or right beside it, about ${Math.max(1, spread.overCm)} cm: shield them with foil, as Weber do. Fold a strip of foil double, about a hand wide, sit each of those ends on it and turn its edges up the sides like a small tray, running in past where the beads stop. The heat comes from below, so leave the top bare for the smoke, and leave ends over the pan or the gap bare too. Turn the grate at the top-up.`
         : ` ${count(c)} won’t fit in one layer inside this snake: fewer, a two-wide snake, or chuck ribs make room. Cook what fits, as drawn, and the rest another day.`;
   return how + fit;
 }
@@ -714,8 +714,8 @@ const shortRibs: CookDef = {
       burn < 0.42 ? 'about a third of the way' : burn < 0.6 ? 'about half way' : 'about two-thirds of the way';
     const sweep = ribsSweep(c, fuel);
     const spread = ribsLayoutOf(c, fuel);
-    // Up to four probes, each in a rib with a bare end to go in from.
-    const probed = spread.pieces.filter(p => !p.foil || p.foil.lo === 0 || p.foil.hi === 0).slice(0, 4);
+    // Up to four probes, each in a rib with an end whose handle sits clear of the beads.
+    const probed = spread.pieces.filter(p => p.entry).slice(0, 4);
     const top = snakeTopOf(fuel, c);
     const lit = amountOf(fuel, 'snake');
     const light = snakeLighting(fuel);
@@ -764,7 +764,7 @@ const shortRibs: CookDef = {
           {
             title: t.wrap > t.topUp ? 'Wait for the bark, then wrap' : 'Wrap at the stall',
             text: `Somewhere around 68–75 °C the inside stops climbing for a while: that’s the stall. Once the bark is dark and set (about 74 °C, usually around ${hoursWords(t.wrap)} in), spritz any dry ends, then wrap ${them} tight in ${paper} and put ${c.single ? 'them' : 'it'} back bone side down, probe still in${
-              spread.fit === 'foil' ? ', and the foil back over the same ends' : ''
+              spread.fit === 'foil' ? ', the same ends back on their foil trays' : ''
             }. Set means the rub stays put when you run a finger across it.`,
             change: { wrapped: true, burn: burnAt(t.wrap) },
             ...(t.wrap > t.topUp ? { timer: { minutes: t.wrap - t.topUp, label: 'Check the bark' } } : {}),
@@ -895,11 +895,11 @@ const shortRibs: CookDef = {
               : c.count > 1
                 ? 'each rack'
                 : 'the rack'
-          }. In from the bare end, the one away from the snake, level and half way up the meat. Push it in until the engraved line on the probe is inside the meat, with the tip in the middle of the thickest part, off the bone and clear of seams of fat${
+          }. In from the end away from the beads, so its handle sits over the pan or the gap, level and half way up the meat. Push it in until the engraved line on the probe is inside the meat, with the tip in the middle of the thickest part, off the bone and clear of seams of fat${
             spread.fit === 'foil' ? ', and not through the foil' : ''
-          }. The handle then points away from the beads.${
-            spread.pieces.some(p => p.foil && p.foil.lo > 0 && p.foil.hi > 0)
-              ? ' A rib foiled at both ends has no bare end: probe its neighbour.'
+          }. Never leave a handle over the beads.${
+            spread.pieces.some(p => !p.entry)
+              ? ' A rib with beads by both ends has no clear end to probe from: probe its neighbour.'
               : ''
           } Sit the base beside the kettle, not on it. Lid on, and check the grate in 10 minutes: ${
             c.wide

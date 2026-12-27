@@ -1,7 +1,8 @@
 import type { JSX } from 'react';
 import clsx from 'clsx';
 import type { HamDiagramSpec } from '@/lib/guide/hamdiagram';
-import { line, Panel, Tag, thin, TYPE } from './DiagramParts';
+import { Panel, Tag } from './DiagramParts';
+import { line, thin, TYPE } from './diagramStyle';
 import {
   above,
   band,

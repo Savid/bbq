@@ -1,6 +1,7 @@
 import type { JSX } from 'react';
 import type { RibsDiagramSpec } from '@/lib/guide/ribsdiagram';
-import { line, Panel, Tag, thin } from './DiagramParts';
+import { Panel, Tag } from './DiagramParts';
+import { line, thin } from './diagramStyle';
 
 /*
  * The short ribs' hands-on steps, drawn like the ham's: big panels to follow
@@ -22,22 +23,12 @@ function Bead({ x, y, r = 8, hot = false }: { x: number; y: number; r?: number; 
   );
 }
 
-/** A foil sleeve over a box, with a doubled edge and a few creases. */
-function Sleeve({ x, y, w, h }: { x: number; y: number; w: number; h: number }): JSX.Element {
-  const creases = [0.28, 0.55, 0.8].map(f => x + w * f);
+/** A foil tray side on: the doubled strip under an end, its edges turned up the sides, the top left bare. */
+function Tray({ x, y, w, h }: { x: number; y: number; w: number; h: number }): JSX.Element {
   return (
     <g>
-      <rect x={x} y={y} width={w} height={h} rx={4} {...line} className="fill-art-foil stroke-art-ink" />
-      <path d={`M${x + 4} ${y}V${y + h}`} {...thin} className="stroke-art-cut" opacity={0.5} />
-      {creases.map(cx => (
-        <path
-          key={cx}
-          d={`M${cx} ${y + 3}l3 ${h * 0.3}-3 ${h * 0.35}3 ${h * 0.3}`}
-          {...thin}
-          opacity={0.45}
-          className="fill-none stroke-art-cut"
-        />
-      ))}
+      <rect x={x} y={y} width={w} height={h} rx={3} {...line} className="fill-art-foil stroke-art-ink" />
+      <path d={`M${x + 3} ${y + 3}H${x + w - 3}`} {...thin} className="stroke-art-cut" opacity={0.5} />
     </g>
   );
 }
@@ -158,12 +149,13 @@ const RIB_X = [67, 127, 187, 247];
 
 function FoilAbove(): JSX.Element {
   return (
-    <Panel title="From above: foil only the end over the beads" height={262}>
+    <Panel title="From above: a foil tray under the end by the beads" height={262}>
       <rect x={40} y={30} width={280} height={110} rx={8} {...line} className="fill-art-water stroke-art-ink" />
       <SnakeArc cy={-300} r0={478} rows={3} x0={14} x1={348} />
       {RIB_X.map(x => (
         <g key={x}>
           <rect x={x + 16} y={36} width={14} height={18} rx={7} {...thin} className="fill-art-bone stroke-art-cut" />
+          <rect x={x - 5} y={140} width={56} height={60} rx={4} {...line} className="fill-art-foil stroke-art-ink" />
           <rect
             x={x}
             y={48}
@@ -173,14 +165,13 @@ function FoilAbove(): JSX.Element {
             {...line}
             className="fill-doneness-medium-rare stroke-art-ink"
           />
-          <Sleeve x={x - 3} y={146} w={52} h={52} />
         </g>
       ))}
       <Tag x={8} y={22} to={[150, 92]} tone="dont">
         No foil over the water
       </Tag>
-      <Tag x={60} y={254} to={[220, 176]} tone="do">
-        Foil the end over the beads
+      <Tag x={60} y={254} to={[296, 176]} tone="do">
+        Foil under the end, rim showing
       </Tag>
     </Panel>
   );
@@ -188,7 +179,7 @@ function FoilAbove(): JSX.Element {
 
 function FoilSide(): JSX.Element {
   return (
-    <Panel title="Side on: a doubled strip, under and over" height={226}>
+    <Panel title="Side on: a doubled strip under, edges up" height={226}>
       <Grate y={150} />
       {[236, 255, 274, 293, 312, 331, 350].map(x => (
         <Bead key={x} x={x} y={176} />
@@ -198,16 +189,15 @@ function FoilSide(): JSX.Element {
       ))}
       <path d="M226 58V204" {...thin} strokeDasharray="4 4" className="stroke-art-ink" />
       <RibSide x={56} y={150} len={246} />
-      <Sleeve x={212} y={102} w={96} h={54} />
-      <path d="M212 84H308M212 78v12M308 78v12" {...thin} className="stroke-foreground" />
-      <text x={260} y={72} textAnchor="middle" fontSize={13} className="fill-muted font-mono">
-        a hand wide
-      </text>
+      <Tray x={206} y={124} w={104} h={30} />
       <Tag x={8} y={26} to={[226, 64]}>
         The beads stop here
       </Tag>
-      <Tag x={8} y={216} to={[262, 156]} tone="do">
-        Under the end too, on the grate
+      <Tag x={352} y={60} to={[270, 112]} align="end">
+        Top left bare
+      </Tag>
+      <Tag x={8} y={216} to={[262, 152]} tone="do">
+        Under the end, edges turned up
       </Tag>
     </Panel>
   );
@@ -215,12 +205,12 @@ function FoilSide(): JSX.Element {
 
 function FoilPaper(): JSX.Element {
   return (
-    <Panel title="At the wrap: paper first, then the foil back on" height={132}>
+    <Panel title="At the wrap: paper first, then back on its tray" height={132}>
       <Grate y={78} />
       <RibSide x={56} y={78} len={246} paper />
-      <Sleeve x={212} y={28} w={98} h={54} />
+      <Tray x={206} y={54} w={110} h={28} />
       <Tag x={8} y={122} to={[262, 82]} tone="do">
-        Same end, over the paper
+        Same end, back on its tray
       </Tag>
     </Panel>
   );
@@ -245,20 +235,16 @@ function SnakeSide({ x, y }: { x: number; y: number }): JSX.Element {
 
 function ProbeSide({ foil }: { foil: boolean }): JSX.Element {
   return (
-    <Panel title="In from the bare end, past the line" height={222}>
+    <Panel title="In from the end away from the beads" height={222}>
       <Grate y={150} />
       <SnakeSide x={foil ? 236 : 316} y={150} />
       <RibSide x={56} y={150} len={246} />
-      {foil && <Sleeve x={212} y={102} w={96} h={54} />}
+      {foil && <Tray x={206} y={124} w={104} h={30} />}
       <Wireless x={178} y={124} len={128} />
       <Tag x={8} y={26} to={[64, 121]}>
         Engraved line inside the meat
       </Tag>
-      {foil && (
-        <Tag x={352} y={54} to={[300, 104]} align="end">
-          Not through the foil
-        </Tag>
-      )}
+
       <Tag x={176} y={84} to={[176, 124]} align="middle">
         Tip in the middle, off the bone
       </Tag>
@@ -284,13 +270,13 @@ function KettleTop({
   foil: boolean;
 }): JSX.Element {
   const beads: JSX.Element[] = [];
-  [r - 12, r - 27, r - 42].forEach((rr, row) => {
+  for (const rr of [r - 12, r - 27, r - 42]) {
     const n = Math.round((((270 * Math.PI) / 180) * rr) / 15);
     for (let i = 0; i <= n; i++) {
       const a = ((-45 + (270 * i) / n) * Math.PI) / 180;
-      beads.push(<Bead key={`${row}-${i}`} x={cx + rr * Math.cos(a)} y={cy + rr * Math.sin(a)} r={7} hot={i < 3} />);
+      beads.push(<Bead key={`${rr}-${i}`} x={cx + rr * Math.cos(a)} y={cy + rr * Math.sin(a)} r={7} hot={i < 3} />);
     }
-  });
+  }
   // Single ribs side by side, or one rack across the same space; a probe in each rib, or in the rack's middle.
   const pieces: [number, number][] = single ? [-30, -10, 10, 30].map(dx => [dx, 16]) : [[0, 78]];
   return (
@@ -300,6 +286,17 @@ function KettleTop({
       <rect x={cx - 48} y={cy - 40} width={96} height={80} rx={6} {...thin} className="fill-art-water stroke-art-ink" />
       {pieces.map(([dx, w]) => (
         <g key={dx}>
+          {foil && (
+            <rect
+              x={cx + dx - w / 2 - 3}
+              y={cy + 38}
+              width={w + 6}
+              height={27}
+              rx={3}
+              {...thin}
+              className="fill-art-foil stroke-art-ink"
+            />
+          )}
           <rect
             x={cx + dx - w / 2}
             y={cy - 36}
@@ -309,17 +306,6 @@ function KettleTop({
             {...thin}
             className="fill-doneness-medium-rare stroke-art-ink"
           />
-          {foil && (
-            <rect
-              x={cx + dx - w / 2 - 2}
-              y={cy + 40}
-              width={w + 4}
-              height={24}
-              rx={3}
-              {...thin}
-              className="fill-art-foil stroke-art-ink"
-            />
-          )}
           <g transform={`translate(${cx + dx} ${cy + 8}) rotate(90) scale(.8)`}>
             <Wireless x={0} y={0} len={64} />
           </g>
@@ -353,9 +339,9 @@ function ProbeAbove({ single, foil }: { single: boolean; foil: boolean }): JSX.E
 }
 
 const LABEL_FOIL =
-  'Wrap a doubled strip of foil, about a hand wide, round the end of each rib that sits over the snake: over the top, round the end and underneath, stopping where the beads stop. The rest of the rib stays bare.';
+  'Sit the end of each rib that lies over or beside the snake on a doubled strip of foil, about a hand wide, with its edges turned up the sides like a small tray, running in past where the beads stop. The top stays bare for the smoke, and so do ends over the water or the gap.';
 const LABEL_PROBE =
-  'Push a wireless probe in from the rib’s bare end until its engraved line is inside the meat, tip in the middle, off the bone, with its handle pointing away from the beads. The base sits beside the kettle, not on it.';
+  'Push a wireless probe in from the rib’s end away from the beads until its engraved line is inside the meat, tip in the middle, off the bone, with its handle over the water or the gap, never over the beads. The base sits beside the kettle, not on it.';
 
 /** The picture for one of the short ribs' hands-on steps. */
 export function RibsDiagram({ spec }: { spec: RibsDiagramSpec }): JSX.Element {

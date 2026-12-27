@@ -1,7 +1,6 @@
 import type { JSX, ReactNode } from 'react';
 import clsx from 'clsx';
 import {
-  bareEnd,
   snakeLook,
   snakeRings,
   snakeSweep,
@@ -278,6 +277,8 @@ function RibPieces({ ribs, wrapped }: { ribs: KettleState['ribs']; wrapped: bool
             key={`${p.x.toFixed(1)},${p.y.toFixed(1)}`}
             transform={`translate(${(C + p.x).toFixed(1)} ${(C + p.y).toFixed(1)}) rotate(${p.angle.toFixed(1)})`}
           >
+            {p.foil && p.foil.lo > 0 && <FoilEnd from={-p.l / 2} to={-p.l / 2 + p.foil.lo} w={p.w} />}
+            {p.foil && p.foil.hi > 0 && <FoilEnd from={p.l / 2 - p.foil.hi} to={p.l / 2} w={p.w} />}
             {Array.from({ length: p.bones }, (_, j) => (
               <rect
                 key={j}
@@ -311,8 +312,6 @@ function RibPieces({ ribs, wrapped }: { ribs: KettleState['ribs']; wrapped: bool
                 className={FOOD}
               />
             )}
-            {p.foil && p.foil.lo > 0 && <FoilEnd from={-p.l / 2} to={-p.l / 2 + p.foil.lo} w={p.w} />}
-            {p.foil && p.foil.hi > 0 && <FoilEnd from={p.l / 2 - p.foil.hi} to={p.l / 2} w={p.w} />}
             {p.probe && <ProbeIn p={p} wrapped={wrapped} />}
           </g>
         );
@@ -328,8 +327,9 @@ function RibPieces({ ribs, wrapped }: { ribs: KettleState['ribs']; wrapped: bool
  */
 function ProbeIn({ p, wrapped }: { p: Piece; wrapped: boolean }): JSX.Element {
   const cm = TOP_UNITS_PER_CM;
-  const s = bareEnd(p);
-  const v = p.bones > 1 ? -p.w / 2 + p.w / p.bones : -p.w * 0.2;
+  const s = p.entry ?? 1;
+  // Beside the bone, to the side that keeps it clear of a probe coming the other way in the next row.
+  const v = p.bones > 1 ? -p.w / 2 + p.w / p.bones : -s * p.w * 0.22;
   const end = p.l / 2;
   const handle = s * (end + 0.5 * cm);
   return (
@@ -360,32 +360,24 @@ function ProbeIn({ p, wrapped }: { p: Piece; wrapped: boolean }): JSX.Element {
   );
 }
 
-/** Foil wrapped round one end of a rib, from above: a crinkled sleeve a little wider than the meat. */
+/**
+ * The foil tray under one end of a rib, from above: drawn before the meat, so
+ * only its turned-up rim shows round the end and along the sides.
+ */
 function FoilEnd({ from, to, w }: { from: number; to: number; w: number }): JSX.Element {
-  const pad = 2.5;
+  const pad = 3.5;
   const x0 = from - (from < 0 ? pad : 0);
   const x1 = to + (to > 0 ? pad : 0);
-  const creases = [0.3, 0.62].map(f => x0 + (x1 - x0) * f);
   return (
-    <g>
-      <rect
-        x={x0}
-        y={-w / 2 - pad}
-        width={x1 - x0}
-        height={w + 2 * pad}
-        rx="2"
-        strokeWidth={THIN}
-        className="fill-art-foil stroke-art-ink"
-      />
-      {creases.map(x => (
-        <path
-          key={x}
-          d={`M${x.toFixed(1)} ${-w / 2}l2 ${w * 0.3}-2 ${w * 0.35}2 ${w * 0.35}`}
-          strokeWidth={0.8}
-          className="fill-none stroke-art-ink-soft"
-        />
-      ))}
-    </g>
+    <rect
+      x={x0.toFixed(1)}
+      y={(-w / 2 - pad).toFixed(1)}
+      width={(x1 - x0).toFixed(1)}
+      height={(w + 2 * pad).toFixed(1)}
+      rx="2"
+      strokeWidth={THIN}
+      className="fill-art-foil stroke-art-ink"
+    />
   );
 }
 

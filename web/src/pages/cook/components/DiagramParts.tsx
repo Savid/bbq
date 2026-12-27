@@ -1,18 +1,15 @@
 import type { JSX, ReactNode } from 'react';
 import type { Point } from './hamSolid';
+import { thin, TYPE } from './diagramStyle';
 
 /*
  * The pieces every step diagram shares: a panel 360 units wide, close to a
- * phone's own pixels, so 15-unit type stays readable there; its line weights;
+ * phone's own pixels, so 15-unit type stays readable there;
  * and a label with a leader to what it names.
  */
 
-export const TYPE = 15;
-export const line = { strokeWidth: 1.8, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
-export const thin = { ...line, strokeWidth: 1.1 } as const;
-
-export /** A label, with a line to the thing it names: `do` and `dont` (start-aligned) carry a tick or a cross as well as a colour. */
-function Tag({
+/** A label, with a line to the thing it names: `do` and `dont` (start-aligned) carry a tick or a cross as well as a colour. */
+export function Tag({
   x,
   y,
   to,
