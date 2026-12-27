@@ -487,6 +487,19 @@ function ribsOnText(c: RibsChoice, spread: Layout): string {
   return how + fit;
 }
 
+/**
+ * Wrapping in paper with the probe left in, as Reynolds and MeatLogic fold
+ * it: near edge over, sides in, roll, seam down. Inkbird say the probe should
+ * pass through the paper, not sit under it, so the handle stays outside.
+ */
+function wrapHow(single: boolean): string {
+  return `${
+    single
+      ? 'One rib at a time, on a sheet about 45 cm square: bone side down near the edge closest to you'
+      : 'A sheet about 90 cm long, or two overlapped: the rack bone side down near the edge closest to you'
+  }, the probe handle pointing off one side. Fold the near edge over the top and pull it snug, fold in the side without the probe, then roll it away from you and tuck the end of the paper underneath. Pinch the paper round the probe where it comes out, so the handle stays outside: paper over the handle weakens the signal. Back on the grate seam side down, handle away from the beads. Probe in the way? Pull it out, wrap, and push it back through the paper into the same hole.`;
+}
+
 /** The ribs laid out inside this snake, and whether they fit. */
 function ribsLayoutOf(c: RibsChoice, fuel: Fuel): Layout {
   return ribLayout(
@@ -765,8 +778,9 @@ const shortRibs: CookDef = {
             title: t.wrap > t.topUp ? 'Wait for the bark, then wrap' : 'Wrap at the stall',
             text: `Somewhere around 68–75 °C the inside stops climbing for a while: that’s the stall. Once the bark is dark and set (about 74 °C, usually around ${hoursWords(t.wrap)} in), spritz any dry ends, then wrap ${them} tight in ${paper} and put ${c.single ? 'them' : 'it'} back bone side down, probe still in${
               spread.fit === 'foil' ? ', the same ends back on their foil trays' : ''
-            }. Set means the rub stays put when you run a finger across it.`,
+            }. Set means the rub stays put when you run a finger across it. ${wrapHow(c.single)}`,
             change: { wrapped: true, burn: burnAt(t.wrap) },
+            diagram: { kind: 'ribWrap', single: c.single },
             ...(t.wrap > t.topUp ? { timer: { minutes: t.wrap - t.topUp, label: 'Check the bark' } } : {}),
             minutes: t.from - t.topUp,
             grill,

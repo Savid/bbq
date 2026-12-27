@@ -1095,4 +1095,16 @@ export const SOURCES: readonly { name: string; href: string }[] = [
     name: 'Love Food Hate Waste NSW: freezing ham',
     href: 'https://www.lovefoodhatewaste.nsw.gov.au/at-home/top-storage-tips-christmas',
   },
+  {
+    name: 'Reynolds: wrapping in butcher paper',
+    href: 'https://www.reynoldsbrands.com/tips-and-how-tos/master-art-smoking-meats-butcher-paper',
+  },
+  {
+    name: 'MeatLogic: paper wrap and reinserting a probe',
+    href: 'https://meatlogic.co/articles/butcher-paper-vs-foil-vs-foil-boat-brisket',
+  },
+  {
+    name: 'Inkbird: probe through butcher paper',
+    href: 'https://www.facebook.com/groups/549732602208435/posts/2187675408414138',
+  },
 ];

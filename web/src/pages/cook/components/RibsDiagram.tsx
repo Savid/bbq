@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import type { RibsDiagramSpec } from '@/lib/guide/ribsdiagram';
 import { BAND_MARKS, bandHandleX, NUDGED } from '@/components/Graphics/KettleStage/geometry';
 import { OneTouchBand } from '@/components/Graphics/KettleStage/band';
@@ -468,12 +468,214 @@ const LABEL_FOIL =
 const LABEL_PROBE =
   'Push a wireless probe in from the rib’s end away from the beads until its engraved line is inside the meat, tip in the middle, off the bone, with its handle over the water or the gap, never over the beads. The base sits beside the kettle, not on it.';
 
+/* ---------- Wrap ---------- */
+
+/** The paper in a wrap sketch, and the rib or rack on it near the edge closest to you. */
+const SHEET = { x: 14, y: 22, w: 112, h: 100 } as const;
+const piece = (single: boolean): { x: number; y: number; w: number; h: number } =>
+  single ? { x: 40, y: 94, w: 56, h: 22 } : { x: 34, y: 74, w: 68, h: 42 };
+
+/** A probe's end out of the meat along +x from (x, y): bare metal, then the dark handle. */
+function ProbeOut({ x, y }: { x: number; y: number }): JSX.Element {
+  return (
+    <g>
+      <rect x={x} y={y - 2} width={18} height={4} {...thin} className="fill-art-foil stroke-art-cut" />
+      <rect x={x + 18} y={y - 5.5} width={26} height={11} rx={5} {...line} className="fill-art-ink stroke-art-ink" />
+    </g>
+  );
+}
+
+/** The meat from above: one rib, or a rack with its bones showing as seams. */
+function MeatTop({ single }: { single: boolean }): JSX.Element {
+  const m = piece(single);
+  return (
+    <g>
+      <rect
+        x={m.x}
+        y={m.y}
+        width={m.w}
+        height={m.h}
+        rx={6}
+        {...line}
+        className="fill-doneness-medium-rare stroke-art-ink"
+      />
+      {!single &&
+        [1, 2, 3].map(i => (
+          <path
+            key={i}
+            d={`M${m.x + 4} ${m.y + (m.h * i) / 4}H${m.x + m.w - 4}`}
+            {...thin}
+            strokeDasharray="3 3"
+            className="stroke-art-cut"
+          />
+        ))}
+    </g>
+  );
+}
+
+const Sheet = (): JSX.Element => (
+  <rect x={SHEET.x} y={SHEET.y} width={SHEET.w} height={SHEET.h} {...thin} className="fill-art-food stroke-art-ink" />
+);
+
+/** One numbered sketch in the wrap grid, with its caption in two lines under it. */
+function WrapCell({
+  n,
+  x,
+  y,
+  lines,
+  children,
+}: {
+  n: number;
+  x: number;
+  y: number;
+  lines: [string, string];
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      {children}
+      <circle cx={10} cy={10} r={10} className="fill-foreground" />
+      <text x={10} y={14.5} textAnchor="middle" fontSize={13} className="fill-surface font-sans font-semibold">
+        {n}
+      </text>
+      {lines.map((t, i) => (
+        <text key={t} x={4} y={148 + i * 17} fontSize={14} className="fill-foreground font-sans font-semibold">
+          {t}
+        </text>
+      ))}
+    </g>
+  );
+}
+
+function WrapSteps({ single }: { single: boolean }): JSX.Element {
+  const m = piece(single);
+  const py = m.y + m.h / 2;
+  const flapY = m.y - 14;
+  return (
+    <Panel title={single ? 'Wrapping a rib with its probe in' : 'Wrapping the rack with its probe in'} height={366}>
+      <WrapCell n={1} x={4} y={4} lines={['Bone side down, near', 'edge; handle off the side']}>
+        <Sheet />
+        <MeatTop single={single} />
+        <ProbeOut x={m.x + m.w} y={py} />
+      </WrapCell>
+      <WrapCell n={2} x={182} y={4} lines={['Near edge over the top,', 'pulled snug']}>
+        <Sheet />
+        <MeatTop single={single} />
+        <rect
+          x={SHEET.x}
+          y={flapY}
+          width={SHEET.w}
+          height={SHEET.y + SHEET.h - flapY}
+          {...line}
+          className="fill-art-food stroke-art-ink"
+        />
+        <rect
+          x={m.x}
+          y={m.y}
+          width={m.w}
+          height={m.h}
+          rx={6}
+          {...thin}
+          strokeDasharray="4 3"
+          className="fill-none stroke-art-ink-soft"
+        />
+        <path d={`M${SHEET.x + 4} ${flapY + 3}H${SHEET.x + SHEET.w - 4}`} {...thin} className="stroke-art-ink-soft" />
+        <path
+          d={`M8 ${SHEET.y + SHEET.h}c-8-10-8-30 0-${SHEET.y + SHEET.h - flapY - 6}`}
+          {...line}
+          className="fill-none stroke-foreground"
+        />
+        <path d={`M8 ${flapY + 6}l-5 6h10z`} className="fill-foreground" />
+        <ProbeOut x={m.x + m.w} y={py} />
+      </WrapCell>
+      <WrapCell n={3} x={4} y={186} lines={['Fold in the other side,', 'roll it away from you']}>
+        <Sheet />
+        <rect
+          x={SHEET.x}
+          y={flapY}
+          width={SHEET.w}
+          height={SHEET.y + SHEET.h - flapY}
+          {...line}
+          className="fill-art-food stroke-art-ink"
+        />
+        <path
+          d={`M${SHEET.x} ${SHEET.y}H${m.x - 4}V${SHEET.y + SHEET.h}H${SHEET.x}z`}
+          {...line}
+          className="fill-art-fill-strong stroke-art-ink"
+        />
+        <path d={`M${SHEET.x + 4} ${flapY + 3}H${SHEET.x + SHEET.w - 4}`} {...thin} className="stroke-art-ink-soft" />
+        <path d={`M${m.x + m.w / 2} ${flapY - 8}V${SHEET.y + 6}`} {...line} className="stroke-foreground" />
+        <path d={`M${m.x + m.w / 2} ${SHEET.y}l-6 8h12z`} className="fill-foreground" />
+        <ProbeOut x={m.x + m.w} y={py} />
+      </WrapCell>
+      <WrapCell n={4} x={182} y={186} lines={['Pinch round the probe,', 'handle outside']}>
+        <rect
+          x={m.x - 6}
+          y={m.y - 30}
+          width={m.w + 12}
+          height={m.h + 16}
+          rx={6}
+          {...line}
+          className="fill-art-food stroke-art-ink"
+        />
+        {[0.33, 0.66].map(f => (
+          <path
+            key={f}
+            d={`M${m.x} ${m.y - 30 + (m.h + 16) * f}H${m.x + m.w}`}
+            {...thin}
+            className="stroke-art-ink-soft"
+          />
+        ))}
+        <path
+          d={`M${m.x + m.w + 6} ${m.y - 26}L${m.x + m.w + 18} ${py - 30 + 8 - 4}V${py - 30 + 8 + 4}L${m.x + m.w + 6} ${m.y - 30 + m.h + 12}`}
+          {...line}
+          className="fill-art-food stroke-art-ink"
+        />
+        <ProbeOut x={m.x + m.w + 18} y={py - 22} />
+      </WrapCell>
+    </Panel>
+  );
+}
+
+function WrapBack({ single }: { single: boolean }): JSX.Element {
+  const h = single ? 40 : 52;
+  return (
+    <Panel title="5. Back on the grate, seam underneath" height={176}>
+      <Grate y={120} />
+      <SnakeSide x={262} y={120} />
+      <rect x={110} y={120 - h} width={140} height={h} rx={8} {...line} className="fill-art-food stroke-art-ink" />
+      <path d={`M120 ${120 - h * 0.4}H240`} {...thin} className="stroke-art-ink-soft" />
+      <path d="M150 117H210" strokeWidth={2.4} strokeDasharray="5 3" className="stroke-art-ink" />
+      <g transform={`translate(110 ${120 - h / 2}) scale(-1 1)`}>
+        <ProbeOut x={0} y={0} />
+      </g>
+      <Tag x={8} y={26} to={[79, 120 - h / 2]} tone="do">
+        Handle away from the beads
+      </Tag>
+      <Tag x={8} y={166} to={[180, 119]}>
+        Seam underneath, bone down
+      </Tag>
+    </Panel>
+  );
+}
+
+const LABEL_WRAP =
+  'Wrapping in butcher paper with the probe left in: 1, the meat bone side down near the edge of the paper closest to you, the probe handle pointing off the side; 2, the near edge folded over the top and pulled snug; 3, the side without the probe folded in, then rolled away from you; 4, the paper pinched round the probe so the handle stays outside; 5, back on the grate seam side down, the handle away from the beads.';
+
 /** The picture for one of the short ribs' hands-on steps. */
 export function RibsDiagram({ spec }: { spec: RibsDiagramSpec }): JSX.Element {
   return (
     <div
       role="img"
-      aria-label={spec.kind === 'ribFoil' ? LABEL_FOIL : spec.kind === 'ribProbe' ? LABEL_PROBE : LABEL_VENTS}
+      aria-label={
+        spec.kind === 'ribFoil'
+          ? LABEL_FOIL
+          : spec.kind === 'ribProbe'
+            ? LABEL_PROBE
+            : spec.kind === 'ribVents'
+              ? LABEL_VENTS
+              : LABEL_WRAP
+      }
       className="overflow-hidden rounded-lg border border-border bg-surface pb-2"
     >
       {spec.kind === 'ribFoil' && (
@@ -493,6 +695,12 @@ export function RibsDiagram({ spec }: { spec: RibsDiagramSpec }): JSX.Element {
         <>
           <BandPanel />
           <InsidePanel lid={spec.lid} />
+        </>
+      )}
+      {spec.kind === 'ribWrap' && (
+        <>
+          <WrapSteps single={spec.single} />
+          <WrapBack single={spec.single} />
         </>
       )}
     </div>

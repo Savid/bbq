@@ -159,6 +159,7 @@ describe('cooks', () => {
       { kind: 'ribVents', lid: 'half' },
       { kind: 'ribFoil', paper: true },
       { kind: 'ribProbe', single: true, foil: true },
+      { kind: 'ribWrap', single: true },
     ]);
     // Four go on in two rows, one over the pan and one out in the snake's gap, clear of the beads: no foil.
     const four = cookFor('short-ribs', { rack: 'chuck', cut: 'single', count: '4', heat: 'hot' }, 'competition');
@@ -168,6 +169,7 @@ describe('cooks', () => {
     expect(four.steps.flatMap(st => st.diagram ?? [])).toEqual([
       { kind: 'ribVents', lid: 'open' },
       { kind: 'ribProbe', single: true, foil: false },
+      { kind: 'ribWrap', single: true },
     ]);
     expect(cookStates(four)[fourOn + 1]?.ribs.every(p => p.probe && !p.foil && p.entry)).toBe(true);
   });
