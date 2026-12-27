@@ -3,7 +3,7 @@ export interface KettleState {
   lid: 'on' | 'off';
   /** Where the lid vent sits: over the left, centre or right of the grate. */
   vent: 'l' | 'c' | 'r';
-  /** The bottom vents, set with the One-Touch handle. */
+  /** The bottom vents, set with the One-Touch handle: `smoke` is nudged from open towards the smoke mark. */
   vents: 'open' | 'smoke' | 'closed';
   /** The lid vent. */
   lv: 'open' | 'half' | 'closed';

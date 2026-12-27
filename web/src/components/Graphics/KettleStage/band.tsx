@@ -9,20 +9,23 @@ const MARKS = BAND_MARKS;
  * 64 tall, as cut on the real one: a row of air holes, the One-Touch slot,
  * then its marks left to right. Weber's: a solid oval, shut; wavy lines,
  * smoke; a grate with air through it, open; then an arrow to the bucket, to
- * sweep the ash out. The handle's two legs come down out of the slot just
- * right of the mark it's set to.
+ * sweep the ash out. The handle hangs below the band, pointing up at the
+ * setting, so it never covers a mark.
  */
 
+/** The handle under the band: a pointer up at its setting, and the loop you push hanging below. */
 function Handle({ x, ghost = false }: { x: number; ghost?: boolean }): JSX.Element {
   return (
-    <path
-      d={`M${x - 6} 34V56a6 6 0 0 0 12 0V34`}
-      fill="none"
-      strokeWidth={2}
-      opacity={ghost ? 0.35 : 1}
-      strokeDasharray={ghost ? '3 2' : undefined}
-      className="stroke-art-ink"
-    />
+    <g opacity={ghost ? 0.4 : 1}>
+      <path d={`M${x} 57l-3.5 6h7z`} className="fill-art-ink" />
+      <path
+        d={`M${x - 5} 66V82a5 5 0 0 0 10 0V66`}
+        fill="none"
+        strokeWidth={2}
+        strokeDasharray={ghost ? '3 2' : undefined}
+        className="stroke-art-ink"
+      />
+    </g>
   );
 }
 
@@ -66,8 +69,8 @@ export function OneTouchBand({ vents, from }: { vents: number; from?: number }):
           strokeWidth={1.1}
           className="stroke-art-ink"
         />
-        <path d={`M100 ${y}H140`} strokeWidth={1.6} className="stroke-art-ink" />
-        <path d={`M98 ${y}l5-3v6zM142 ${y}l-5-3v6z`} />
+        <path d={`M104 ${y}H138`} strokeWidth={1.6} className="stroke-art-ink" />
+        <path d={`M102 ${y}l5-3v6zM140 ${y}l-5-3v6z`} />
         <path d={`M147 ${y - 5}h10l-1.5 10h-7z`} />
         <path d={`M149 ${y - 7}h6`} strokeWidth={1.4} className="stroke-art-ink" />
       </g>

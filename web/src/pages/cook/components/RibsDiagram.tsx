@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import type { RibsDiagramSpec } from '@/lib/guide/ribsdiagram';
-import { BAND_MARKS, bandHandleX } from '@/components/Graphics/KettleStage/geometry';
+import { BAND_MARKS, bandHandleX, NUDGED } from '@/components/Graphics/KettleStage/geometry';
 import { OneTouchBand } from '@/components/Graphics/KettleStage/band';
 import { Panel, Tag } from './DiagramParts';
 import type { Point } from './hamSolid';
@@ -345,22 +345,17 @@ function ProbeAbove({ single, foil }: { single: boolean; foil: boolean }): JSX.E
 
 /** Scale of the band in the vents panel, and where its top left sits. */
 const BAND_K = 1.95;
-const BAND_AT: Point = [16, 50];
+const BAND_AT: Point = [16, 64];
 const onBand = (x: number): number => BAND_AT[0] + BAND_K * x;
-const NUDGE = 0.45;
 
 function BandPanel(): JSX.Element {
-  const [from, to] = [onBand(bandHandleX(0)), onBand(bandHandleX(NUDGE))];
+  const [from, to] = [onBand(bandHandleX(0)), onBand(bandHandleX(NUDGED))];
+  const below = BAND_AT[1] + 96 * BAND_K;
   return (
-    <Panel title="The bottom vents: open, then a nudge towards smoke" height={242}>
+    <Panel title="The bottom vents: open, then a nudge towards smoke" height={320}>
       <Tag x={8} y={24} tone="do">
-        Start at open, then a little left
+        Start at open, then half way to smoke
       </Tag>
-      <path d={`M${from + 6} 40H${to - 4}`} {...line} className="stroke-foreground" />
-      <path d={`M${to - 6} 40l7-4.5v9z`} className="fill-foreground" />
-      <g transform={`translate(${BAND_AT[0]} ${BAND_AT[1]}) scale(${BAND_K})`}>
-        <OneTouchBand vents={NUDGE} from={0} />
-      </g>
       {(
         [
           ['shut', BAND_MARKS.shut],
@@ -369,11 +364,19 @@ function BandPanel(): JSX.Element {
           ['sweep ash', BAND_MARKS.clean],
         ] as const
       ).map(([word, x]) => (
-        <Tag key={word} x={onBand(x)} y={200} align="middle">
+        <Tag key={word} x={onBand(x)} y={56} align="middle">
           {word}
         </Tag>
       ))}
-      <Tag x={8} y={232} tone="dont">
+      <g transform={`translate(${BAND_AT[0]} ${BAND_AT[1]}) scale(${BAND_K})`}>
+        <OneTouchBand vents={NUDGED} from={0} />
+      </g>
+      <path d={`M${from} ${below}H${to + 6}`} {...line} className="stroke-foreground" />
+      <path d={`M${to} ${below}l7-4.5v9z`} className="fill-foreground" />
+      <text x={180} y={below + 26} textAnchor="middle" fontSize={13} className="fill-muted font-mono">
+        faint: at open · solid: nudged
+      </text>
+      <Tag x={8} y={310} tone="dont">
         Past smoke is shut: the fire goes out
       </Tag>
     </Panel>
@@ -439,7 +442,7 @@ function InsidePanel({ lid }: { lid: 'open' | 'half' }): JSX.Element {
   return (
     <Panel title="What that does inside, and the lid vent" height={176}>
       <Blades cx={62} cy={70} turn={0} />
-      <Blades cx={180} cy={70} turn={NUDGE * 40} />
+      <Blades cx={180} cy={70} turn={NUDGED * 40} />
       <LidVent cx={298} cy={70} half={lid === 'half'} />
       <Tag x={62} y={142} align="middle">
         Open

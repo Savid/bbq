@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { KettleState } from '@/lib/guide/kettle';
+import { NUDGED } from './geometry';
 
 /**
  * A drawing is a fixed list of layers. Between two steps, a layer whose key
@@ -30,7 +31,7 @@ export interface Cont {
   char: number;
 }
 
-const VENTS = { open: 0, smoke: 1, closed: 2 } as const;
+const VENTS = { open: 0, smoke: NUDGED, closed: 2 } as const;
 const LV = { open: -1, half: 0, closed: 1 } as const;
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const tipOf = (s: KettleState): number => (s.chim === 'pour' ? 1 : 0);
