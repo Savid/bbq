@@ -146,5 +146,32 @@ function search(
       }
     }
   }
-  return best?.layout ?? { pieces: [], fit: 'no', overCm: Infinity };
+  if (!best) return { pieces: [], fit: 'no', overCm: Infinity };
+  return best.layout.fit === 'foil'
+    ? { ...best.layout, pieces: best.layout.pieces.map(p => withFoil(p, rings, s.sweep)) }
+    : best.layout;
+}
+
+/** A hand's width: the least foil worth wrapping round an end. */
+const HAND = cm(8);
+
+/**
+ * Foil on each end that sits over the snake, as Weber shield it: from the end
+ * in past the last of the beads, at least a hand wide, never more than half
+ * the rib. An end clear of the snake stays bare.
+ */
+function withFoil(p: Piece, rings: ReturnType<typeof snakeRings>, sweep: number): Piece {
+  const t = (p.angle * Math.PI) / 180;
+  const at = (u: number, v: number): number =>
+    over(p.x + u * Math.cos(t) - v * Math.sin(t), p.y + u * Math.sin(t) + v * Math.cos(t), rings, sweep);
+  const reach = (sign: 1 | -1): number => {
+    let deepest = -1;
+    for (let k = 0; k <= 20; k++) {
+      const inward = (k / 20) * (p.l / 2);
+      const u = sign * (p.l / 2 - inward);
+      if ([-0.5, 0, 0.5].some(f => at(u, f * p.w) > 0)) deepest = inward;
+    }
+    return deepest < 0 ? 0 : Math.min(p.l / 2, Math.max(HAND, deepest + cm(2)));
+  };
+  return { ...p, foil: { lo: reach(-1), hi: reach(1) } };
 }

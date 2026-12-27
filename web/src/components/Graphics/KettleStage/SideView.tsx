@@ -1,5 +1,5 @@
 import type { JSX, ReactNode } from 'react';
-import { isHot, snakeLook, TOP_UNITS_PER_CM, type Food, type KettleState } from '@/lib/guide/kettle';
+import { bareEnd, isHot, snakeLook, TOP_UNITS_PER_CM, type Food, type KettleState } from '@/lib/guide/kettle';
 import {
   BOWL_PATH,
   BOWL_RX,
@@ -65,6 +65,57 @@ function CobEnd({ x, husk, char }: { x: number; husk: boolean; char: number }): 
 /** Lamb chops lie flat, three in a row side on: cutlets are the smallest, forequarter the biggest. */
 const CHOP_WIDTH: Record<KettleState['chop'], number> = { cutlet: 30, loin: 36, forequarter: 40 };
 
+/** A rib's foiled ends seen side on, as [x, width]: only for ribs lying mostly across the view. */
+function foilBands(p: KettleState['ribs'][number], x0: number, w: number, k: number): [number, number][] {
+  const c = Math.cos((p.angle * Math.PI) / 180);
+  if (!p.foil || Math.abs(c) < 0.3) return [];
+  const band = (len: number, right: boolean): [number, number] | undefined => {
+    if (len <= 0) return undefined;
+    const fw = Math.min(w, len * Math.abs(c) * k + 3);
+    return [right ? x0 + w - fw + 1.5 : x0 - 1.5, fw];
+  };
+  return [band(p.foil.hi, c > 0), band(p.foil.lo, c < 0)].filter((b): b is [number, number] => !!b);
+}
+
+/** A wireless probe's handle out of a rib's bare end, side on, half way up the meat: only for ribs lying mostly across the view. */
+function ProbeHandle({
+  p,
+  x0,
+  w,
+  y,
+}: {
+  p: KettleState['ribs'][number];
+  x0: number;
+  w: number;
+  y: number;
+}): JSX.Element | null {
+  const c = Math.cos((p.angle * Math.PI) / 180);
+  if (!p.probe || Math.abs(c) < 0.3) return null;
+  const right = c * bareEnd(p) > 0;
+  const stub = 0.5 * SIDE_UNITS_PER_CM * Math.abs(c);
+  const long = 2.5 * SIDE_UNITS_PER_CM * Math.abs(c);
+  const from = right ? x0 + w : x0;
+  const at = right ? from + stub : from - stub - long;
+  return (
+    <g>
+      <path
+        d={`M${from.toFixed(1)} ${y}h${(right ? stub : -stub).toFixed(1)}`}
+        strokeWidth={2.2}
+        className="stroke-art-ink-soft"
+      />
+      <rect
+        x={at.toFixed(1)}
+        y={y - 4}
+        width={long.toFixed(1)}
+        height="8"
+        rx="4"
+        strokeWidth={THIN}
+        className="fill-art-ink stroke-art-ink"
+      />
+    </g>
+  );
+}
+
 /**
  * The ribs laid out from above, seen side on: each piece's front-to-back
  * extent, to the side view's scale, with its bones where they point this way.
@@ -104,6 +155,19 @@ function RibsSide({ ribs, wrapped }: { ribs: KettleState['ribs']; wrapped: boole
           strokeWidth={THICK}
           className={wrapped ? 'fill-surface stroke-art-ink' : FOOD}
         />
+        {foilBands(p, x0, w, k).map(([fx, fw]) => (
+          <rect
+            key={fx}
+            x={fx}
+            y={wrapped ? 242 : 245}
+            width={fw}
+            height={wrapped ? 41 : 37}
+            rx="3"
+            strokeWidth={THIN}
+            className="fill-art-foil stroke-art-ink"
+          />
+        ))}
+        <ProbeHandle p={p} x0={x0} w={w} y={wrapped ? 262 : 263} />
       </g>
     );
   });

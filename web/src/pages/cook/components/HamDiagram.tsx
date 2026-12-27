@@ -1,6 +1,7 @@
-import type { JSX, ReactNode } from 'react';
+import type { JSX } from 'react';
 import clsx from 'clsx';
 import type { HamDiagramSpec } from '@/lib/guide/hamdiagram';
+import { line, Panel, Tag, thin, TYPE } from './DiagramParts';
 import {
   above,
   band,
@@ -24,65 +25,11 @@ import {
  * phone's own pixels, so 15-unit type stays readable there.
  */
 
-const TYPE = 15;
-const line = { strokeWidth: 1.8, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
-const thin = { ...line, strokeWidth: 1.1 } as const;
-
 /** Where the hock's foil stops, and where scoring starts and stops, in slices. */
 const HOCK_FOIL = 3.6;
 const SCORED = { from: HOCK_FOIL + 0.5, inset: 0.35 } as const;
 const hasHock = (s: Solid): boolean => s !== CHUMP_HALF;
 const scoredFrom = (s: Solid): number => (hasHock(s) ? SCORED.from : 1.2);
-
-/** A label, with a line to the thing it names: `do` and `dont` (start-aligned) carry a tick or a cross as well as a colour. */
-function Tag({
-  x,
-  y,
-  to,
-  align = 'start',
-  tone,
-  children,
-}: {
-  x: number;
-  y: number;
-  to?: Point;
-  align?: 'start' | 'middle' | 'end';
-  tone?: 'do' | 'dont';
-  children: string;
-}): JSX.Element {
-  const lead = tone ? 22 : 0;
-  const textX = align === 'start' ? x + lead : x;
-  const above = to ? to[1] > y : false;
-  return (
-    <g>
-      {to && (
-        <>
-          <path
-            d={`M${align === 'start' ? textX + 14 : align === 'end' ? x - 14 : x} ${y + (above ? 7 : -13)}L${to[0]} ${to[1]}`}
-            {...thin}
-            className="stroke-foreground"
-          />
-          <circle cx={to[0]} cy={to[1]} r={3} strokeWidth={1.5} className="fill-foreground stroke-surface" />
-        </>
-      )}
-      {tone && (
-        <g transform={`translate(${x + 8} ${y - 5})`}>
-          <circle r={8} className={tone === 'do' ? 'fill-ok' : 'fill-danger'} />
-          <path
-            d={tone === 'do' ? 'M-3.6 .2-1 2.8 3.8-2.6' : 'M-3-3 3 3M3-3-3 3'}
-            strokeWidth={2.2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="fill-none stroke-surface"
-          />
-        </g>
-      )}
-      <text x={textX} y={y} textAnchor={align} fontSize={TYPE} className="fill-foreground font-sans font-semibold">
-        {children}
-      </text>
-    </g>
-  );
-}
 
 /** The sawn end: a rim of fat, thickest on top, round pink meat with its seams and the round leg bone. */
 function CutFace({ s, rind = false }: { s: Solid; rind?: boolean }): JSX.Element {
@@ -175,17 +122,6 @@ function FaceFoil({ s }: { s: Solid }): JSX.Element {
 const Bench = (): JSX.Element => (
   <path d="M12 191H348" {...thin} strokeDasharray="1 5" className="stroke-art-ink-soft" />
 );
-
-function Panel({ title, height, children }: { title: string; height: number; children: ReactNode }): JSX.Element {
-  return (
-    <div className="border-t border-border px-2 pt-2 first:border-t-0">
-      <p className="px-1 text-title font-semibold">{title}</p>
-      <svg viewBox={`0 0 360 ${height}`} aria-hidden="true" className="block w-full">
-        {children}
-      </svg>
-    </div>
-  );
-}
 
 /* ---------- Foil ---------- */
 

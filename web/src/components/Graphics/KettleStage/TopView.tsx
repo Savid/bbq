@@ -1,6 +1,16 @@
 import type { JSX, ReactNode } from 'react';
 import clsx from 'clsx';
-import { snakeLook, snakeRings, snakeSweep, SNAKE_START, type Food, type KettleState } from '@/lib/guide/kettle';
+import {
+  bareEnd,
+  snakeLook,
+  snakeRings,
+  snakeSweep,
+  SNAKE_START,
+  TOP_UNITS_PER_CM,
+  type Food,
+  type KettleState,
+  type Piece,
+} from '@/lib/guide/kettle';
 import { ChickenTop } from './chicken';
 import { EdgeTop } from './edge';
 import { HamTop } from './ham';
@@ -301,9 +311,80 @@ function RibPieces({ ribs, wrapped }: { ribs: KettleState['ribs']; wrapped: bool
                 className={FOOD}
               />
             )}
+            {p.foil && p.foil.lo > 0 && <FoilEnd from={-p.l / 2} to={-p.l / 2 + p.foil.lo} w={p.w} />}
+            {p.foil && p.foil.hi > 0 && <FoilEnd from={p.l / 2 - p.foil.hi} to={p.l / 2} w={p.w} />}
+            {p.probe && <ProbeIn p={p} wrapped={wrapped} />}
           </g>
         );
       })}
+    </g>
+  );
+}
+
+/**
+ * A wireless probe in a rib, from above, in the rib's own frame: in from the
+ * bare end to the middle, beside the bone, its handle out past the end. The
+ * metal inside shows dashed, and hides under the paper once it's wrapped.
+ */
+function ProbeIn({ p, wrapped }: { p: Piece; wrapped: boolean }): JSX.Element {
+  const cm = TOP_UNITS_PER_CM;
+  const s = bareEnd(p);
+  const v = p.bones > 1 ? -p.w / 2 + p.w / p.bones : -p.w * 0.2;
+  const end = p.l / 2;
+  const handle = s * (end + 0.5 * cm);
+  return (
+    <g>
+      {!wrapped && (
+        <path
+          d={`M${(s * 0.8).toFixed(1)} ${v.toFixed(1)}H${(s * end).toFixed(1)}`}
+          strokeWidth={1.6}
+          strokeDasharray="3 2"
+          className="stroke-art-ink"
+        />
+      )}
+      <path
+        d={`M${(s * end).toFixed(1)} ${v.toFixed(1)}H${handle.toFixed(1)}`}
+        strokeWidth={2.2}
+        className="stroke-art-ink-soft"
+      />
+      <rect
+        x={(s > 0 ? handle : handle - 2.5 * cm).toFixed(1)}
+        y={(v - 0.6 * cm).toFixed(1)}
+        width={(2.5 * cm).toFixed(1)}
+        height={(1.2 * cm).toFixed(1)}
+        rx={(0.6 * cm).toFixed(1)}
+        strokeWidth={THIN}
+        className="fill-art-ink stroke-art-ink"
+      />
+    </g>
+  );
+}
+
+/** Foil wrapped round one end of a rib, from above: a crinkled sleeve a little wider than the meat. */
+function FoilEnd({ from, to, w }: { from: number; to: number; w: number }): JSX.Element {
+  const pad = 2.5;
+  const x0 = from - (from < 0 ? pad : 0);
+  const x1 = to + (to > 0 ? pad : 0);
+  const creases = [0.3, 0.62].map(f => x0 + (x1 - x0) * f);
+  return (
+    <g>
+      <rect
+        x={x0}
+        y={-w / 2 - pad}
+        width={x1 - x0}
+        height={w + 2 * pad}
+        rx="2"
+        strokeWidth={THIN}
+        className="fill-art-foil stroke-art-ink"
+      />
+      {creases.map(x => (
+        <path
+          key={x}
+          d={`M${x.toFixed(1)} ${-w / 2}l2 ${w * 0.3}-2 ${w * 0.35}2 ${w * 0.35}`}
+          strokeWidth={0.8}
+          className="fill-none stroke-art-ink-soft"
+        />
+      ))}
     </g>
   );
 }

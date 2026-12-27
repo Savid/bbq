@@ -74,6 +74,19 @@ export interface Piece {
   bone: number;
   /** How many bones: 1 for a single rib, 3 or 4 for a rack. */
   bones: number;
+  /**
+   * How far in from each end along the length it's wrapped in foil, because
+   * that end sits over the snake: `lo` from the −l/2 end, `hi` from the +l/2 end.
+   */
+  foil?: { lo: number; hi: number };
+  /** A wireless probe is in it, from its bare end. */
+  probe?: boolean;
+}
+
+/** The end a probe goes in from, along the length: the end clear of the snake, or the one the bones don't stick out of. */
+export function bareEnd(p: Piece): 1 | -1 {
+  if (p.foil && p.foil.lo !== p.foil.hi) return p.foil.lo < p.foil.hi ? -1 : 1;
+  return p.tip > 0 ? -1 : 1;
 }
 
 /**

@@ -15,6 +15,7 @@ import {
 import { accumulate, BASE, snakeBeads, type KettleState } from './kettle';
 import { hamCook, HAM_QUESTIONS } from './ham';
 import type { HamDiagramSpec } from './hamdiagram';
+import type { RibsDiagramSpec } from './ribsdiagram';
 import { ribLayout, type Layout } from './ribfit';
 import { lambCook, LAMB_QUESTIONS } from './lamb';
 import { porkCook, PORK_QUESTIONS } from './pork';
@@ -38,7 +39,7 @@ export interface Step {
   /** The temperature inside the food to take it off at. */
   target?: string;
   /** A big picture of what your hands do, when the kettle drawing can't show it. */
-  diagram?: HamDiagramSpec;
+  diagram?: HamDiagramSpec | RibsDiagramSpec;
   /** Getting the food ready, away from the kettle: the fire isn't lit for it. */
   prep?: boolean;
 }
@@ -481,7 +482,7 @@ function ribsOnText(c: RibsChoice, spread: Layout): string {
     spread.fit === 'clear'
       ? ' They fit inside the snake, clear of it, as drawn.'
       : spread.fit === 'foil'
-        ? ` The ends nearest the snake sit over it, about ${Math.max(1, spread.overCm)} cm: shield them with foil, as Weber do, and turn the grate at the top-up.`
+        ? ` The ends nearest the snake sit over it, about ${Math.max(1, spread.overCm)} cm: shield them with foil, as Weber do. Fold a strip of foil double, about a hand wide, and wrap it over the top of each of those ends, round the end and underneath, stopping where the beads stop. The rest of the rib stays bare. Turn the grate at the top-up.`
         : ` ${count(c)} won’t fit in one layer inside this snake: fewer, a two-wide snake, or chuck ribs make room. Cook what fits, as drawn, and the rest another day.`;
   return how + fit;
 }
@@ -713,6 +714,8 @@ const shortRibs: CookDef = {
       burn < 0.42 ? 'about a third of the way' : burn < 0.6 ? 'about half way' : 'about two-thirds of the way';
     const sweep = ribsSweep(c, fuel);
     const spread = ribsLayoutOf(c, fuel);
+    // Up to four probes, each in a rib with a bare end to go in from.
+    const probed = spread.pieces.filter(p => !p.foil || p.foil.lo === 0 || p.foil.hi === 0).slice(0, 4);
     const top = snakeTopOf(fuel, c);
     const lit = amountOf(fuel, 'snake');
     const light = snakeLighting(fuel);
@@ -760,7 +763,9 @@ const shortRibs: CookDef = {
       ? [
           {
             title: t.wrap > t.topUp ? 'Wait for the bark, then wrap' : 'Wrap at the stall',
-            text: `Somewhere around 68–75 °C the inside stops climbing for a while: that’s the stall. Once the bark is dark and set (about 74 °C, usually around ${hoursWords(t.wrap)} in), spritz any dry ends, then wrap ${them} tight in ${paper} and put ${c.single ? 'them' : 'it'} back bone side down, probe still in. Set means the rub stays put when you run a finger across it.`,
+            text: `Somewhere around 68–75 °C the inside stops climbing for a while: that’s the stall. Once the bark is dark and set (about 74 °C, usually around ${hoursWords(t.wrap)} in), spritz any dry ends, then wrap ${them} tight in ${paper} and put ${c.single ? 'them' : 'it'} back bone side down, probe still in${
+              spread.fit === 'foil' ? ', and the foil back over the same ends' : ''
+            }. Set means the rub stays put when you run a finger across it.`,
             change: { wrapped: true, burn: burnAt(t.wrap) },
             ...(t.wrap > t.topUp ? { timer: { minutes: t.wrap - t.topUp, label: 'Check the bark' } } : {}),
             minutes: t.from - t.topUp,
@@ -876,11 +881,27 @@ const shortRibs: CookDef = {
         },
         {
           title: 'Ribs on',
-          text: `${ribsOnText(c, spread)} Push a meat probe in from the side into the thickest meat of ${
-            c.single ? 'the biggest rib' : 'the middle rib'
-          }, not touching bone or a seam of fat${
-            c.heavy ? `, and a second in ${c.single ? 'a rib' : 'the rack'} nearest the snake: those finish first` : ''
-          }. Check the grate in 15 minutes: ${
+          text: ribsOnText(c, spread),
+          change: { food: c.single ? 'ribsCut' : 'ribs', ribs: spread.pieces, burn: burnAt(0) },
+          ...(spread.fit === 'foil' ? { diagram: { kind: 'ribFoil' as const, paper: c.wrap } } : {}),
+          minutes: 5,
+          grill,
+        },
+        {
+          title: 'Probes in',
+          text: `A wireless probe in ${
+            c.single
+              ? 'each rib, or as many as you have probes for: the biggest first, then one nearest the snake, as those finish first'
+              : c.count > 1
+                ? 'each rack'
+                : 'the rack'
+          }. In from the bare end, the one away from the snake, level and half way up the meat. Push it in until the engraved line on the probe is inside the meat, with the tip in the middle of the thickest part, off the bone and clear of seams of fat${
+            spread.fit === 'foil' ? ', and not through the foil' : ''
+          }. The handle then points away from the beads.${
+            spread.pieces.some(p => p.foil && p.foil.lo > 0 && p.foil.hi > 0)
+              ? ' A rib foiled at both ends has no bare end: probe its neighbour.'
+              : ''
+          } Sit the base beside the kettle, not on it. Lid on, and check the grate in 10 minutes: ${
             c.wide
               ? 'too hot, close the bottom vents a little more; too cool, open them a little. One change, then wait 15 minutes'
               : 'small vent changes, then wait'
@@ -889,9 +910,10 @@ const shortRibs: CookDef = {
               ? ' This much cold meat pulls the grate down for a while: give it 20 minutes before you chase it with the vents.'
               : ''
           }`,
-          change: { food: c.single ? 'ribsCut' : 'ribs', ribs: spread.pieces, burn: burnAt(0) },
-          timer: { minutes: 15, label: 'Vent check' },
-          minutes: 15,
+          change: { ribs: spread.pieces.map(p => (probed.includes(p) ? { ...p, probe: true } : p)) },
+          diagram: { kind: 'ribProbe', single: c.single, foil: spread.fit === 'foil' },
+          timer: { minutes: 10, label: 'Vent check' },
+          minutes: 10,
           grill,
         },
         {

@@ -9,7 +9,7 @@ import { settings, type KettleState } from '@/lib/guide/kettle';
 import type { Schedule } from '@/lib/guide/planner';
 import type { Scrubber } from '@/pages/cook/hooks/useScrubber';
 import { canWakeLock, useWakeLock } from '@/pages/cook/hooks/useWakeLock';
-import { HamDiagram } from './HamDiagram';
+import { StepDiagram } from './StepDiagram';
 import { PrepTag } from './PrepTag';
 import { ScrubStage } from './ScrubStage';
 
@@ -245,7 +245,7 @@ export function CookMode({ cook, states, scrubber, plan, onClose, onFinish }: Co
         <div className="order-2 shrink-0 px-3 lg:order-1 lg:min-w-0 lg:flex-1 lg:overflow-y-auto lg:px-6 lg:pt-4">
           {step.diagram && (
             <div className="mx-auto max-w-panel motion-safe:animate-fade-in">
-              <HamDiagram spec={step.diagram} />
+              <StepDiagram spec={step.diagram} />
             </div>
           )}
           {/* The hands-on picture takes the kettle's place: away from the grill it's empty, and a phone has room for one. */}

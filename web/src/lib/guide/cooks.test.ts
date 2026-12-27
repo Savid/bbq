@@ -13,7 +13,7 @@ import {
   type CookKey,
 } from './cooks';
 import { FUEL_KEYS, FUELS, type FuelKey } from './fuel';
-import type { KettleState } from './kettle';
+import { bareEnd, type KettleState } from './kettle';
 import { MEAT_TEMPS } from './reference';
 
 /**
@@ -148,7 +148,24 @@ describe('cooks', () => {
     const on = eight.steps.findIndex(st => st.title === 'Ribs on');
     expect(cookStates(eight)[on]?.ribs).toHaveLength(8);
     expect(eight.steps[on]?.text).toContain('shield them with foil');
-    expect(eight.steps[on]?.text).toContain('a second in a rib nearest the snake');
+    // Foil goes only on the ends over the snake, and a probe goes in from the other end, the bare one.
+    const ribsIn = cookStates(eight)[on + 1]?.ribs ?? [];
+    expect(eight.steps[on + 1]?.title).toBe('Probes in');
+    expect(ribsIn.filter(p => p.probe)).toHaveLength(4);
+    expect(ribsIn.every(p => (p.foil?.lo ?? 0) + (p.foil?.hi ?? 0) > 0)).toBe(true);
+    for (const p of ribsIn.filter(p => p.probe)) expect(bareEnd(p) > 0 ? p.foil?.hi : p.foil?.lo).toBe(0);
+    // The corner ribs sit over the beads at both ends, so they're foiled all over and skipped.
+    expect(eight.steps[on + 1]?.text).toContain('A rib foiled at both ends has no bare end');
+    expect(eight.steps.flatMap(st => st.diagram ?? [])).toEqual([
+      { kind: 'ribFoil', paper: true },
+      { kind: 'ribProbe', single: true, foil: true },
+    ]);
+    expect(eight.steps[on + 1]?.text).toContain('not through the foil');
+    // Clear of the snake, nothing's foiled and the probe still goes in, from the end the bones don't stick out of.
+    const clear = cookFor('short-ribs', { rack: 'chuck', cut: 'single', count: '4', base: 'two', wrap: 'none' });
+    const clearOn = clear.steps.findIndex(st => st.title === 'Ribs on');
+    expect(clear.steps.flatMap(st => st.diagram ?? [])).toEqual([{ kind: 'ribProbe', single: true, foil: false }]);
+    expect(cookStates(clear)[clearOn + 1]?.ribs.every(p => p.probe && !p.foil && bareEnd(p) === -p.tip)).toBe(true);
   });
 
   it('builds the default snake a row wider and half as long again', () => {
@@ -267,6 +284,7 @@ describe('cooks', () => {
       'pan: Water pan in the middle',
       'lid: Let it settle, then throttle down',
       'food: Ribs on',
+      'wait: Probes in',
       'wait: Hands off, then top up',
       'wrap: Wait for the bark, then wrap',
       'probe: Probe for tender',
